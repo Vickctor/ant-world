@@ -3,6 +3,7 @@ import { COLD_BALANCE } from '@content/balance/cold';
 import { ENTRANCE_BALANCE } from '@content/balance/entrance';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
@@ -24,6 +25,7 @@ import { BroodSiting } from '@domain/rules/BroodSiting';
 import { CorpseDecay } from '@domain/rules/CorpseDecay';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
+import { Mould } from '@domain/rules/Mould';
 import { Privation } from '@domain/rules/Privation';
 import type { QueenLaying } from '@domain/rules/QueenLaying';
 import { ResinWear } from '@domain/rules/ResinWear';
@@ -67,6 +69,8 @@ export function economy(
       new Privation(MORTALITY_BALANCE),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // A wet chamber or piled up waste breeds mould (M10-03).
+      new Mould(MOULD_BALANCE),
       // The treasury's resin is spent keeping the nest clean (M5-05a).
       new ResinWear(UPGRADE_BALANCE.upgrades.treasury.resin.halfLifeBioDays),
       // The upgrade under way takes its material from what is left above the colony's need,

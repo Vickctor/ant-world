@@ -83,6 +83,11 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           {t('chamber.winterCrowded')}
         </p>
       )}
+      {card.mouldy && (
+        <p className={styles.state} data-testid="chamber-card-mould">
+          {t('chamber.mouldy')}
+        </p>
+      )}
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">

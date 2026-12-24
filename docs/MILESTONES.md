@@ -1119,7 +1119,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
 - [x] **M10-02 Téli tennivalók** · `m10-02-winter-directives` (korábban M4-03; [ADR-0133](adr/0133-teli-tennivalok.md))
   - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; a bejárat lezárása télre (az MS-07 `SealEntrance` parancsával); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
   - Kipróbálás: ősszel kijelölöd a telelőkamrát, lezáratod a bejáratot, és beállítod az adagolást.
-- [ ] **M10-03 Téli események és penész** · `m10-03-winter-events` (korábban M4-04)
+- [x] **M10-03 Téli események és penész** · `m10-03-winter-events` (korábban M4-04; [ADR-0134](adr/0134-teli-esemenyek-penesz-karanten.md))
   - Olvadásos nap, fagyhullám, beszivárgó olvadékvíz; `Mold` szabály (túl nedves talaj, romló készlet), foltok és terjedés, a fertőzött anyag kihordása; penészfolt-asset.
   - Karantén [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): kapcsoló, amellyel a fertőzött anyagot hordók és a penészes kamra mellett dolgozók a fészek peremén maradnak; kevesebb a terjedés, de lassabb a munka (a társas immunitás egyszerűsítése, Stroeymeyt és mtsai., 2018).
   - Kipróbálás: télen olvadékvíz szivárog a fészekbe, penész nő, a kolónia kihordja.

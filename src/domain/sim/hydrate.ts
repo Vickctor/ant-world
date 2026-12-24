@@ -196,6 +196,7 @@ function restoreColony(saved: SavedColony): Colony {
       rearing: new Rearing(saved.rearing),
       rationing: new Rationing(saved.ration),
       winterChoice: saved.winterChoice,
+      quarantine: saved.quarantine,
     },
   );
 }

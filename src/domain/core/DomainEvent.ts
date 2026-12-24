@@ -9,6 +9,7 @@ import type { UpgradeId } from '../projects/Upgrade';
 import type { RejectionCode } from '../sim/Command';
 import type { SimState } from '../sim/SimState';
 import type { SquadEndReason } from '../squad/Squads';
+import type { SpellKind } from '../story/WinterSpell';
 import type { GamePhase } from '../time/GamePhase';
 import type { TrailEndReason } from '../trail/Trails';
 import type { WildId } from '../wilds/Wilds';
@@ -183,6 +184,10 @@ export type DomainEvent =
   | { readonly type: 'AphidEggsLaid'; readonly plant: number; readonly eggs: number }
   /** The tenders took the first egg of a plant's aphids into the nest (M10-01). */
   | { readonly type: 'AphidEggsStored'; readonly plant: number }
+  /** A winter's event began (M10-03). */
+  | { readonly type: 'WinterSpellBegan'; readonly kind: SpellKind }
+  /** Mould started in the nest (M10-03). */
+  | { readonly type: 'MouldAppeared' }
   /** A plant's winter eggs hatched in the spring (M4-02b). */
   | { readonly type: 'AphidsHatched'; readonly plant: number; readonly count: number }
   /** The garden's weather turned (M1-09). */

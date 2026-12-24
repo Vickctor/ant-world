@@ -34,6 +34,7 @@ export interface ColonyLosses {
   /** How sparingly it eats (M10-02), and the winter chamber the player picked. */
   readonly rationing?: Rationing;
   readonly winterChoice?: number | null;
+  readonly quarantine?: boolean;
 }
 
 /**
@@ -90,6 +91,8 @@ export class Colony implements Hashable {
   winterChoice: number | null = null;
   /** The autumn's and the winter's food is kept back from the surplus (M10-02); not saved. */
   hoarding = false;
+  /** Those at the mould keep to themselves (M10-03). */
+  quarantine = false;
   /** How sparingly it eats (M10-02). */
   readonly rationing: Rationing;
 
@@ -115,6 +118,7 @@ export class Colony implements Hashable {
     this.rearing = losses.rearing ?? new Rearing();
     this.rationing = losses.rationing ?? new Rationing();
     this.winterChoice = losses.winterChoice ?? null;
+    this.quarantine = losses.quarantine ?? false;
   }
 
   /**
@@ -207,6 +211,7 @@ export class Colony implements Hashable {
     if (!this.rearing.asBefore) hasher.add(this.rearing);
     // …and as before the winter's directives (M10-02).
     if (this.rationing.level !== 'full') hasher.add(this.rationing);
+    if (this.quarantine) hasher.string('quarantine');
     if (this.winterChoice !== null) hasher.uint32(this.winterChoice);
   }
 }

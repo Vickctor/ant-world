@@ -71,5 +71,7 @@ export function weatherSystems(
 }
 
 export function storyCommands(feast: FeastSystem): ReturnType<typeof storyCommandHandlers> {
-  return storyCommandHandlers(STORY_BALANCE.cloudburst.hours, WEATHER_BALANCE.slotMs, feast);
+  const { cloudburst, winter } = STORY_BALANCE;
+  const hourMs = WEATHER_BALANCE.slotMs;
+  return storyCommandHandlers(cloudburst.hours, hourMs, feast, winter.hours * hourMs);
 }

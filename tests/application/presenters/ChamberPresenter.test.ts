@@ -23,6 +23,7 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   winter: null,
   chosen: false,
   pickable: false,
+  mouldy: false,
   ...changes,
 });
 

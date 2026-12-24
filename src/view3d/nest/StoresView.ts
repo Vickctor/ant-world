@@ -10,6 +10,7 @@ const GOODS = {
   sugar: { color: '#ffffff', clear: true, pieces: 60 },
   protein: { color: '#8a6a48', clear: false, pieces: 45 },
   waste: { color: '#4a4038', clear: false, pieces: 40 },
+  mould: { color: '#c8d8b4', clear: false, pieces: 30 },
   resinMg: { color: '#ffb347', clear: true, pieces: 24 },
   needlesMg: { color: '#7a5233', clear: false, pieces: 24 },
   violetSeedMg: { color: '#c8a876', clear: false, pieces: 24 },
@@ -35,6 +36,9 @@ const NOTHING: TreasuryInfo = {
 
 /** One piece of waste stands for this much (mg). */
 const WASTE_MG_PER_PIECE = 0.5;
+
+/** One tuft of mould stands for this much (mg). */
+const MOULD_MG_PER_PIECE = 0.2;
 
 /** One chamber's heaps: what lies where on its floor. */
 export interface StoreChamberLayout {
@@ -82,13 +86,17 @@ export class StoresView {
   /** Follows the stores; only a heap that changed is laid again. */
   sync(info: ChambersInfo | null, waste: WasteInfo | null = null): void {
     const larders = this.#layout.filter((chamber) => !chamber.treasury).length;
-    const wasteEach = (waste?.nestMg ?? 0) / Math.max(1, larders);
+    // The mouldy part of the waste is drawn apart (M10-03).
+    const mouldMg = waste?.mouldMg ?? 0;
+    const wasteEach = ((waste?.nestMg ?? 0) - mouldMg) / Math.max(1, larders);
+    const mouldEach = mouldMg / Math.max(1, larders);
     for (const { zone, treasury } of this.#layout) {
       if (treasury) {
         this.#syncTreasury(zone, info?.treasury ?? NOTHING);
       } else {
         this.#syncFood(zone, info);
         this.#fill(zone, 'waste', wasteEach, GOODS.waste.pieces * WASTE_MG_PER_PIECE);
+        this.#fill(zone, 'mould', mouldEach, GOODS.mould.pieces * MOULD_MG_PER_PIECE);
       }
     }
   }

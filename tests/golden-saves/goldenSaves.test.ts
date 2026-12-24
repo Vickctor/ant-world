@@ -107,6 +107,8 @@ interface Expected {
     /** From schema 62 (M10-02). */
     readonly ration?: string;
     readonly winterChoice?: number | null;
+    /** From schema 63 (M10-03). */
+    readonly quarantine?: boolean;
     readonly soldierIds?: readonly number[];
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
@@ -502,7 +504,9 @@ describe('golden saves', () => {
       );
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
-      expect(colony?.waste).toEqual(expected.colony.waste ?? null);
+      // Before schema 63 (M10-03) none of it was mould.
+      const waste = expected.colony.waste;
+      expect(colony?.waste).toEqual(waste ? { mouldMg: 0, ...waste } : null);
       expect(colony?.treasury).toEqual(
         // Before schema 54 (M5-05b) there was no chitin.
         { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },
@@ -513,6 +517,10 @@ describe('golden saves', () => {
         expected.colony
           ? [expected.colony.ration ?? 'full', expected.colony.winterChoice ?? null]
           : [],
+      );
+      // Before schema 63 (M10-03) no nest was quarantined.
+      expect(colony?.quarantine).toEqual(
+        expected.colony ? !!expected.colony.quarantine : undefined,
       );
       expect(colony?.rearing).toEqual({
         ...{ pace: 'usual', soldiers: 'workers', soldierCredit: 0 },
@@ -656,7 +664,9 @@ describe('golden saves', () => {
       expected.weather ? { storm: null, ...expected.weather } : null,
     );
     // Before schema 58 (M5-03b) no feast fell.
-    expect(game.world.story).toEqual(expected.story ? { feast: null, ...expected.story } : null);
+    // Before schema 63 (M10-03) no winter had an event.
+    const noTurns = { feast: null, winter: null };
+    expect(game.world.story).toEqual(expected.story ? { ...noTurns, ...expected.story } : null);
     const noWeb = expected.story ? { nextDay: null, nextId: 1, web: null } : null;
     expect(game.world.webs).toEqual(expected.webs ?? noWeb);
     expect(game.world.wilds).toEqual(expected.wilds ?? (expected.story ? [] : null));

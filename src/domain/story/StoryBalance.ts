@@ -1,6 +1,7 @@
 import type { DifficultyId } from '../difficulty/DifficultyPolicy';
 import type { Season } from '../time/Season';
 import type { FoodKind } from '../world/FoodItem';
+import type { SpellBalance } from './WinterSpell';
 
 /** The great events' numbers (content/balance/story.ts). */
 export interface StoryBalance {
@@ -10,6 +11,8 @@ export interface StoryBalance {
   readonly omenMin: readonly [number, number];
   readonly cloudburst: CloudburstBalance;
   readonly feast: FeastBalance;
+  /** The winter's events (M10-03). */
+  readonly winter: SpellBalance;
 }
 
 /** A feast's food, and its size against the kind's usual one: what it holds goes with the cube. */

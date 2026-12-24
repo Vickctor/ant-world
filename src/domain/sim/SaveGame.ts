@@ -49,7 +49,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 62;
+export const SAVE_SCHEMA_VERSION = 63;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -244,6 +244,8 @@ export interface SavedColony {
   /** How sparingly it eats and the winter chamber picked (schema 62, M10-02). */
   readonly ration: RationLevel;
   readonly winterChoice: number | null;
+  /** Those at the mould keep to themselves (schema 63, M10-03). */
+  readonly quarantine: boolean;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

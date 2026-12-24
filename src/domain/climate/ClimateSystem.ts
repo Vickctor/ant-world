@@ -1,6 +1,8 @@
 import type { EventSink } from '../core/DomainEvent';
+import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
+import { spellHolds } from '../story/WinterSpell';
 import { type AirOf, ALWAYS_SUMMER } from '../time/Season';
 import type { Moisture } from './Moisture';
 import type { MoistureBalance, MoistureRules } from './MoistureRules';
@@ -48,7 +50,7 @@ export class ClimateSystem implements SimSystem {
     if (!weather) return;
     const now = clock.worldMs;
     this.#weatherTo(weather, now, context.events);
-    if (moisture) this.#moistureTo(moisture, weather, now, !context.state.temporary?.seal.shut);
+    if (moisture) this.#moistureTo(moisture, context.state);
   }
 
   #weatherTo(weather: Weather, now: number, events: EventSink): void {
@@ -68,8 +70,14 @@ export class ClimateSystem implements SimSystem {
     }
   }
 
-  /** `open`: the entrance lets rain in (MS-07); a long step takes it as it is now. */
-  #moistureTo(moisture: Moisture, weather: Weather, now: number, open: boolean): void {
+  /**
+   * The entrance lets rain in while it is open (MS-07); a long step takes it as it is now.
+   * Meltwater (M10-03) wets the soil as rain does.
+   */
+  #moistureTo(moisture: Moisture, { weather, story, temporary, clock }: SimState): void {
+    if (!weather) return;
+    const now = clock.worldMs;
+    const open = !temporary?.seal.shut;
     const { slotMs, backlogSlots } = this.#moisture;
     const closed = Math.floor(now / slotMs) - 1;
     const last = moisture.lastSlot;
@@ -83,7 +91,8 @@ export class ClimateSystem implements SimSystem {
     for (let slot = Math.max(last + 1, closed - backlogSlots + 1); slot <= closed; slot++) {
       const hour = Math.floor((slot * slotMs) / weatherMs);
       const kind = weather.kindIn(hour) ?? weather.kind;
-      this.#rules.advance(moisture, kind, open, weather.storm?.burstsIn(hour) ?? false);
+      const wets = spellHolds(story, 'melt', slot * slotMs) ? 'rain' : kind;
+      this.#rules.advance(moisture, wets, open, weather.storm?.burstsIn(hour) ?? false);
       this.#snow(moisture, kind, (slot + 0.5) * slotMs);
     }
     moisture.doneUpTo(closed);

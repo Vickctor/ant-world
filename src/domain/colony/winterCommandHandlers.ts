@@ -5,6 +5,8 @@ import { isRationLevel } from './Rationing';
  * The player's winter directives (M10-02, ADR-0133): the chamber the colony is to winter in,
  * and how sparingly it eats.
  */
+type WinterCommands = 'SetWinterChamber' | 'SetRation' | 'SetQuarantine' | 'DebugAddMould';
+
 export const WINTER_COMMAND_HANDLERS = {
   SetWinterChamber: {
     validate({ colony, zones }, { zone }) {
@@ -29,4 +31,23 @@ export const WINTER_COMMAND_HANDLERS = {
       if (colony) colony.rationing.level = level;
     },
   },
-} satisfies Pick<CommandHandlers, 'SetWinterChamber' | 'SetRation'>;
+  SetQuarantine: {
+    validate({ colony }, { on }) {
+      if (typeof on !== 'boolean') return 'invalid-value';
+      if (!colony) return 'not-found';
+      return colony.quarantine === on ? 'no-change' : null;
+    },
+    apply({ colony }, { on }) {
+      if (colony) colony.quarantine = on;
+    },
+  },
+  DebugAddMould: {
+    validate({ colony }, { mg }) {
+      if (!Number.isFinite(mg) || mg <= 0) return 'invalid-value';
+      return colony ? null : 'no-change';
+    },
+    apply({ colony }, { mg }) {
+      colony?.waste.grow(mg);
+    },
+  },
+} satisfies Pick<CommandHandlers, WinterCommands>;

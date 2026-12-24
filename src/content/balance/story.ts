@@ -42,4 +42,17 @@ export const STORY_BALANCE = {
     /** The card asks for this long at most (garden ms). */
     asksMs: 2 * 3_600_000,
   },
+  /**
+   * The winter's events (M10-03, ADR-0134; estimates), instead of a feast: a thaw stirs the
+   * ants and they eat more; in a cold snap they spend sugar on their antifreeze, less behind a
+   * sealed entrance; meltwater seeps in like rain.
+   */
+  winter: {
+    hours: 6,
+    appetite: {
+      thaw: { open: 1.3, sealed: 1.3 },
+      frost: { open: 1.25, sealed: 1.05 },
+      melt: { open: 1, sealed: 1 },
+    },
+  },
 } as const;

@@ -1,9 +1,13 @@
 import { MS_PER_HOUR } from '../core/units';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { StoryParts } from './StorySystem';
-import { planStorm } from './StorySystem';
+import { beginSpell, planStorm } from './StorySystem';
+import { SPELL_KINDS } from './WinterSpell';
 
-type StoryCommands = Pick<CommandHandlers, 'DebugCallCloudburst' | 'DebugCallFeast'>;
+type StoryCommands = Pick<
+  CommandHandlers,
+  'DebugCallCloudburst' | 'DebugCallFeast' | 'DebugWinterSpell'
+>;
 
 /**
  * Debug (M5-03a): a cloudburst of `hours` comes with the next garden hour, or the season's feast
@@ -13,6 +17,7 @@ export function storyCommandHandlers(
   hours: number,
   hourMs: number,
   feast: StoryParts['feast'],
+  spellMs: number,
 ): StoryCommands {
   return {
     DebugCallCloudburst: {
@@ -32,6 +37,15 @@ export function storyCommandHandlers(
         feast.fall(state, Math.floor(state.clock.worldMs / MS_PER_HOUR), events);
       },
     },
+    DebugWinterSpell: {
+      validate({ story, clock }, { kind }) {
+        if (!SPELL_KINDS.includes(kind)) return 'invalid-value';
+        return story && clock.tick > 0 ? null : 'no-change';
+      },
+      apply(state, { kind }, events) {
+        beginSpell(state, kind, spellMs, events);
+      },
+    },
   };
 }
 
@@ -39,4 +53,5 @@ export function storyCommandHandlers(
 export const NO_STORY_HANDLERS: StoryCommands = {
   DebugCallCloudburst: { validate: () => 'no-change', apply: () => {} },
   DebugCallFeast: { validate: () => 'no-change', apply: () => {} },
+  DebugWinterSpell: { validate: () => 'no-change', apply: () => {} },
 };
