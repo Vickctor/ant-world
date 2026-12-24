@@ -1,4 +1,3 @@
-import type { AudioDirector } from '@application/audio/AudioDirector';
 import type { CatchUpGapPolicy } from '@application/catchup/CatchUpGapPolicy';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
@@ -115,8 +114,6 @@ export class GameContainer {
   /** The saves page (M2-04); null where there is no archive of copies. */
   readonly savesPage: SavesTools | null;
   readonly #presenters: PresenterScheduler;
-  /** The sound (M5-01); null where the platform has none. */
-  readonly #audio: AudioDirector | null;
   readonly #stopRefreshing: Unsubscribe;
 
   /** The game is saved as soon as an absence is caught up. */
@@ -169,7 +166,7 @@ export class GameContainer {
     [this.settings, this.settingsPresenter] = [presenters.settings, presenters.settingsPresenter];
     this.departures = presenters.departures;
     this.journal = presenters.journal;
-    this.#audio = assembleAudio(port, platform, presenters, this, world.state.config.seed);
+    assembleAudio(port, platform, presenters, this, world.state.config.seed);
     this.debug = options.debug
       ? assembleDebug(
           { ...timing, seed: world.state.config.seed, port, start, saves: this.saves },
@@ -190,23 +187,7 @@ export class GameContainer {
   dispose(): void {
     this.loop.stop();
     this.#stopRefreshing();
-    this.directivesPresenter.dispose();
-    this.digging.presenter.dispose();
-    this.squads.presenter.dispose();
-    this.trails.presenter.dispose();
-    this.guards.presenter.dispose();
-    this.squads.alarm.dispose();
-    this.squads.entrance.dispose();
-    this.departures.dispose();
-    this.journal.seasonNews.dispose();
-    this.journal.storm.dispose();
-    this.journal.feast.dispose();
-    this.journal.web.dispose();
-    this.journal.wilds.dispose();
-    for (const card of Object.values(this.ground)) card.presenter.dispose();
-    this.speed.dispose();
-    this.antMode.presenter.dispose();
-    this.#audio?.dispose();
+    this.#presenters.dispose();
   }
 
   /**

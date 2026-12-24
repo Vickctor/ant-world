@@ -1,18 +1,18 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 
 /**
  * The ant the player picked, and whether the camera follows it (M1-03, ADR-0021). Picking an
  * ant follows it at once; dragging the view lets go of it, and the card can pick it up again.
  * Selection is the player's view of the game, not model state: it is not saved.
  */
-export class SelectionController {
+export class SelectionController extends Controller {
   readonly #port: SimulationPort;
-  readonly #listeners = new Set<() => void>();
   #selected: number | null = null;
   #following = false;
 
   constructor(port: SimulationPort) {
+    super();
     this.#port = port;
   }
 
@@ -39,7 +39,7 @@ export class SelectionController {
     if (this.#selected === id && this.#following === known) return;
     this.#selected = id;
     this.#following = known;
-    this.#changed();
+    this.changed();
   }
 
   /**
@@ -69,21 +69,21 @@ export class SelectionController {
     if (this.#selected === null) return;
     this.#selected = null;
     this.#following = false;
-    this.#changed();
+    this.changed();
   }
 
   follow(): void {
     if (this.#selected === null || this.#following) return;
     if (this.#meet(this.#selected) !== true) return;
     this.#following = true;
-    this.#changed();
+    this.changed();
   }
 
   /** The camera stops following; the ant stays picked. */
   stopFollowing(): void {
     if (!this.#following) return;
     this.#following = false;
-    this.#changed();
+    this.changed();
   }
 
   /**
@@ -106,16 +106,5 @@ export class SelectionController {
   star(on: boolean): void {
     if (this.#selected === null) return;
     this.#port.send({ type: 'SetFavourite', antId: this.#selected, on });
-  }
-
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
   }
 }

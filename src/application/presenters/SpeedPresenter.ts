@@ -1,5 +1,4 @@
 import type { NeedKind } from '@domain/colony/needKinds';
-import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { GameLoop } from '../loop/GameLoop';
 import type { LoopSpeed } from '../loop/loopTiming';
@@ -51,7 +50,6 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
   readonly #loop: SpeedLoop;
   readonly #sources: SlowDownSources;
   readonly #rules: SlowDownRules;
-  readonly #stops: readonly Unsubscribe[];
   readonly #urgent = new Set<NeedKind>();
   #note: number | null = null;
   #suggested: string | null = null;
@@ -71,7 +69,7 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
     this.#loop = loop;
     this.#sources = sources;
     this.#rules = rules;
-    this.#stops = [
+    this.listen(
       port.on('DigMarkDone', () => {
         this.#pending ??= 'dug';
       }),
@@ -93,11 +91,7 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
       port.on('AntDeparted', ({ cause }) => {
         if (cause === 'hunger') this.#starved();
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   togglePause(): void {

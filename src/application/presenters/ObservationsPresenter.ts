@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { MadeObservation, ObservationId } from '@domain/progress/Observation';
 import type { ObservationsInfo } from '../queries/observationAnswers';
 import type { SimulationPort } from '../SimulationPort';
@@ -46,7 +45,6 @@ const NONE: ObservationsViewModel = {
 export class ObservationsPresenter extends Presenter<ObservationsViewModel> {
   readonly #port: SimulationPort;
   readonly #total: number;
-  readonly #stop: Unsubscribe;
   #info: ObservationsInfo | null = null;
   #refusal: SwapRefusal | null = null;
 
@@ -54,12 +52,14 @@ export class ObservationsPresenter extends Presenter<ObservationsViewModel> {
     super(NONE);
     this.#port = port;
     this.#total = total;
-    this.#stop = port.on('CommandRejected', (event) => {
-      if (event.command !== 'SwapObservation') return;
-      this.#refusal = event.reason === 'too-many' ? 'used' : 'none';
-      this.#info = null;
-      this.refresh();
-    });
+    this.listen(
+      port.on('CommandRejected', (event) => {
+        if (event.command !== 'SwapObservation') return;
+        this.#refusal = event.reason === 'too-many' ? 'used' : 'none';
+        this.#info = null;
+        this.refresh();
+      }),
+    );
   }
 
   /** The player reads the page: the new observations are not new any more. */
@@ -73,10 +73,6 @@ export class ObservationsPresenter extends Presenter<ObservationsViewModel> {
     this.#info = null;
     this.#port.send({ type: 'SwapObservation', slot });
     this.refresh();
-  }
-
-  dispose(): void {
-    this.#stop();
   }
 
   protected compute(previous: ObservationsViewModel): ObservationsViewModel {

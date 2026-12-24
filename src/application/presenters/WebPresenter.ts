@@ -2,6 +2,7 @@ import type { SimulationPort } from '../SimulationPort';
 import type { WebInfo } from '../webInfo';
 import type { NoteQuiet } from './DecisionNotePresenter';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 export const WEB_ANSWERS = ['avoid', 'tear'] as const;
 /** What the player can do about the web: lead the ants round it, or have a squad tear it down. */
@@ -53,23 +54,21 @@ export class WebPresenter extends Presenter<WebViewModel> {
   readonly #port: SimulationPort;
   readonly #rules: WebRules;
   readonly #quiet: NoteQuiet;
-  readonly #stop: () => void;
   /** The web whose card the player put away. */
   #dismissed: number | null = null;
-  #news: { readonly news: WebNews; readonly at: number } | null = null;
+  readonly #news: Told<WebNews>;
 
   constructor(port: SimulationPort, rules: WebRules, quiet: NoteQuiet) {
     super(NOTHING);
     this.#port = port;
     this.#rules = rules;
+    this.#news = new Told(port, rules.toldMs);
     this.#quiet = quiet;
-    this.#stop = port.on('WebGone', ({ torn, caught, killed }) => {
-      this.#news = { news: { torn, caught, killed }, at: port.query({ type: 'Time' }).wallMs };
-    });
-  }
-
-  dispose(): void {
-    this.#stop();
+    this.listen(
+      port.on('WebGone', ({ torn, caught, killed }) => {
+        this.#news.tell({ torn, caught, killed });
+      }),
+    );
   }
 
   answer(answer: WebAnswer): void {
@@ -93,9 +92,7 @@ export class WebPresenter extends Presenter<WebViewModel> {
   }
 
   protected compute(): WebViewModel {
-    const { wallMs } = this.#port.query({ type: 'Time' });
-    if (this.#news && wallMs - this.#news.at >= this.#rules.toldMs) this.#news = null;
-    const news = this.#news?.news ?? null;
+    const news = this.#news.current;
     const web = this.#port.query({ type: 'Web' });
     if (!web) return { card: null, tearing: null, news };
     const sent = this.#sent(web);

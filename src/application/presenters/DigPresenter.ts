@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import type { DigController } from '../controllers/DigController';
@@ -48,7 +47,6 @@ export class DigPresenter extends Presenter<DigViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: DigController;
   readonly #maxMarks: number;
-  readonly #stop: Unsubscribe;
   #rejection: RejectionCode | null = null;
   #info: DiggingInfo | null = null;
 
@@ -75,14 +73,7 @@ export class DigPresenter extends Presenter<DigViewModel> {
       if (controller.armed) this.#rejection = null;
       this.refresh();
     });
-    this.#stop = () => {
-      stopRejections();
-      stopTool();
-    };
-  }
-
-  dispose(): void {
-    this.#stop();
+    this.listen(stopRejections, stopTool);
   }
 
   protected compute(previous: DigViewModel): DigViewModel {

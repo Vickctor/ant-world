@@ -56,9 +56,3 @@ function workReason(work: Exclude<AntWork, 'squad' | 'guard'>, reason: WorkReaso
   if (reason.code !== 'split') return reason;
   return { code: work === 'nurse' ? 'young' : work };
 }
-
-export function sameReason(a: AntReason | null, b: AntReason | null): boolean {
-  if (!a || !b) return a === b;
-  if (a.code !== b.code) return false;
-  return a.code !== 'rule' || (b.code === 'rule' && a.when === b.when && a.count === b.count);
-}

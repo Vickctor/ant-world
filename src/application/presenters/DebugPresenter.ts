@@ -11,7 +11,6 @@ import type { SaveService } from '../SaveService';
 import type { SimulationPort } from '../SimulationPort';
 import {
   type AphidsDebugModel,
-  type BroodChamberDebugModel,
   type BroodDebugModel,
   type ClimateDebugModel,
   type ColonyDebugModel,
@@ -105,22 +104,18 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
   #lastRejection: RejectionCode | null = null;
 
   constructor(deps: DebugPresenterDeps) {
-    super(DebugPresenter.#build(deps, null, null));
+    super(DebugPresenter.#build(deps, null));
     this.#deps = deps;
     deps.port.on('CommandRejected', (event) => {
       this.#lastRejection = event.reason;
     });
   }
 
-  protected compute(previous: DebugViewModel): DebugViewModel {
-    return DebugPresenter.#build(this.#deps, this.#lastRejection, previous);
+  protected compute(): DebugViewModel {
+    return DebugPresenter.#build(this.#deps, this.#lastRejection);
   }
 
-  static #build(
-    deps: DebugPresenterDeps,
-    lastRejection: RejectionCode | null,
-    previous: DebugViewModel | null,
-  ): DebugViewModel {
+  static #build(deps: DebugPresenterDeps, lastRejection: RejectionCode | null): DebugViewModel {
     const { port, loop, stats, gaps, seed, time: keeper, start, saves } = deps;
     const time = port.query({ type: 'Time' });
     return {
@@ -151,18 +146,18 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       lastRejection,
       start,
       save: saves ? { ...saves.stats } : null,
-      colony: DebugPresenter.#colony(port, previous?.colony ?? null),
-      food: DebugPresenter.#food(port, previous?.food ?? null),
-      labor: DebugPresenter.#labor(port, previous?.labor ?? null),
-      aphids: DebugPresenter.#aphids(port, previous?.aphids ?? null),
-      climate: DebugPresenter.#climate(port, previous?.climate ?? null),
-      day: DebugPresenter.#day(port, previous?.day ?? null),
-      season: seasonDebug(port, previous?.season ?? null),
-      brood: DebugPresenter.#brood(port, previous?.brood ?? null),
+      colony: DebugPresenter.#colony(port),
+      food: DebugPresenter.#food(port),
+      labor: DebugPresenter.#labor(port),
+      aphids: DebugPresenter.#aphids(port),
+      climate: DebugPresenter.#climate(port),
+      day: DebugPresenter.#day(port),
+      season: seasonDebug(port),
+      brood: DebugPresenter.#brood(port),
     };
   }
 
-  static #brood(port: SimulationPort, previous: BroodDebugModel | null): BroodDebugModel | null {
+  static #brood(port: SimulationPort): BroodDebugModel | null {
     const info = port.query({ type: 'Brood' });
     if (!info) return null;
     const round = (v: number, step: number) => Math.round(v / step) * step;
@@ -170,7 +165,7 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       key,
       value: round(info.laying[key], key === 'size' ? 0.1 : 0.01),
     }));
-    const next: BroodDebugModel = {
+    return {
       eggs: info.eggs,
       larvae: info.larvae,
       pupae: info.pupae,
@@ -190,29 +185,13 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
         young: info.cohorts.reduce((n, c) => (c.zone === zone ? n + c.count : n), 0),
       })),
     };
-    return previous &&
-      previous.eggs === next.eggs &&
-      previous.larvae === next.larvae &&
-      previous.pupae === next.pupae &&
-      previous.ants === next.ants &&
-      previous.room === next.room &&
-      previous.perDay === next.perDay &&
-      previous.warmth === next.warmth &&
-      previous.fed === next.fed &&
-      previous.nurses === next.nurses &&
-      previous.nursesWanted === next.nursesWanted &&
-      previous.care === next.care &&
-      previous.factors.every((f, i) => f.value === next.factors[i]?.value) &&
-      sameChambers(previous.chambers, next.chambers)
-      ? previous
-      : next;
   }
 
-  static #day(port: SimulationPort, previous: DayDebugModel | null): DayDebugModel | null {
+  static #day(port: SimulationPort): DayDebugModel | null {
     const info = port.query({ type: 'Day' });
     if (!info) return null;
     const round = (v: number) => Math.round(v * 100) / 100;
-    const next: DayDebugModel = {
+    return {
       minute: Math.floor(info.minuteOfDay),
       phase: info.phase,
       held: info.overrideMin !== null,
@@ -221,46 +200,25 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       middayRest: info.middayRest,
       follow: info.follow,
     };
-    return previous &&
-      previous.minute === next.minute &&
-      previous.phase === next.phase &&
-      previous.held === next.held &&
-      previous.dew === next.dew &&
-      previous.outsideShare === next.outsideShare &&
-      previous.middayRest === next.middayRest &&
-      previous.follow === next.follow
-      ? previous
-      : next;
   }
 
-  static #climate(
-    port: SimulationPort,
-    previous: ClimateDebugModel | null,
-  ): ClimateDebugModel | null {
+  static #climate(port: SimulationPort): ClimateDebugModel | null {
     const weather = port.query({ type: 'Weather' });
     const moisture = port.query({ type: 'Moisture' });
     if (!weather || !moisture) return null;
     let sum = 0;
     for (const v of moisture.surface) sum += v;
     const round = (v: number) => Math.round(v * 100) / 100;
-    const next: ClimateDebugModel = {
+    return {
       kind: weather.kind,
       forced: weather.forced,
       ground: round(sum / Math.max(1, moisture.surface.length)),
       brood: round(moisture.brood),
       store: round(moisture.store),
     };
-    return previous &&
-      previous.kind === next.kind &&
-      previous.forced === next.forced &&
-      previous.ground === next.ground &&
-      previous.brood === next.brood &&
-      previous.store === next.store
-      ? previous
-      : next;
   }
 
-  static #aphids(port: SimulationPort, previous: AphidsDebugModel | null): AphidsDebugModel | null {
+  static #aphids(port: SimulationPort): AphidsDebugModel | null {
     const info = port.query({ type: 'Aphids' });
     if (!info) return null;
     let count = 0;
@@ -271,26 +229,19 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       honeydew += colony.honeydewMg;
       if (colony.known) known++;
     }
-    const next: AphidsDebugModel = {
+    return {
       count,
       honeydewMg: Math.round(honeydew * 100) / 100,
       known,
       plants: info.colonies.length,
     };
-    return previous &&
-      previous.count === next.count &&
-      previous.honeydewMg === next.honeydewMg &&
-      previous.known === next.known &&
-      previous.plants === next.plants
-      ? previous
-      : next;
   }
 
-  static #labor(port: SimulationPort, previous: LaborDebugModel | null): LaborDebugModel | null {
+  static #labor(port: SimulationPort): LaborDebugModel | null {
     const info = port.query({ type: 'Labor' });
     if (!info) return null;
     const waste = port.query({ type: 'Waste' });
-    const next: LaborDebugModel = {
+    return {
       scouts: info.scouts,
       haulers: info.haulers,
       tenders: info.tenders,
@@ -306,38 +257,18 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
       wasteNestMg: Math.round((waste?.nestMg ?? 0) * 100) / 100,
       wasteMiddenMg: Math.round((waste?.middenMg ?? 0) * 100) / 100,
     };
-    return previous &&
-      previous.scouts === next.scouts &&
-      previous.haulers === next.haulers &&
-      previous.tenders === next.tenders &&
-      previous.carrying === next.carrying &&
-      previous.jobs === next.jobs &&
-      previous.trips === next.trips &&
-      previous.meanTripMs === next.meanTripMs &&
-      previous.tendTrips === next.tendTrips &&
-      previous.meanTendTripMs === next.meanTendTripMs &&
-      previous.cleaners === next.cleaners &&
-      previous.cleanTrips === next.cleanTrips &&
-      previous.meanCleanTripMs === next.meanCleanTripMs &&
-      previous.wasteNestMg === next.wasteNestMg &&
-      previous.wasteMiddenMg === next.wasteMiddenMg
-      ? previous
-      : next;
   }
 
-  static #food(port: SimulationPort, previous: DebugViewModel['food']): DebugViewModel['food'] {
+  static #food(port: SimulationPort): DebugViewModel['food'] {
     const info = port.query({ type: 'Food' });
     if (!info) return null;
     let spoiled = 0;
     for (const item of info.items) if (item.spoiled) spoiled++;
     const count = info.total ?? info.items.length;
-    return previous?.count === count && previous.spoiled === spoiled
-      ? previous
-      : { count, spoiled };
+    return { count, spoiled };
   }
 
-  /** The previous object when nothing changed, so the panel does not redraw the list. */
-  static #colony(port: SimulationPort, previous: ColonyDebugModel | null): ColonyDebugModel | null {
+  static #colony(port: SimulationPort): ColonyDebugModel | null {
     const info = port.query({ type: 'Colony' });
     if (!info) return null;
     const queen = info.ants.find((ant) => ant.caste === 'queen')?.name ?? null;
@@ -349,34 +280,6 @@ export class DebugPresenter extends Presenter<DebugViewModel> {
         if (snapshot.antVisual[i * SNAPSHOT_VISUAL_BYTES] === REGION_SURFACE) outside++;
       }
     }
-    if (
-      previous &&
-      previous.queen === queen &&
-      previous.outside === outside &&
-      previous.workers.length === workers.length &&
-      previous.workers.every((name, i) => name === workers[i])
-    ) {
-      return previous;
-    }
     return { queen, workers, outside };
   }
-}
-
-function sameChambers(
-  a: readonly BroodChamberDebugModel[],
-  b: readonly BroodChamberDebugModel[],
-): boolean {
-  return (
-    a.length === b.length &&
-    a.every((x, i) => {
-      const y = b[i];
-      return (
-        y !== undefined &&
-        x.depthMm === y.depthMm &&
-        x.moisture === y.moisture &&
-        x.young === y.young &&
-        x.sites.join() === y.sites.join()
-      );
-    })
-  );
 }

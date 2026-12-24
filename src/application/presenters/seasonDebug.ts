@@ -15,29 +15,14 @@ export interface SeasonDebugModel {
   readonly shifted: boolean;
 }
 
-/** The year now; the previous model while nothing shown changed, null without one. */
-export function seasonDebug(
-  port: SimulationPort,
-  previous: SeasonDebugModel | null,
-): SeasonDebugModel | null {
+/** The year now, or null without one. */
+export function seasonDebug(port: SimulationPort): SeasonDebugModel | null {
   const info = port.query({ type: 'Season' });
   if (!info) return null;
-  const next: SeasonDebugModel = {
+  return {
     ...{ mode: info.mode, season: info.season, part: info.part },
     ...{ month: info.month, dayOfMonth: info.dayOfMonth },
     airC: Math.round(info.airC * 10) / 10,
     shifted: info.shiftDays !== 0,
   };
-  return previous && same(previous, next) ? previous : next;
-}
-
-function same(a: SeasonDebugModel, b: SeasonDebugModel): boolean {
-  return (
-    a.mode === b.mode &&
-    a.part === b.part &&
-    a.month === b.month &&
-    a.dayOfMonth === b.dayOfMonth &&
-    a.airC === b.airC &&
-    a.shifted === b.shifted
-  );
 }

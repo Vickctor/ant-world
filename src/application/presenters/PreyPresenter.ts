@@ -47,48 +47,34 @@ export class PreyPresenter extends Presenter<PreyViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: PreyController;
   readonly #rules: PreyCardRules;
-  readonly #stop: () => void;
 
   constructor(port: SimulationPort, controller: PreyController, rules: PreyCardRules) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
     this.#rules = rules;
-    this.#stop = controller.onChange(() => this.refresh());
+    this.listen(controller.onChange(() => this.refresh()));
   }
 
-  dispose(): void {
-    this.#stop();
-  }
-
-  protected compute(previous: PreyViewModel): PreyViewModel {
+  protected compute(): PreyViewModel {
     const id = this.#controller.opened;
     const prey = id === null ? null : this.#port.query({ type: 'Prey', id });
     if (!prey) return NONE;
     const { kind, doing, leftMs } = prey;
     const leavesInHours = leftMs <= SOON_MS ? 0 : Math.ceil(leftMs / MS_PER_HOUR);
-    const old = previous.card;
-    const same = old?.id === id && old.doing === doing && old.leavesInHours === leavesInHours;
     const rank = this.#rules.rankOf(kind);
     return {
-      card: same ? old : { id: prey.id, kind, rank, doing, leavesInHours },
-      attackers: this.#attackers(prey, previous.attackers),
+      card: { id: prey.id, kind, rank, doing, leavesInHours },
+      attackers: this.#attackers(prey),
     };
   }
 
-  #attackers({ id, kind }: PreyInfo, previous: readonly Attacker[]): readonly Attacker[] {
+  #attackers({ id, kind }: PreyInfo): readonly Attacker[] {
     const info = this.#port.query({ type: 'Squads' });
-    const next = (info?.squads ?? []).map(({ slot, members, soldiers, preyId }): Attacker => {
+    return (info?.squads ?? []).map(({ slot, members, soldiers, preyId }): Attacker => {
       const ants = members.length;
       const odds = this.#rules.oddsOf(kind, fightStrength(ants, soldiers, info?.might));
       return { slot, ants, odds, hunting: preyId === id };
     });
-    const unchanged =
-      next.length === previous.length && next.every((one, k) => sameAttacker(one, previous[k]));
-    return unchanged ? previous : next;
   }
-}
-
-function sameAttacker(a: Attacker, b: Attacker | undefined): boolean {
-  return a.slot === b?.slot && a.ants === b.ants && a.odds === b.odds && a.hunting === b.hunting;
 }

@@ -1,7 +1,7 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { ChamberInfo } from '../chamberInfo';
 import type { DigMarkInfo } from '../diggingInfo';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 
 /** A click this many voxels outside a chamber's ellipse still means it. */
 const MARGIN = 1;
@@ -10,13 +10,13 @@ const MARGIN = 1;
  * The nest chamber (M3-02c) or the still undug, marked one whose card is open: the player's
  * view, not model state.
  */
-export class ChamberController {
+export class ChamberController extends Controller {
   readonly #port: SimulationPort;
-  readonly #listeners = new Set<() => void>();
   #opened: number | null = null;
   #openedMark: number | null = null;
 
   constructor(port: SimulationPort) {
+    super();
     this.#port = port;
   }
 
@@ -79,17 +79,10 @@ export class ChamberController {
     this.#set(null, null);
   }
 
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
   #set(id: number | null, mark: number | null): void {
     if (id === this.#opened && mark === this.#openedMark) return;
     this.#opened = id;
     this.#openedMark = mark;
-    for (const listener of this.#listeners) listener();
+    this.changed();
   }
 }

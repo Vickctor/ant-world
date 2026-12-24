@@ -57,27 +57,21 @@ const NONE: FoodViewModel = { card: null };
 export class FoodPresenter extends Presenter<FoodViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: FoodController;
-  readonly #stop: () => void;
 
   constructor(port: SimulationPort, controller: FoodController) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
-    this.#stop = controller.onChange(() => this.refresh());
+    this.listen(controller.onChange(() => this.refresh()));
   }
 
-  dispose(): void {
-    this.#stop();
-  }
-
-  protected compute(previous: FoodViewModel): FoodViewModel {
+  protected compute(): FoodViewModel {
     const id = this.#controller.opened;
     const item = id === null ? null : this.#port.query({ type: 'FoodItem', id });
     if (!item) return NONE;
     const kid = this.#port.query({ type: 'Game' }).difficulty === 'kid';
     const full = this.#port.query({ type: 'Chambers' })?.full ?? null;
-    const card = cardOf(item, kid, storeFulls(this.#port), full);
-    return previous.card && keyOf(previous.card) === keyOf(card) ? previous : { card };
+    return { card: cardOf(item, kid, storeFulls(this.#port), full) };
   }
 }
 
@@ -132,11 +126,4 @@ function amount(
   const round = (mg: number) => Math.round(mg * step) / step;
   const share = shareOf(left, fullMg);
   out.push({ nutrient, leftMg: round(left), wholeMg: round(whole), fine, share });
-}
-
-function keyOf(card: FoodCardModel): string {
-  const amounts = card.amounts
-    .map((a) => `${a.nutrient}:${a.leftMg}/${a.wholeMg}:${a.share}`)
-    .join();
-  return `${card.id}|${card.spoiled}|${card.rotting}|${amounts}|${card.freshHours}|${card.goneHours}|${card.waitsFor}|${card.kid}`;
 }

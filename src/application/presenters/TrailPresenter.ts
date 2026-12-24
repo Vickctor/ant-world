@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { TrailEndReason } from '@domain/trail/Trails';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -6,6 +5,7 @@ import type { TrailController } from '../controllers/TrailController';
 import type { TrailInfo } from '../gardenInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 /** What lies at a trail's end: a kind of food, a plant's aphids, or nothing known. */
 export type TrailTarget = FoodKind | 'aphids' | 'place';
@@ -69,56 +69,46 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: TrailController;
   readonly #rules: TrailPanelRules;
-  readonly #stops: readonly Unsubscribe[];
-  #news: { readonly news: TrailNews; readonly at: number } | null = null;
-  /** The same list while no card changed, so the panel does not re-render. */
-  #cards: readonly TrailCard[] = [];
-  #rejected: { readonly reason: RejectionCode; readonly at: number } | null = null;
+  readonly #news: Told<TrailNews>;
+  readonly #rejected: Told<RejectionCode>;
 
   constructor(port: SimulationPort, controller: TrailController, rules: TrailPanelRules) {
     super(NOTHING);
     this.#port = port;
     this.#controller = controller;
     this.#rules = rules;
-    const tell = (news: TrailNews) => {
-      this.#news = { news, at: this.#now() };
-    };
-    this.#stops = [
+    this.#news = new Told(port, rules.toldMs);
+    this.#rejected = new Told(port, rules.toldMs);
+    const tell = (news: TrailNews) => this.#news.tell(news);
+    this.listen(
       port.on('TrailLaid', ({ slot }) => tell({ slot, kind: 'laid' })),
       port.on('TrailEnded', ({ slot, reason }) => {
         // The player has just cleared it: nothing to tell.
         if (reason !== 'cleared') tell({ slot, kind: reason });
       }),
       port.on('CommandRejected', ({ command, reason }) => {
-        if (command === 'DrawTrail') this.#rejected = { reason, at: this.#now() };
+        if (command === 'DrawTrail') this.#rejected.tell(reason);
       }),
       controller.onChange(() => {
-        this.#rejected = null;
-        if (controller.armed) this.#news = null;
+        this.#rejected.clear();
+        if (controller.armed) this.#news.clear();
         this.refresh();
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   protected compute(): TrailsViewModel {
     const info = this.#port.query({ type: 'Trails' });
     if (!info) return NOTHING;
-    if (this.#news && this.#stale(this.#news.at)) this.#news = null;
-    if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
     const cards = info.trails.map((trail) => this.#card(trail, info.waiting));
-    if (!sameCards(cards, this.#cards)) this.#cards = cards;
     return {
       available: true,
-      trails: this.#cards,
+      trails: cards,
       full: info.trails.length >= this.#rules.most,
       armed: this.#controller.armed,
       free: (this.#port.query({ type: 'Squads' })?.idle ?? 0) > 0,
-      news: this.#news?.news ?? null,
-      rejection: this.#rejected?.reason ?? null,
+      news: this.#news.current,
+      rejection: this.#rejected.current,
     };
   }
 
@@ -153,27 +143,4 @@ export class TrailPresenter extends Presenter<TrailsViewModel> {
     }
     return target;
   }
-
-  #now(): number {
-    return this.#port.query({ type: 'Time' }).wallMs;
-  }
-
-  #stale(at: number): boolean {
-    return this.#now() - at >= this.#rules.toldMs;
-  }
-}
-
-function sameCards(a: readonly TrailCard[], b: readonly TrailCard[]): boolean {
-  return (
-    a.length === b.length &&
-    a.every((card, k) => {
-      const other = b[k];
-      return (
-        card.slot === other?.slot &&
-        card.target === other.target &&
-        card.state === other.state &&
-        card.percent === other.percent
-      );
-    })
-  );
 }

@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { HuntOutcome } from '@domain/hunt/HuntBalance';
 import type { RejectionCode } from '@domain/sim/Command';
 import type { GuardController } from '../controllers/GuardController';
@@ -6,6 +5,7 @@ import { fightStrength } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { PostInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 /** What a post guards: the entrance, a plant's known aphids, or a place. */
 export type PostTarget = 'entrance' | 'aphids' | 'place';
@@ -73,55 +73,45 @@ export class PostPresenter extends Presenter<PostsViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: GuardController;
   readonly #rules: PostPanelRules;
-  readonly #stops: readonly Unsubscribe[];
-  #news: { readonly news: PostNews; readonly at: number } | null = null;
-  /** The same list while no card changed, so the panel does not re-render. */
-  #cards: readonly PostCard[] = [];
-  #rejected: { readonly reason: RejectionCode; readonly at: number } | null = null;
+  readonly #news: Told<PostNews>;
+  readonly #rejected: Told<RejectionCode>;
 
   constructor(port: SimulationPort, controller: GuardController, rules: PostPanelRules) {
     super(NOTHING);
     this.#port = port;
     this.#controller = controller;
     this.#rules = rules;
-    const tell = (news: PostNews) => {
-      this.#news = { news, at: this.#now() };
-    };
-    this.#stops = [
+    this.#news = new Told(port, rules.toldMs);
+    this.#rejected = new Told(port, rules.toldMs);
+    const tell = (news: PostNews) => this.#news.tell(news);
+    this.listen(
       port.on('GuardsWarned', ({ slot, guards }) => tell({ slot, kind: 'warned', count: guards })),
       port.on('GuardsFought', ({ slot, outcome, lost }) =>
         tell({ slot, kind: kindOf(outcome), count: lost }),
       ),
       port.on('CommandRejected', ({ command, reason }) => {
-        if (command === 'PlacePost') this.#rejected = { reason, at: this.#now() };
+        if (command === 'PlacePost') this.#rejected.tell(reason);
       }),
       controller.onChange(() => {
-        if (controller.armed) this.#rejected = null;
+        if (controller.armed) this.#rejected.clear();
         this.refresh();
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   protected compute(): PostsViewModel {
     const info = this.#port.query({ type: 'Squads' });
     if (!info) return NOTHING;
-    if (this.#news && this.#stale(this.#news.at)) this.#news = null;
-    if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
     const strongAt = info.strongAt > 0 ? info.strongAt : this.#rules.strong;
     const cards = info.posts.map((post) => this.#card(post, strongAt, info.might));
-    if (!sameCards(cards, this.#cards)) this.#cards = cards;
     return {
       available: true,
-      posts: this.#cards,
+      posts: cards,
       full: info.posts.filter(({ slot }) => slot > 0).length >= this.#rules.most,
       armed: this.#controller.armed,
       strong: strongAt,
-      news: this.#news?.news ?? null,
-      rejection: this.#rejected?.reason ?? null,
+      news: this.#news.current,
+      rejection: this.#rejected.current,
     };
   }
 
@@ -155,27 +145,9 @@ export class PostPresenter extends Presenter<PostsViewModel> {
     }
     return 'place';
   }
-
-  #now(): number {
-    return this.#port.query({ type: 'Time' }).wallMs;
-  }
-
-  #stale(at: number): boolean {
-    return this.#now() - at >= this.#rules.toldMs;
-  }
 }
 
 function kindOf(outcome: HuntOutcome): PostNews['kind'] {
   if (outcome === 'killed' || outcome === 'drivenOff') return 'won';
   return outcome === 'gaveUp' ? 'gaveUp' : 'over';
-}
-
-function sameCards(a: readonly PostCard[], b: readonly PostCard[]): boolean {
-  return a.length === b.length && a.every((card, k) => same(card, b[k]));
-}
-
-function same(a: PostCard, b: PostCard | undefined): boolean {
-  return (
-    b !== undefined && (Object.keys(a) as (keyof PostCard)[]).every((key) => a[key] === b[key])
-  );
 }

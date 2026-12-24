@@ -1,8 +1,8 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { SimulationPort } from '../SimulationPort';
 import type { NoteQuiet } from './DecisionNotePresenter';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 export const STORM_ANSWERS = ['seal', 'rescue'] as const;
 /** What the player can do about a coming cloudburst: close the entrance, carry the young down. */
@@ -39,21 +39,19 @@ const NOTHING: StormViewModel = { card: null, news: null };
  */
 export class StormPresenter extends Presenter<StormViewModel> {
   readonly #port: SimulationPort;
-  readonly #toldMs: number;
   readonly #quiet: NoteQuiet;
-  readonly #stops: readonly Unsubscribe[];
   /** The storm whose card the player put away, by its first moment. */
   #dismissed: number | null = null;
   #brood = 0;
-  #news: { readonly news: StormNews; readonly at: number } | null = null;
+  readonly #news: Told<StormNews>;
 
   /** `toldMs`: how long the news stays (real ms). */
   constructor(port: SimulationPort, toldMs: number, quiet: NoteQuiet) {
     super(NOTHING);
     this.#port = port;
-    this.#toldMs = toldMs;
+    this.#news = new Told(port, toldMs);
     this.#quiet = quiet;
-    this.#stops = [
+    this.listen(
       port.on('CloudburstComing', () => {
         this.#brood = 0;
       }),
@@ -62,16 +60,9 @@ export class StormPresenter extends Presenter<StormViewModel> {
       }),
       port.on('CloudburstOver', ({ flooded, ants, sugarMg, proteinMg }) => {
         const brood = flooded ? this.#brood : 0;
-        this.#news = {
-          news: { flooded, ants, brood, sugarMg, proteinMg },
-          at: port.query({ type: 'Time' }).wallMs,
-        };
+        this.#news.tell({ flooded, ants, brood, sugarMg, proteinMg });
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   answer(answer: StormAnswer): void {
@@ -88,9 +79,7 @@ export class StormPresenter extends Presenter<StormViewModel> {
 
   protected compute(): StormViewModel {
     const weather = this.#port.query({ type: 'Weather' });
-    const { wallMs } = this.#port.query({ type: 'Time' });
-    if (this.#news && wallMs - this.#news.at >= this.#toldMs) this.#news = null;
-    const news = this.#news?.news ?? null;
+    const news = this.#news.current;
     const storm = weather?.storm ?? null;
     const left = weather && storm ? storm.fromMs - weather.worldMs : 0;
     if (!storm || left <= 0) return { card: null, news };

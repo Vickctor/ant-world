@@ -1,5 +1,5 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 
 /** The numbers of drawing a trail (content/balance/directives.ts). */
 export interface TrailPen {
@@ -18,16 +18,16 @@ const POINT_EVERY_MM = 4;
  * draws a line, joined to the nest entrance; letting go sends it, and the free ants lay it. The
  * line being drawn is the player's view; only drawing and clearing are commands.
  */
-export class TrailController {
+export class TrailController extends Controller {
   readonly #port: SimulationPort;
   readonly #pen: TrailPen;
-  readonly #listeners = new Set<() => void>();
   #armed = false;
   /** The line so far, from the entrance: x, z, x, z …; null while none is drawn. */
   #draft: number[] | null = null;
   #lengthMm = 0;
 
   constructor(port: SimulationPort, pen: TrailPen) {
+    super();
     this.#port = port;
     this.#pen = pen;
   }
@@ -44,14 +44,14 @@ export class TrailController {
   arm(): void {
     if (this.#armed) return;
     this.#armed = true;
-    this.#changed();
+    this.changed();
   }
 
   putAway(): void {
     if (!this.#armed) return;
     this.#armed = false;
     this.#draft = null;
-    this.#changed();
+    this.changed();
   }
 
   /** A press at (x, z): begins the line when the tool is armed. */
@@ -86,16 +86,5 @@ export class TrailController {
 
   clear(slot: number): void {
     this.#port.send({ type: 'ClearTrail', slot });
-  }
-
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
   }
 }

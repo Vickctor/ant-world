@@ -1,8 +1,8 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo } from '../squadsInfo';
+import { Controller } from './Controller';
 
 /** The numbers of forming a squad (content/balance/directives.ts). */
 export interface SquadAim {
@@ -41,16 +41,16 @@ const NO_PREY = { preyId: null, prey: null } as const;
  * the selection is let go. The plan and the selection are the player's view; only forming,
  * sending and disbanding are commands.
  */
-export class SquadController {
+export class SquadController extends Controller {
   readonly #port: SimulationPort;
   readonly #aim: SquadAim;
-  readonly #listeners = new Set<() => void>();
   #armed = false;
   #draft: SquadDraft | null = null;
   #selected: number | null = null;
   #count: number;
 
   constructor(port: SimulationPort, aim: SquadAim) {
+    super();
     this.#port = port;
     this.#aim = aim;
     this.#count = aim.startCount;
@@ -106,7 +106,7 @@ export class SquadController {
     this.#armed = true;
     this.#draft = null;
     this.#selected = null;
-    this.#changed();
+    this.changed();
   }
 
   /** Gives the plan up. */
@@ -114,7 +114,7 @@ export class SquadController {
     if (!this.#armed && !this.#draft) return;
     this.#armed = false;
     this.#draft = null;
-    this.#changed();
+    this.changed();
   }
 
   /** Takes command of squad `slot`; null lets go of it. */
@@ -123,7 +123,7 @@ export class SquadController {
     this.#selected = slot;
     this.#armed = false;
     this.#draft = null;
-    this.#changed();
+    this.changed();
   }
 
   /** The plan and the selection both go: another tool is taken up. */
@@ -162,7 +162,7 @@ export class SquadController {
 
   setCount(count: number): void {
     this.#count = Math.max(1, Math.round(count));
-    this.#changed();
+    this.changed();
   }
 
   /** Forms the planned squad of `count` ants at most. */
@@ -202,13 +202,6 @@ export class SquadController {
     if (this.#selected === slot) this.select(null);
   }
 
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
   #send({ x, z, foodId, preyId }: Target): boolean {
     const slot = this.selected;
     if (slot === null) return false;
@@ -219,7 +212,7 @@ export class SquadController {
   #plan(draft: SquadDraft): void {
     this.#armed = false;
     this.#draft = draft;
-    this.#changed();
+    this.changed();
   }
 
   #targetAt(x: number, z: number): Target {
@@ -242,9 +235,5 @@ export class SquadController {
       nearest = away;
     }
     return best;
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
   }
 }

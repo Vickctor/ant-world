@@ -10,7 +10,7 @@ import { REGION_NEST, REGION_PLANT } from '@domain/world/Region';
 import type { ZonePurpose } from '@domain/world/Zone';
 import type { SelectionController } from '../controllers/SelectionController';
 import type { AntDetail, SimulationPort } from '../SimulationPort';
-import { type AntReason, antReason, sameReason } from './antReason';
+import { type AntReason, antReason } from './antReason';
 import { Presenter } from './Presenter';
 
 export { ANT_NAME_MAX_LENGTH } from '@domain/colony/Ant';
@@ -93,7 +93,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
   #observed: DomainEventOf<'ObservationMade'> | null = null;
 
   constructor(port: SimulationPort, selection: SelectionController) {
-    super(AntCardPresenter.#build(port, selection, null, null));
+    super(AntCardPresenter.#build(port, selection, null));
     this.#port = port;
     this.#selection = selection;
     // Picking an ant opens its card at once, not at the next refresh.
@@ -107,15 +107,14 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
     });
   }
 
-  protected compute(previous: AntCardViewModel): AntCardViewModel {
+  protected compute(): AntCardViewModel {
     const observed = this.#observed?.id ?? null;
-    return AntCardPresenter.#build(this.#port, this.#selection, previous.card, observed);
+    return AntCardPresenter.#build(this.#port, this.#selection, observed);
   }
 
   static #build(
     port: SimulationPort,
     selection: SelectionController,
-    previous: AntCardModel | null,
     observed: ObservationId | null,
   ): AntCardViewModel {
     const id = selection.selected;
@@ -145,7 +144,7 @@ export class AntCardPresenter extends Presenter<AntCardViewModel> {
     };
     // The same object when nothing changed, so the card does not redraw.
     return {
-      card: sameCard(previous, card) ? previous : card,
+      card,
       following: selection.following && !gone,
       observed,
     };
@@ -186,38 +185,3 @@ function placeOf(activity: AntActivity | null): AntPlace | null {
   if (activity.region === REGION_NEST) return activity.chamber ?? 'tunnel';
   return activity.region >= REGION_PLANT ? 'plant' : 'garden';
 }
-
-function sameCard(a: AntCardModel | null, b: AntCardModel): a is AntCardModel {
-  return (
-    a !== null &&
-    a.id === b.id &&
-    a.name === b.name &&
-    a.caste === b.caste &&
-    a.ageDays === b.ageDays &&
-    a.activity === b.activity &&
-    a.place === b.place &&
-    a.food === b.food &&
-    a.young === b.young &&
-    sameReason(a.reason, b.reason) &&
-    a.leaving === b.leaving &&
-    a.biggerPercent === b.biggerPercent &&
-    a.soldier === b.soldier &&
-    a.favourite === b.favourite &&
-    a.canStar === b.canStar &&
-    a.gone?.cause === b.gone?.cause &&
-    a.gone?.daysAgo === b.gone?.daysAgo &&
-    LIFE_KEYS.every((key) => a.life[key] === b.life[key])
-  );
-}
-
-const LIFE_KEYS = [
-  'loads',
-  'milkings',
-  'feedings',
-  'cleanings',
-  'pellets',
-  'led',
-  'firstOutDay',
-  'firstLoadDay',
-  'firstMilkingDay',
-] as const satisfies readonly (keyof AntLifeStory)[];
