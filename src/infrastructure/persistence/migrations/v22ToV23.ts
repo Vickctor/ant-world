@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /** `ants` with `size: 1` added to each that is an object. */
 function usualSize(ants: unknown): unknown {

@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/DomainEvent';
+import { drawRng } from '../core/drawRng';
 import { hashString } from '../core/hash';
 import { MS_PER_MINUTE } from '../core/units';
 import type { PreyHerd } from '../prey/PreyHerd';
@@ -13,7 +14,7 @@ import type { FoodSpawner } from '../world/FoodSpawner';
 import { spareFoodId } from '../world/foodCommandHandlers';
 import type { SavedFeast } from './Feast';
 import type { FeastBalance } from './StoryBalance';
-import { isWeak, storyRng } from './storyDraws';
+import { isWeak } from './storyDraws';
 
 const FOOD_SALT = hashString('feast-food');
 const SPIDER_SALT = hashString('feast-spider');
@@ -53,7 +54,7 @@ export class FeastSystem implements SimSystem {
     const { story, food, clock } = state;
     if (!story || !food) return false;
     const now = clock.worldMs;
-    const rng = storyRng(FOOD_SALT, seed, day);
+    const rng = drawRng(FOOD_SALT, seed, day);
     const foods = balance.foods[seasons.seasonAt(now)];
     const chosen = foods[Math.floor(rng.float() * foods.length)];
     const id = spareFoodId(food, now, foodSlotMs);
@@ -65,7 +66,7 @@ export class FeastSystem implements SimSystem {
     food.add(item);
     state.sight?.seeFood(id);
     const [first, last] = balance.spiderMin;
-    const wait = first + storyRng(SPIDER_SALT, seed, day).float() * (last - first);
+    const wait = first + drawRng(SPIDER_SALT, seed, day).float() * (last - first);
     story.feast = {
       foodId: id,
       kind,

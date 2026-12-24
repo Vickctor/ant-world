@@ -40,7 +40,6 @@ const NONE: PlantViewModel = { card: null };
 export class PlantPresenter extends Presenter<PlantViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: PlantController;
-  readonly #stop: () => void;
   readonly #dayMg: readonly number[];
 
   /** `dayMg`: what one aphid of each plant's species gives in a day, tended. */
@@ -49,19 +48,12 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
     this.#dayMg = dayMg;
     this.#port = port;
     this.#controller = controller;
-    this.#stop = controller.onChange(() => this.refresh());
+    this.listen(controller.onChange(() => this.refresh()));
   }
 
-  dispose(): void {
-    this.#stop();
-  }
-
-  protected compute(previous: PlantViewModel): PlantViewModel {
+  protected compute(): PlantViewModel {
     const plant = this.#controller.opened;
-    if (plant === null) return NONE;
-    const card = this.#card(plant);
-    if (previous.card && same(previous.card, card)) return previous;
-    return { card };
+    return plant === null ? NONE : { card: this.#card(plant) };
   }
 
   #card(plant: number): PlantCardModel {
@@ -88,9 +80,4 @@ export class PlantPresenter extends Presenter<PlantViewModel> {
     if (!herd) return 0;
     return Math.round(herd.count * herd.yieldFactor * (this.#dayMg[plant] ?? 0));
   }
-}
-
-/** Whether two cards show the same: every value of the card is a plain one. */
-function same(a: PlantCardModel, b: PlantCardModel): boolean {
-  return (Object.keys(b) as (keyof PlantCardModel)[]).every((key) => a[key] === b[key]);
 }

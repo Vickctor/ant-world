@@ -1,14 +1,9 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { TIME_BALANCE } from '@content/balance/time';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
 import type { BroodStage } from '@domain/colony/Brood';
-import { type EpochMs, MS_PER_DAY } from '@domain/core/units';
+import { MS_PER_DAY } from '@domain/core/units';
 import {
   STATE_WORKING,
   STEP_CARRY_BROOD,
@@ -24,10 +19,10 @@ import {
   TASK_TEND,
 } from '@domain/labor/AntAgents';
 import { ANT_CLIP_FEED, SNAPSHOT_VISUAL_BYTES } from '@domain/sim/RenderSnapshot';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { resumeAt, stateHash } from '../support/resumeGame';
 
 /**
@@ -40,19 +35,6 @@ const SLOW_MS = 180_000;
 /** The deep brood chamber (the queen's) and the shallow one, by Zone.id. */
 const DEEP = 1;
 const SHALLOW = 2;
-
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 function boot(seed = 11, options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const frames = new ManualFrames(clock);

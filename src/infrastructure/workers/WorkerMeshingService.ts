@@ -19,6 +19,8 @@ export class WorkerMeshingService implements MeshingService {
         this.#listeners[i]?.(event.data);
       }
     };
+    // Without this a failed job would only show as soil that never changes.
+    this.#worker.onerror = ({ message }) => console.error('Meshing worker failed:', message);
   }
 
   request(job: MeshJob): void {

@@ -1,7 +1,6 @@
 /** A chamber's card in the nest slice (M3-02c, ADR-0056). */
 export const HU_CHAMBERS = {
   label: 'A kiválasztott kamra',
-  close: 'Bezárom',
   name: {
     brood: 'Fiókakamra',
     store: 'Készletkamra',

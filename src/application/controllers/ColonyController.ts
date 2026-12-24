@@ -6,11 +6,11 @@ import {
   RULE_CONDITIONS,
   RULE_WORKS,
 } from '@domain/colonyRules/ColonyRules';
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
 import type { MarkKind } from '@domain/world/MarkRegistry';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 
 export interface RuleOptions {
   readonly conditions: readonly ColonyRule['when'][];
@@ -35,14 +35,14 @@ const RULE_OPTIONS: RuleOptions = {
  * armed mark tool (the next click on the garden places a mark) is the player's view, not
  * saved.
  */
-export class ColonyController {
+export class ColonyController extends Controller {
   readonly #port: SimulationPort;
   readonly #radiusMm: number;
-  readonly #listeners = new Set<() => void>();
   #tool: MarkKind | null = null;
 
   /** `radiusMm`: the size of a mark placed with the tool. */
   constructor(port: SimulationPort, radiusMm: number) {
+    super();
     this.#port = port;
     this.#radiusMm = radiusMm;
   }
@@ -56,7 +56,7 @@ export class ColonyController {
   arm(kind: MarkKind | null): void {
     if (this.#tool === kind) return;
     this.#tool = kind;
-    this.#changed();
+    this.changed();
   }
 
   /**
@@ -116,14 +116,4 @@ export class ColonyController {
   }
 
   /** Called when the tool is armed or disarmed. */
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
-  }
 }

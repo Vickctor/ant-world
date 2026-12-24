@@ -18,5 +18,4 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/view3d/picking/GroundPicker.ts': 1,
   'src/view3d/picking/pickInstance.ts': 1,
   'tools/assets/bakeAnim.ts': 1,
-  'tools/assets/cli.ts': 1,
 };

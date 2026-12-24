@@ -14,17 +14,12 @@ const NONE: ThingViewModel = { kind: null, kid: false };
 export class ThingPresenter extends Presenter<ThingViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: ThingController;
-  readonly #stop: () => void;
 
   constructor(port: SimulationPort, controller: ThingController) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
-    this.#stop = controller.onChange(() => this.refresh());
-  }
-
-  dispose(): void {
-    this.#stop();
+    this.listen(controller.onChange(() => this.refresh()));
   }
 
   protected compute(): ThingViewModel {

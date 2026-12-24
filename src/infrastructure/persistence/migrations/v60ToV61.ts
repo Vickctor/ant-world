@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /**
  * Schema 61 (M10-01): the aphids' eggs kept in the nest. An older colony has carried none in:

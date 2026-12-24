@@ -1,5 +1,7 @@
 import type { Ant } from '../colony/Ant';
+import { drawRng } from '../core/drawRng';
 import { hashString } from '../core/hash';
+import { MS_PER_HOUR } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import { foodNews } from '../labor/brain/news';
 import type { DemandPlanner } from '../labor/DemandPlanner';
@@ -9,7 +11,7 @@ import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import type { GardenDays } from '../spider/SpiderSystem';
 import { AntsAt } from '../squad/AntsAt';
-import { storyRng } from '../story/storyDraws';
+import { strikeWorker } from '../squad/strikeWorker';
 import type { AirOf, SeasonOf } from '../time/Season';
 import type { FoodItem } from '../world/FoodItem';
 import type { FoodSpawner } from '../world/FoodSpawner';
@@ -94,7 +96,7 @@ export class WildSystem implements SimSystem {
     for (let k = last + 1; k <= slot; k++) {
       const at = k * balance.slotMs;
       const chance = food.chance * food.seasons[climate.seasonAt(at)];
-      if (storyRng(FOOD_SALT ^ hashString(site.id), seed, k).chance(chance)) {
+      if (drawRng(FOOD_SALT ^ hashString(site.id), seed, k).chance(chance)) {
         this.#grow(context, site, k, at);
       }
     }
@@ -107,7 +109,7 @@ export class WildSystem implements SimSystem {
     const id = food ? spareFoodId(food, at, foodSlotMs) : -1;
     if (!food || id < 0) return;
     const { kind, scale } = balance.places[site.id].food;
-    const rng = storyRng(FOOD_SALT ^ hashString(`${site.id}-spot`), seed, slot);
+    const rng = drawRng(FOOD_SALT ^ hashString(`${site.id}-spot`), seed, slot);
     const size = scale[0] + (scale[1] - scale[0]) * rng.float();
     const yaw = rng.float() * 2 * Math.PI;
     for (let attempt = 0; attempt < balance.attempts; attempt++) {
@@ -193,23 +195,17 @@ export class WildSystem implements SimSystem {
     if (shelter.keepsIn(state) || state.day?.nightRest) return null;
     if (state.temporary?.seal.keepsIn) return null;
     if (!state.food?.items.some((item) => this.#fetched(state, item, site))) return null;
-    const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
-    const hour = Math.floor(state.clock.worldMs / 3_600_000);
-    const roll = storyRng(PREY_SALT ^ hashString(site.id), seed, hour).float();
+    const workers = state.colony?.population.workers() ?? [];
+    const hour = Math.floor(state.clock.worldMs / MS_PER_HOUR);
+    const roll = drawRng(PREY_SALT ^ hashString(site.id), seed, hour).float();
     return workers[Math.floor(roll * workers.length)] ?? null;
   }
 
   /** The ant is lost, or, where nobody dies, frightened home. */
-  #strike({ state, events, bioMs }: SystemContext, site: WildSite, ant: Ant): void {
-    const { colony, squads, clock } = state;
+  #strike(context: SystemContext, site: WildSite, ant: Ant): void {
+    if (!context.state.colony) return;
     const { difficulty, balance } = this.#parts;
-    if (!colony) return;
-    const killed = difficulty.huntKills && !difficulty.spares(colony.workers, colony.heldWorkers);
-    if (killed) {
-      squads?.lose(ant.id);
-      colony.lose(ant, 'wild', bioMs, 0, events);
-      colony.corpses.remove(ant.id);
-    } else squads?.hurt(ant.id, clock.worldMs + balance.scaredMs);
-    events.emit({ type: 'WildStruck', place: site.id, antId: ant.id, killed });
+    const killed = strikeWorker(context, ant, 'wild', balance.scaredMs, difficulty);
+    context.events.emit({ type: 'WildStruck', place: site.id, antId: ant.id, killed });
   }
 }

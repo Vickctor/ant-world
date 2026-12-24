@@ -5,6 +5,7 @@ import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
 import { DigController } from '@application/controllers/DigController';
 import { GuardController } from '@application/controllers/GuardController';
+import { oneToolAtATime } from '@application/controllers/oneToolAtATime';
 import { PreyController } from '@application/controllers/PreyController';
 import { SelectionController } from '@application/controllers/SelectionController';
 import { SettingsController } from '@application/controllers/SettingsController';
@@ -319,47 +320,6 @@ export function assembleDebug(
       presenter: awayPresenter,
     },
   };
-}
-
-/**
- * Planning or commanding a squad puts the marks', the chamber and the trail tool away, and so
- * does each of those the others: a click or a drag on the garden means one thing.
- */
-function oneToolAtATime(
-  directives: ColonyController,
-  dig: DigController,
-  squads: SquadController,
-  trails: TrailController,
-  guards: GuardController,
-): void {
-  squads.onChange(() => {
-    if (!squads.armed && squads.selected === null) return;
-    directives.arm(null);
-    dig.arm(null);
-    trails.putAway();
-    guards.putAway();
-  });
-  guards.onChange(() => {
-    if (!guards.armed) return;
-    directives.arm(null);
-    dig.arm(null);
-    squads.putAway();
-    trails.putAway();
-  });
-  trails.onChange(() => {
-    if (!trails.armed) return;
-    directives.arm(null);
-    dig.arm(null);
-    squads.putAway();
-    guards.putAway();
-  });
-  const putAway = () => {
-    squads.putAway();
-    trails.putAway();
-    guards.putAway();
-  };
-  directives.onChange(() => directives.tool && putAway());
-  dig.onChange(() => dig.armed && putAway());
 }
 
 /** The guard posts' tool and cards (MS-10). */

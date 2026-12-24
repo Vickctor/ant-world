@@ -6,7 +6,7 @@ import type { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
 import { GroundFood } from '@domain/world/GroundFood';
 import { MaterialSpawner } from '@domain/world/MaterialSpawner';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
 /** What the foraging grounds bring and keep back of the garden's food (MJ-01). */

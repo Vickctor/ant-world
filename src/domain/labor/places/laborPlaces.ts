@@ -2,23 +2,18 @@ import { BROOD_BALANCE } from '@content/balance/brood';
 import { COLONY_WANDER } from '@content/balance/colony';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
-import type { Colony } from '@domain/colony/Colony';
-import type { Rng } from '@domain/core/Rng';
-import { SeededRng } from '@domain/core/SeededRng';
-import type {
-  BroodPlaces,
-  LaborPlaces,
-  MiddenPlaces,
-  PlantPlaces,
-} from '@domain/labor/brain/LaborPlaces';
-import { ANCHOR_FLOATS } from '@domain/nav/NavGraph';
-import type { NavSpace } from '@domain/nav/NavSpace';
-import type { NestBlueprint } from '@domain/soil/NestBlueprint';
-import { depthToY } from '@domain/soil/NestBlueprint';
-import type { VoxelGrid } from '@domain/soil/VoxelGrid';
-import type { GardenGround } from '@domain/world/GardenGround';
-import type { SurfaceNav } from '@domain/world/SurfaceNav';
-import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
+import type { Colony } from '../../colony/Colony';
+import type { Rng } from '../../core/Rng';
+import { SeededRng } from '../../core/SeededRng';
+import { ANCHOR_FLOATS } from '../../nav/NavGraph';
+import type { NavSpace } from '../../nav/NavSpace';
+import type { NestBlueprint } from '../../soil/NestBlueprint';
+import { depthToY } from '../../soil/NestBlueprint';
+import type { VoxelGrid } from '../../soil/VoxelGrid';
+import type { GardenGround } from '../../world/GardenGround';
+import type { SurfaceNav } from '../../world/SurfaceNav';
+import { keepsBrood, keepsStores, type Zone } from '../../world/Zone';
+import type { BroodPlaces, LaborPlaces, MiddenPlaces, PlantPlaces } from '../brain/LaborPlaces';
 
 /** What the places are worked out from. */
 export interface PlacesInput {

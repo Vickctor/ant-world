@@ -1,7 +1,6 @@
+import { MS_PER_MINUTE } from '@domain/core/units';
 import type { GapPolicy } from '../loop/GapPolicy';
 import type { TimeKeeper } from '../loop/TimeKeeper';
-
-const MS_PER_MINUTE = 60_000;
 
 /**
  * The debug panel's absences (M2-05): a jump forward in time, caught up as if the player had

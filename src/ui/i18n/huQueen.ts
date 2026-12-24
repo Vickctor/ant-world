@@ -3,7 +3,6 @@
  * from what the model counts; her feelings are not guessed at.
  */
 export const HU_QUEEN = {
-  label: 'Királynő',
   none: 'A kolóniának még nincs királynője.',
   title: '{name} királynő',
   age: {
@@ -85,7 +84,6 @@ export const HU_QUEEN = {
     'A dolgozók egy lárvából új királynőt nevelnek: {percent}%. (A játék egyszerűsítése: a kerti hangya a valóságban erre ritkán képes.)',
   story: 'Élettörténet',
   storyEmpty: 'A krónika még nem írt róla.',
-  latest: 'Legutóbb',
 } as const;
 
 /** The favourites: the star on the ant card, and the list on the colony's card. */

@@ -145,14 +145,7 @@ export class LaborAllocator {
    * Whether ant `i`, home from a trip of `work`, may go for another: while it is still among
    * those who go out, and that work's quota is not full without it (M1-08, M2-07f).
    */
-  keeps(
-    agents: AntAgents,
-    i: number,
-    work: WorkKind,
-    colony: Colony,
-    _jobs: JobBoard,
-    world: LaborWorld,
-  ): boolean {
+  keeps(agents: AntAgents, i: number, work: WorkKind, colony: Colony, world: LaborWorld): boolean {
     if (world.sheltering) return false;
     // A helper from the reserve the player put in a squad leaves for it (MS-05b).
     if (world.squads?.has(agents.ids[i] ?? 0)) return false;

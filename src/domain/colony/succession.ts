@@ -5,14 +5,6 @@ import { STAGE_EGG, STAGE_LARVA } from './broodData';
 import type { Colony } from './Colony';
 import type { DeathCause } from './Corpses';
 
-/** A new queen being raised after the old one's death (M10-08, schema 67). */
-export interface Succession {
-  /** 0 … 1: how far the raising is. */
-  progress: number;
-  /** The chamber the new queen will live in (Zone.id): the old one's. */
-  chamber: number;
-}
-
 /** What raising a successor costs and takes (content/balance/mortality.ts). */
 export interface SuccessionBalance {
   readonly proteinMg: number;

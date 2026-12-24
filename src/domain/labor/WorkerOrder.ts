@@ -9,21 +9,34 @@ export interface SquadMembers {
   has(antId: number): boolean;
 }
 
+/** Every worker slot's keenness on one side of the work, and what it was worked out for. */
+interface Keenness {
+  slots: Float64Array;
+  at: number;
+  agents: AntAgents | null;
+  count: number;
+}
+
+const noKeenness = (): Keenness => ({
+  slots: new Float64Array(0),
+  at: Number.NaN,
+  agents: null,
+  count: -1,
+});
+
 /**
  * The order of the colony's workers for the outside works and for nursing (M2-02, ADR-0032):
  * by how keen each is on the work at its age (the species' `taskAffinity` curves): the oldest
  * go out, the youngest nurse. Split out of `LaborAllocator` (M2-06b, ADR-0033).
  *
  * The keenness of every worker slot is worked out once per biological time and per change of
- * the workers, so ranking compares numbers; allocates nothing but when the slots grow.
+ * the workers, for nursing only when somebody asks, so ranking compares numbers; allocates
+ * nothing but when the slots grow.
  */
 export class WorkerOrder {
   readonly #species: SpeciesProfile;
-  #outKeen = new Float64Array(0);
-  #nurseKeen = new Float64Array(0);
-  #keenAt = Number.NaN;
-  #keenFor: AntAgents | null = null;
-  #keenCount = -1;
+  readonly #outside: Keenness = noKeenness();
+  readonly #nursing: Keenness = noKeenness();
 
   constructor(species: SpeciesProfile) {
     this.#species = species;
@@ -46,12 +59,12 @@ export class WorkerOrder {
   ): boolean {
     if (agents.caste(i) !== 'worker' || limit <= 0) return false;
     if (squads?.has(agents.ids[i] ?? 0)) return false;
-    this.#keenNow(agents, bioNow);
+    const keens = this.#keenNow(agents, bioNow, nurse);
     const worker = agents.castes[i];
     let before = 0;
     for (let j = 0; j < agents.count; j++) {
       if (j === i || agents.castes[j] !== worker) continue;
-      if (!this.#ahead(agents, j, i, nurse) || squads?.has(agents.ids[j] ?? 0)) continue;
+      if (!this.#ahead(agents, keens, j, i, nurse) || squads?.has(agents.ids[j] ?? 0)) continue;
       if (++before >= limit) return false;
     }
     return true;
@@ -70,8 +83,7 @@ export class WorkerOrder {
   }
 
   /** Whether worker `j` comes before worker `i`. */
-  #ahead(agents: AntAgents, j: number, i: number, nurse: boolean): boolean {
-    const keens = nurse ? this.#nurseKeen : this.#outKeen;
+  #ahead(agents: AntAgents, keens: Float64Array, j: number, i: number, nurse: boolean): boolean {
     const k = keens[j] ?? 0;
     const keen = keens[i] ?? 0;
     if (k !== keen) return k > keen;
@@ -81,22 +93,19 @@ export class WorkerOrder {
     return (agents.ids[j] ?? 0) < (agents.ids[i] ?? 0);
   }
 
-  /** Works every worker's keenness out for `bioNow`, unless it already stands for it. */
-  #keenNow(agents: AntAgents, bioNow: number): void {
-    if (bioNow === this.#keenAt && agents === this.#keenFor && agents.count === this.#keenCount) {
-      return;
+  /** Every worker's keenness for `bioNow`, worked out unless it already stands for it. */
+  #keenNow(agents: AntAgents, bioNow: number, nurse: boolean): Float64Array {
+    const keen = nurse ? this.#nursing : this.#outside;
+    if (bioNow === keen.at && agents === keen.agents && agents.count === keen.count) {
+      return keen.slots;
     }
-    if (this.#outKeen.length < agents.capacity) {
-      this.#outKeen = new Float64Array(agents.capacity);
-      this.#nurseKeen = new Float64Array(agents.capacity);
-    }
+    if (keen.slots.length < agents.capacity) keen.slots = new Float64Array(agents.capacity);
     for (let j = 0; j < agents.count; j++) {
-      const born = agents.bornAt[j] ?? 0;
-      this.#outKeen[j] = this.keenness(born, bioNow, false);
-      this.#nurseKeen[j] = this.keenness(born, bioNow, true);
+      keen.slots[j] = this.keenness(agents.bornAt[j] ?? 0, bioNow, nurse);
     }
-    this.#keenAt = bioNow;
-    this.#keenFor = agents;
-    this.#keenCount = agents.count;
+    keen.at = bioNow;
+    keen.agents = agents;
+    keen.count = agents.count;
+    return keen.slots;
   }
 }

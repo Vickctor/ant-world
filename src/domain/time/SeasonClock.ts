@@ -1,6 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { Hashable, StateHasher } from '../core/StateHasher';
-import { type EpochMs, epochMs } from '../core/units';
+import { type EpochMs, epochMs, MS_PER_DAY } from '../core/units';
 import type { Calendar } from './Calendar';
 import {
   type AirOf,
@@ -16,7 +16,6 @@ import {
 } from './Season';
 import { seasonSoilC, soilTemperatureC } from './SoilTemperature';
 
-const MS_PER_DAY = 86_400_000;
 const MINUTES_PER_DAY = 1_440;
 
 /** How a game's year passes (M4-01, ADR-0034): the garden year, or the real calendar. */

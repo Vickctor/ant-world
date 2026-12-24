@@ -3,6 +3,7 @@ import type { AntTouched, TouchDeed, TouchKind } from '../antTouch';
 import type { PlayerInfo, SmellInfo, SteerStep } from '../playerInfo';
 import type { AudioCue } from '../ports/AudioPort';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 import type { SelectionController } from './SelectionController';
 
 const PLAYER_QUERY = { type: 'Player' } as const;
@@ -15,11 +16,10 @@ const YAW_STEP = 0.002;
  * The model is the truth of whether there is one; this only asks. The game runs at its own speed
  * while there is.
  */
-export class AntModeController {
+export class AntModeController extends Controller {
   readonly #port: SimulationPort;
   readonly #selection: SelectionController;
   readonly #playOn: () => void;
-  readonly #listeners = new Set<() => void>();
   #yaw = 0;
   #ahead: SteerStep = 0;
   #side: SteerStep = 0;
@@ -44,6 +44,7 @@ export class AntModeController {
 
   /** `playOn`: takes the game back to its normal speed, from a pause too. */
   constructor(port: SimulationPort, selection: SelectionController, playOn: () => void) {
+    super();
     this.#port = port;
     this.#selection = selection;
     this.#playOn = playOn;
@@ -62,7 +63,7 @@ export class AntModeController {
   set waiting(waiting: boolean) {
     if (this.#waiting === waiting) return;
     this.#waiting = waiting;
-    this.#changed();
+    this.changed();
   }
 
   /** The nose key is held (M9-04). */
@@ -73,7 +74,7 @@ export class AntModeController {
   set sniffing(sniffing: boolean) {
     if (this.#sniffing === sniffing) return;
     this.#sniffing = sniffing;
-    this.#changed();
+    this.changed();
   }
 
   /** What her antennae or jaws met last (M9-08), and how many times they met something. */
@@ -90,7 +91,7 @@ export class AntModeController {
     this.#touches++;
     for (const hear of this.#hearers) hear(cueOf(kind, deed));
     this.#touch = { kind, deed };
-    this.#changed();
+    this.changed();
   };
 
   /** Calls back with the sound of each touch. */
@@ -148,7 +149,7 @@ export class AntModeController {
   /** The view shows her now: the card makes way. */
   entered(): void {
     this.#selection.clear();
-    this.#changed();
+    this.changed();
   }
 
   /** The ride is over: her card opens again, or her memorial. */
@@ -156,7 +157,7 @@ export class AntModeController {
     this.#waiting = false;
     this.#sniffing = false;
     this.#selection.select(antId);
-    this.#changed();
+    this.changed();
   }
 
   /** Where she looks and goes; tells the model only of a change. */
@@ -169,17 +170,6 @@ export class AntModeController {
     this.#side = side;
     this.#run = run;
     this.#port.send({ type: 'SteerAnt', yaw: heading, ahead, side, run });
-  }
-
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
   }
 }
 

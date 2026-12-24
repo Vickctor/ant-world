@@ -4,7 +4,6 @@
  * recorded, and give the ants no feelings.
  */
 export const HU_CHRONICLE = {
-  label: 'Krónika',
   intro: 'A kolónia története napról napra: a fontos események, naponta legfeljebb öt.',
   empty: 'Még nem történt semmi, amit a krónika feljegyzett volna.',
   emptyFilter: 'Ebben a csoportban még nincs bejegyzés.',
@@ -19,7 +18,6 @@ export const HU_CHRONICLE = {
     season: 'Évszak és idő',
     queen: 'Királynő',
   },
-  day: '{date}',
   hidden: 'és még {count} kisebb esemény ezen a napon',
   source: 'Forrás: {source}',
   more: 'Bővebben',

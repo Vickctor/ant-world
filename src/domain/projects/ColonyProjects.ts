@@ -17,6 +17,11 @@ export interface SavedProjects {
   readonly richness: number;
 }
 
+/** Where each upgrade stands in the arrays: asked for every ant on a trail. */
+const INDEX: Readonly<Record<UpgradeId, number>> = Object.fromEntries(
+  UPGRADE_IDS.map((id, k) => [id, k]),
+) as Record<UpgradeId, number>;
+
 /** Every upgrade at `value`. */
 export function eachUpgrade(value: number): Record<UpgradeId, number> {
   const out = {} as Record<UpgradeId, number>;
@@ -84,7 +89,7 @@ export class ColonyProjects implements Hashable {
 
   /** The levels made of `id`. */
   level(id: UpgradeId): number {
-    return this.#levels[UPGRADE_IDS.indexOf(id)] ?? 0;
+    return this.#levels[INDEX[id]] ?? 0;
   }
 
   /** Whether `id` has its first level. */
@@ -94,7 +99,7 @@ export class ColonyProjects implements Hashable {
 
   /** How far the next level of `id` is, 0 … 1. */
   progressOf(id: UpgradeId): number {
-    return this.#progress[UPGRADE_IDS.indexOf(id)] ?? 0;
+    return this.#progress[INDEX[id]] ?? 0;
   }
 
   /** How much of `id`'s first level stands, 0 … 1: what is built of soil shows as much. */
@@ -104,7 +109,7 @@ export class ColonyProjects implements Hashable {
 
   /** Begins the next level of `id`; nothing else may be under way. */
   start(id: UpgradeId): void {
-    const k = UPGRADE_IDS.indexOf(id);
+    const k = INDEX[id];
     if (this.#building >= 0 && this.#building !== k) {
       throw new RangeError(`${this.building} is being made already`);
     }

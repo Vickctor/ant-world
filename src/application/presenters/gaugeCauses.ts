@@ -1,4 +1,4 @@
-import type { NeedKind } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind } from '@domain/colony/needKinds';
 
 /**
  * Why a gauge may be low (M2-07e, ADR-0045). `rain`, `heat` and `night` are what the model

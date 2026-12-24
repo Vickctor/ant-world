@@ -1,11 +1,11 @@
 import { adoptAsset } from './adopt.ts';
 import { type BlenderBinary, findBlender } from './blender.ts';
 import { buildAssets } from './build.ts';
-import { assetStatuses, checkAssets } from './check.ts';
+import { type AssetStatus, assetStatuses, checkAssets } from './check.ts';
 import { doctor } from './doctor.ts';
 import { exportAdopted } from './exportAdopted.ts';
 import { generateAsset } from './gen.ts';
-import { assetPaths } from './paths.ts';
+import { type AssetPaths, assetPaths } from './paths.ts';
 import { readSourceManifest } from './sourceManifest.ts';
 
 const USAGE = `Használat: node tools/assets/cli.ts <parancs>
@@ -63,125 +63,138 @@ function requireBlender(): BlenderBinary | null {
   return blender;
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity lint/complexity/noExcessiveLinesPerFunction: legacy (M2-02b, ADR-0033): split it when you next change it
-async function main(argv: readonly string[]): Promise<number> {
-  const [command, ...rest] = argv;
-  const { ids, flags, parts } = parseArguments(rest);
-  const verbose = flags.has('--verbose');
-  const paths = assetPaths();
-
-  switch (command) {
-    case 'doctor':
-      return doctor(paths, verbose);
-
-    case 'gen': {
-      const blender = requireBlender();
-      if (!blender) return 1;
-      const statuses = assetStatuses(paths);
-      const known = new Set(statuses.filter((s) => s.state !== 'orphan').map((s) => s.id));
-      const unknown = ids.filter((id) => !known.has(id));
-      if (unknown.length > 0) {
-        console.error(`HIBA  nincs ilyen recept: ${unknown.join(', ')}`);
-        return 1;
-      }
-      const targets =
-        ids.length > 0
-          ? ids
-          : statuses
-              .filter((s) =>
-                flags.has('--all')
-                  ? s.state !== 'orphan' && s.state !== 'adopted'
-                  : s.state === 'stale' || s.state === 'missing',
-              )
-              .map((s) => s.id);
-      if (targets.length === 0) {
-        process.stdout.write('Minden asset friss; --all újragenerál mindent.\n');
-      }
-      const adopted = new Set(statuses.filter((s) => s.state === 'adopted').map((s) => s.id));
-      for (const id of targets) {
-        const started = Date.now();
-        process.stdout.write(`${id}:\n`);
-        if (adopted.has(id)) {
-          const result = await exportAdopted(paths, blender, id, true, verbose);
-          process.stdout.write(
-            `  átvett: csak a szkript részei készültek újra (${result.regenerated.join(', ')})\n  biztonsági másolat: ${result.backup}\n`,
-          );
-        } else {
-          await generateAsset(paths, blender, id, verbose);
-        }
-        process.stdout.write(`  kész, ${((Date.now() - started) / 1000).toFixed(1)} s\n`);
-      }
-      if (!flags.has('--no-build')) {
-        await runBuild(paths);
-      }
-      return 0;
-    }
-
-    case 'adopt':
-    case 'export': {
-      const [id, ...extra] = ids;
-      if (!id || extra.length > 0) {
-        console.error(USAGE);
-        return 1;
-      }
-      const blender = requireBlender();
-      if (!blender) return 1;
-      if (command === 'adopt') {
-        const result = await adoptAsset(paths, blender, id, parts, verbose);
-        if (result.copied) {
-          process.stdout.write(`${id}: átvéve: assets-src/blend/adopted/${id}.blend\n`);
-        }
-        process.stdout.write(
-          `  kézi: ${result.hand.join(', ') || '–'}\n  a szkripté: ${result.script.join(', ') || '–'}\n`,
-        );
-      } else {
-        await exportAdopted(paths, blender, id, false, verbose);
-        process.stdout.write(`${id}: exportálva az átvett fájlból\n`);
-      }
-      await runBuild(paths);
-      return 0;
-    }
-
-    case 'status': {
-      const manifest = readSourceManifest(paths);
-      for (const status of assetStatuses(paths)) {
-        const owned = Object.entries(manifest.assets[status.id]?.parts ?? {});
-        const hand = owned.filter(([, part]) => part.owner === 'hand').map(([name]) => name);
-        const detail =
-          status.state === 'adopted'
-            ? hand.length === owned.length
-              ? ' · minden része kézi'
-              : ` · kézi: ${hand.join(', ') || '–'}`
-            : '';
-        process.stdout.write(
-          `${status.id.padEnd(16)} ${STATE_LABELS[status.state].padEnd(16)} ${status.items} elem${detail}\n`,
-        );
-      }
-      return 0;
-    }
-
-    case 'build':
-      await runBuild(paths);
-      return 0;
-
-    case 'check': {
-      const problems = await checkAssets(paths);
-      for (const problem of problems) {
-        console.error(`HIBA  ${problem}`);
-      }
-      if (problems.length === 0) {
-        process.stdout.write('Az assetek frissek, és megfelelnek a szerződésnek.\n');
-      }
-      return problems.length === 0 ? 0 : 1;
-    }
-
-    default:
-      console.error(USAGE);
-      return command ? 1 : 0;
-  }
+/** What a command is given; it answers the exit code. */
+interface Call extends Arguments {
+  readonly paths: AssetPaths;
+  readonly verbose: boolean;
 }
 
-async function runBuild(paths: ReturnType<typeof assetPaths>): Promise<void> {
+/** The recipes to generate: the named ones, all, or by default the stale ones. */
+function genTargets({ ids, flags }: Arguments, statuses: readonly AssetStatus[]): string[] {
+  if (ids.length > 0) return ids;
+  const wanted = flags.has('--all')
+    ? ({ state }: AssetStatus) => state !== 'orphan' && state !== 'adopted'
+    : ({ state }: AssetStatus) => state === 'stale' || state === 'missing';
+  return statuses.filter(wanted).map(({ id }) => id);
+}
+
+async function generateOne(call: Call, blender: BlenderBinary, id: string, adopted: boolean) {
+  const { paths, verbose } = call;
+  const started = Date.now();
+  process.stdout.write(`${id}:\n`);
+  if (adopted) {
+    const result = await exportAdopted(paths, blender, id, true, verbose);
+    process.stdout.write(
+      `  átvett: csak a szkript részei készültek újra (${result.regenerated.join(', ')})\n  biztonsági másolat: ${result.backup}\n`,
+    );
+  } else {
+    await generateAsset(paths, blender, id, verbose);
+  }
+  process.stdout.write(`  kész, ${((Date.now() - started) / 1000).toFixed(1)} s\n`);
+}
+
+async function gen(call: Call): Promise<number> {
+  const blender = requireBlender();
+  if (!blender) return 1;
+  const statuses = assetStatuses(call.paths);
+  const known = new Set(statuses.filter((s) => s.state !== 'orphan').map((s) => s.id));
+  const unknown = call.ids.filter((id) => !known.has(id));
+  if (unknown.length > 0) {
+    console.error(`HIBA  nincs ilyen recept: ${unknown.join(', ')}`);
+    return 1;
+  }
+  const targets = genTargets(call, statuses);
+  if (targets.length === 0) {
+    process.stdout.write('Minden asset friss; --all újragenerál mindent.\n');
+  }
+  const adopted = new Set(statuses.filter((s) => s.state === 'adopted').map((s) => s.id));
+  for (const id of targets) await generateOne(call, blender, id, adopted.has(id));
+  if (!call.flags.has('--no-build')) await runBuild(call.paths);
+  return 0;
+}
+
+/** Runs `work` on the one asset named, then the build. */
+async function onOneAsset(
+  { ids, paths }: Call,
+  work: (blender: BlenderBinary, id: string) => Promise<void>,
+): Promise<number> {
+  const [id, ...extra] = ids;
+  if (!id || extra.length > 0) {
+    console.error(USAGE);
+    return 1;
+  }
+  const blender = requireBlender();
+  if (!blender) return 1;
+  await work(blender, id);
+  await runBuild(paths);
+  return 0;
+}
+
+const adopt = (call: Call) =>
+  onOneAsset(call, async (blender, id) => {
+    const result = await adoptAsset(call.paths, blender, id, call.parts, call.verbose);
+    if (result.copied) {
+      process.stdout.write(`${id}: átvéve: assets-src/blend/adopted/${id}.blend\n`);
+    }
+    process.stdout.write(
+      `  kézi: ${result.hand.join(', ') || '–'}\n  a szkripté: ${result.script.join(', ') || '–'}\n`,
+    );
+  });
+
+const exportOne = (call: Call) =>
+  onOneAsset(call, async (blender, id) => {
+    await exportAdopted(call.paths, blender, id, false, call.verbose);
+    process.stdout.write(`${id}: exportálva az átvett fájlból\n`);
+  });
+
+function status({ paths }: Call): number {
+  const manifest = readSourceManifest(paths);
+  for (const { id, state, items } of assetStatuses(paths)) {
+    const owned = Object.entries(manifest.assets[id]?.parts ?? {});
+    const hand = owned.filter(([, part]) => part.owner === 'hand').map(([name]) => name);
+    const whole = hand.length === owned.length;
+    const parts = whole ? ' · minden része kézi' : ` · kézi: ${hand.join(', ') || '–'}`;
+    const detail = state === 'adopted' ? parts : '';
+    process.stdout.write(
+      `${id.padEnd(16)} ${STATE_LABELS[state].padEnd(16)} ${items} elem${detail}\n`,
+    );
+  }
+  return 0;
+}
+
+async function check({ paths }: Call): Promise<number> {
+  const problems = await checkAssets(paths);
+  for (const problem of problems) console.error(`HIBA  ${problem}`);
+  if (problems.length > 0) return 1;
+  process.stdout.write('Az assetek frissek, és megfelelnek a szerződésnek.\n');
+  return 0;
+}
+
+const COMMANDS: Readonly<Record<string, (call: Call) => number | Promise<number>>> = {
+  doctor: ({ paths, verbose }) => doctor(paths, verbose),
+  gen,
+  adopt,
+  export: exportOne,
+  status,
+  build: async ({ paths }) => {
+    await runBuild(paths);
+    return 0;
+  },
+  check,
+};
+
+async function main(argv: readonly string[]): Promise<number> {
+  const [command, ...rest] = argv;
+  const parsed = parseArguments(rest);
+  const run = command && Object.hasOwn(COMMANDS, command) ? COMMANDS[command] : undefined;
+  if (!run) {
+    console.error(USAGE);
+    return command ? 1 : 0;
+  }
+  return run({ ...parsed, verbose: parsed.flags.has('--verbose'), paths: assetPaths() });
+}
+
+async function runBuild(paths: AssetPaths): Promise<void> {
   const report = await buildAssets(paths);
   const changes = [
     report.written.length > 0 ? `${report.written.length} új fájl` : '',

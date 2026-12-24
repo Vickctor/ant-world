@@ -62,8 +62,14 @@ export class GrassParting {
     this.#groundY.value = field.groundY;
     const bytes = this.#texture.image.data as Uint8Array;
     const { cells } = field;
-    for (let o = 0; o < cells.length; o++) bytes[o] = Math.round((cells[o] ?? 0) * 255);
-    this.#texture.needsUpdate = true;
+    let changed = false;
+    for (let o = 0; o < cells.length; o++) {
+      const byte = Math.round((cells[o] ?? 0) * 255);
+      if (bytes[o] === byte) continue;
+      bytes[o] = byte;
+      changed = true;
+    }
+    if (changed) this.#texture.needsUpdate = true;
   }
 
   /** `blade`: a blade's vertex from its tuft's foot (mm), as high as the grass is drawn now. */

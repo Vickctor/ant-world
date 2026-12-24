@@ -79,5 +79,4 @@ export const HU_GAUGES = {
     raiseClean: 'Ossz be több hangyát takarításra a munkamegosztásban.',
   },
   news: '{need}: {level}. Kattints a mérőre, hogy lásd, mi lehet az oka.',
-  dismiss: 'Rendben',
 } as const;

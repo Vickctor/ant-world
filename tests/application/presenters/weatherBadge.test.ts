@@ -28,26 +28,16 @@ describe('the dew on the HUD (M5-02d, ADR-0092)', () => {
   const dawn = { from: T0 + 3.5 * HOUR, until: T0 + 6.5 * HOUR, kind: 'drought', strength: 0.7 };
 
   it('marks the forecast’s hours with dew and tells how much the next dawn brings', () => {
-    const badge = weatherBadge(port({ ...dawn, kind: 'drought' }), null);
+    const badge = weatherBadge(port({ ...dawn, kind: 'drought' }));
     expect(badge?.forecast.map((h) => h.dew)).toEqual([false, false, true, true, true, true]);
     expect(badge?.dew).toEqual({ level: 'some', from: dawn.from, until: dawn.until, now: false });
-    expect(weatherBadge(port({ ...dawn, kind: 'clear', strength: 1 }), null)?.dew?.level).toBe(
-      'full',
-    );
+    expect(weatherBadge(port({ ...dawn, kind: 'clear', strength: 1 }))?.dew?.level).toBe('full');
   });
 
   it('marks no hour when rain brings none, and says the grass is wet while it is', () => {
-    const none = weatherBadge(port({ ...dawn, kind: 'rain', strength: 0 }), null);
+    const none = weatherBadge(port({ ...dawn, kind: 'rain', strength: 0 }));
     expect(none?.forecast.some((h) => h.dew)).toBe(false);
     expect(none?.dew?.level).toBe('none');
-    expect(weatherBadge(port({ ...dawn, kind: 'clear', strength: 1 }, 0.8), null)?.dew?.now).toBe(
-      true,
-    );
-  });
-
-  it('keeps the previous badge while nothing changed', () => {
-    const p = port({ ...dawn, kind: 'clear', strength: 1 });
-    const first = weatherBadge(p, null);
-    expect(weatherBadge(p, first)).toBe(first);
+    expect(weatherBadge(port({ ...dawn, kind: 'clear', strength: 1 }, 0.8))?.dew?.now).toBe(true);
   });
 });

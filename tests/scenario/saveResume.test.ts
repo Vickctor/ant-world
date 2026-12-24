@@ -1,42 +1,14 @@
 import { GameContainer } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
-import type { EpochMs } from '@domain/core/units';
 import type { Command } from '@domain/sim/Command';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { resumeAt, stateHash } from '../support/resumeGame';
 import { assignments, outsideSplit } from '../support/shares';
-
-/**
- * The whole save, end to end (M2-04, acceptance): a busy colony is saved in the middle of its
- * work — food in the garden and ants carrying it, aphids being milked, marks and a changed
- * split, young of every stage, waste, a dead worker and a known one, the time of day not
- * followed, biology and the garden's time sped up, the weather left to itself. The save goes
- * through the stored envelope (a structured clone, as IndexedDB keeps it) and through an
- * export file, and both copies go on exactly like the unbroken run, frame by frame, the same
- * commands reaching all three after the load.
- */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 const FPS = 60;
 const SLOW_MS = 240_000;

@@ -8,7 +8,6 @@ const SOUND = {
   calmMotion: false,
   sparing: true,
   forestNewsRead: false,
-  minimapOpen: true,
 } as const;
 
 function storage(initial: Record<string, string> = {}) {

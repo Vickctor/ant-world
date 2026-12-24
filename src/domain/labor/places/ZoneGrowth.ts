@@ -1,8 +1,8 @@
-import type { BroodPlaces } from '@domain/labor/brain/LaborPlaces';
-import type { NavSpace } from '@domain/nav/NavSpace';
-import type { VoxelGrid } from '@domain/soil/VoxelGrid';
-import type { NestZones } from '@domain/world/NestZones';
-import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
+import type { NavSpace } from '../../nav/NavSpace';
+import type { VoxelGrid } from '../../soil/VoxelGrid';
+import type { NestZones } from '../../world/NestZones';
+import { keepsBrood, keepsStores, type Zone } from '../../world/Zone';
+import type { BroodPlaces } from '../brain/LaborPlaces';
 import { broodPlaces, type GrowingPlaces, zoneSpots } from './laborPlaces';
 
 /**

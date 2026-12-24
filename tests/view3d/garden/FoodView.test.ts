@@ -138,6 +138,10 @@ describe('FoodView', () => {
     const geometry = fresh.geometry;
     view.sync(food);
     expect(fresh.geometry).toBe(geometry);
+    // Another kind came: this one stays as it is.
+    view.sync({ version: 3.5, items: [item(8), item(9, { kind: 'apple' })] });
+    expect(fresh.geometry).toBe(geometry);
+    expect(triangles(meshes(view, FOOD_MODELS.apple).fresh)).toBe(1);
     view.sync({ version: 4, items: [] });
     expect(fresh.visible).toBe(false);
     view.sync({ version: 5, items: [item(8)] });

@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import { MISSION_KINDS, type MissionKind } from '@domain/missions/Mission';
 import type { DoneMission } from '@domain/missions/MissionLog';
 import type { ChainInfo } from '../queries/chainAnswers';
@@ -48,19 +47,20 @@ const NONE: MissionsViewModel = {
  */
 export class MissionsPresenter extends Presenter<MissionsViewModel> {
   readonly #port: SimulationPort;
-  readonly #stop: Unsubscribe;
   #info: MissionsInfo | null = null;
   #refusal: MissionSwapRefusal | null = null;
 
   constructor(port: SimulationPort) {
     super(NONE);
     this.#port = port;
-    this.#stop = port.on('CommandRejected', (event) => {
-      if (event.command !== 'SwapMission') return;
-      this.#refusal = event.reason === 'too-many' ? 'soon' : 'none';
-      this.#info = null;
-      this.refresh();
-    });
+    this.listen(
+      port.on('CommandRejected', (event) => {
+        if (event.command !== 'SwapMission') return;
+        this.#refusal = event.reason === 'too-many' ? 'soon' : 'none';
+        this.#info = null;
+        this.refresh();
+      }),
+    );
   }
 
   /** The player reads the page: the done missions are not new any more. */
@@ -74,10 +74,6 @@ export class MissionsPresenter extends Presenter<MissionsViewModel> {
     this.#info = null;
     this.#port.send({ type: 'SwapMission', slot });
     this.refresh();
-  }
-
-  dispose(): void {
-    this.#stop();
   }
 
   protected compute(previous: MissionsViewModel): MissionsViewModel {

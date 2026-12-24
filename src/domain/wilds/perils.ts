@@ -1,8 +1,7 @@
 import type { Weather } from '../climate/Weather';
+import { MS_PER_HOUR } from '../core/units';
 import type { AirOf, SeasonOf } from '../time/Season';
 import type { WildPerilKind, WildPerilRules } from './WildBalance';
-
-const MS_PER_SLOT = 3_600_000;
 
 /** The moment an area's peril is asked about. */
 export interface WildMoment {
@@ -35,7 +34,7 @@ export function perilous(kind: WildPerilKind, at: WildMoment, rules: WildPerilRu
 
 function rainedWithin(hours: number, worldMs: number, weather: Pick<Weather, 'kind' | 'kindIn'>) {
   if (weather.kind === 'rain') return true;
-  const slot = Math.floor(worldMs / MS_PER_SLOT);
+  const slot = Math.floor(worldMs / MS_PER_HOUR);
   for (let k = 0; k <= hours; k++) if (weather.kindIn(slot - k) === 'rain') return true;
   return false;
 }

@@ -43,18 +43,15 @@ export interface WeatherBadge {
 /** A dawn whose dew is at least this strong counts as full on the HUD. */
 const FULL_DEW = 0.9;
 
-/** The weather; the previous badge while the hour, the weather and the dew stay. */
-export function weatherBadge(
-  port: SimulationPort,
-  previous: WeatherBadge | null,
-): WeatherBadge | null {
+/** The weather, its forecast and the dew. */
+export function weatherBadge(port: SimulationPort): WeatherBadge | null {
   const info = port.query({ type: 'Weather' });
   if (!info) return null;
   const day = port.query({ type: 'Day' });
   const middayRest = day?.middayRest ?? false;
   const dew = dewBadge(info.dew, (day?.dew ?? 0) > 0);
   const first = info.slotStart + info.slotMs;
-  const badge: WeatherBadge = {
+  return {
     kind: info.kind,
     since: info.since,
     forced: info.forced !== null,
@@ -63,7 +60,6 @@ export function weatherBadge(
     forecast: info.forecast.map((kind, k) => forecastHour(first + k * info.slotMs, kind, info)),
     dew,
   };
-  return previous && sameBadge(previous, badge) ? previous : badge;
 }
 
 function dewBadge(dew: DewForecast | null, now: boolean): DewBadge | null {
@@ -76,27 +72,4 @@ function forecastHour(at: number, kind: WeatherKind, info: WeatherInfo): Forecas
   const dew = info.dew;
   const wet = dew !== null && dew.strength > 0 && at < dew.until && at + info.slotMs > dew.from;
   return { at, kind, dew: wet };
-}
-
-function sameBadge(a: WeatherBadge, b: WeatherBadge): boolean {
-  return (
-    a.kind === b.kind &&
-    a.since === b.since &&
-    a.forced === b.forced &&
-    a.sheltering === b.sheltering &&
-    a.middayRest === b.middayRest &&
-    a.forecast.length === b.forecast.length &&
-    a.forecast.every(
-      (h, k) =>
-        h.at === b.forecast[k]?.at &&
-        h.kind === b.forecast[k]?.kind &&
-        h.dew === b.forecast[k]?.dew,
-    ) &&
-    sameDew(a.dew, b.dew)
-  );
-}
-
-function sameDew(a: DewBadge | null, b: DewBadge | null): boolean {
-  if (a === null || b === null) return a === b;
-  return a.level === b.level && a.from === b.from && a.until === b.until && a.now === b.now;
 }

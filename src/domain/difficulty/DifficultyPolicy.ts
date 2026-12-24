@@ -1,3 +1,4 @@
+import { MS_PER_HOUR } from '../core/units';
 import type { ForagingRules } from '../world/ForageGrounds';
 
 export const DIFFICULTY_IDS = ['kid', 'normal', 'realistic'] as const;
@@ -129,7 +130,7 @@ export class DifficultyPolicy implements DifficultyData {
 
   /** The longest absence the colony lives through (ms; M2-05), or null: all of it. */
   get maxAwayMs(): number | null {
-    return this.maxAwayHours === null ? null : this.maxAwayHours * 3_600_000;
+    return this.maxAwayHours === null ? null : this.maxAwayHours * MS_PER_HOUR;
   }
 
   /**

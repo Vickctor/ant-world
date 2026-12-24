@@ -1,7 +1,5 @@
 import type { EpochMs } from '../core/units';
-
-const MS_PER_MINUTE = 60_000;
-const MS_PER_DAY = 86_400_000;
+import { MS_PER_DAY, MS_PER_MINUTE } from '../core/units';
 
 /**
  * The player's calendar (port, docs/ARCHITECTURE.md "Idő"): the local time of day and day of

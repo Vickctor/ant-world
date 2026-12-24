@@ -58,10 +58,6 @@ export function isShareKind(value: unknown): value is ShareKind {
   return typeof value === 'string' && (SHARE_KINDS as readonly string[]).includes(value);
 }
 
-export function isWorkKind(value: unknown): value is WorkKind {
-  return typeof value === 'string' && (WORK_KINDS as readonly string[]).includes(value);
-}
-
 export const JOB_KINDS = ['haul', 'tendAphids', 'cleanNest', 'dig'] as const;
 /**
  * The jobs on the colony's board (docs/ARCHITECTURE.md "NPC-hangyák"): hauling a piece of

@@ -11,6 +11,9 @@ const UP_RATE = 9;
 /** Floats of an ant's saved pose: position, up, forward, direction of travel, target anchor. */
 export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
 
+/** A step that brings an ant less than this share of its length nearer is a step back. */
+const STUCK_SHARE = 0.1;
+
 /**
  * How ants move (docs/ARCHITECTURE.md "Navigáció"): each ant walks straight from its
  * current cell's anchor to its target cell's anchor, at its own speed; on continuous
@@ -22,9 +25,6 @@ export const POSE_STATE_FLOATS = 12 + ANCHOR_FLOATS;
  * With an `Occupancy` (M1-11) every ant counts in one cell: the one it walks to, or the one
  * it stands on. Targets change only through `setTarget` and `clearTarget`, which keep it.
  */
-/** A step that brings an ant less than this share of its length nearer is a step back. */
-const STUCK_SHARE = 0.1;
-
 export class Locomotion {
   /** Ants now; grows with the colony (M2-01), up to `capacity`. */
   count: number;

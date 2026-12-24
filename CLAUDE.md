@@ -41,6 +41,8 @@ Olvasd el munka előtt:
 ## Kódszabályok
 
 - Fájlonként egy fő osztály vagy komponens; nevesített exportok.
+- Írás előtt nézd meg, van-e már rá közös darab: `Presenter.listen` és `keepSame` (nincs kézi összehasonlító), `Told`, `CardController`, `InfoCard`, `drawRng` (seedelt réshúzás), `squareGrid` (rácsgráfok), `tests/support`.
+- Refaktorálásnál a viselkedés a mérce: az állapot-hash és a `golden-saves` nem változhat.
 - Szigorú TypeScript, csak törölhető szintaxis: `enum`, `namespace`, paraméter-property helyett uniótípus és `as const`.
 - Függőségek a konstruktorban; példányosítás csak a `GameContainer`-ben.
 - Mágikus számok helyett `src/content` (fajadatok, egyensúly, tervrajzok).

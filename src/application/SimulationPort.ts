@@ -193,8 +193,6 @@ export type Query =
   | { readonly type: 'Directives' }
   /** Why the ants do what they do (M10-12). */
   | { readonly type: 'Reasons' }
-  /** Why the ants do what they do (M10-12). */
-  | { readonly type: 'Reasons' }
   | { readonly type: 'Marks' }
   | { readonly type: 'Squads' }
   /** The ant the player is in (M9-02). */

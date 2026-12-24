@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /** Schema 68 (M10-10): the colony's years; an older colony's begin with its next step. */
 export const V67_TO_V68: Migration = {

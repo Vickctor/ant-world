@@ -2,11 +2,11 @@ import type { ChamberController } from '@application/controllers/ChamberControll
 import type { ChamberCardModel, ChamberViewModel } from '@application/presenters/ChamberPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
-import { useKey } from '../hooks/useKey';
+import { Fact, InfoCard } from '../components/InfoCard';
+import styles from '../components/InfoCard.module.css';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
-import styles from './ChamberCard.module.css';
 import { DigMarkCard } from './DigMarkCard';
 
 export interface ChamberCardProps {
@@ -21,30 +21,19 @@ export interface ChamberCardProps {
 export function ChamberCard({ card: source, controller }: ChamberCardProps) {
   const { card, mark } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
-  useKey('Escape', card || mark ? close : null);
   if (mark) {
     return <DigMarkCard mark={mark} onRemove={() => controller.removeMark()} onClose={close} />;
   }
   if (!card) return null;
   const kind = card.sunny ? 'sun' : card.use;
   return (
-    <section
-      className={styles.card}
-      aria-label={t('chamber.label')}
-      data-testid="chamber-card"
-      data-use={kind}
-      data-state={card.state}
+    <InfoCard
+      label={t('chamber.label')}
+      testId="chamber-card"
+      data={{ 'data-use': kind, 'data-state': card.state }}
+      title={t(`chamber.name.${kind}`)}
+      onClose={close}
     >
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('chamber.close')}
-        title={t('chamber.close')}
-        onClick={close}
-      >
-        ×
-      </button>
-      <h2 className={styles.name}>{t(`chamber.name.${kind}`)}</h2>
       <p className={styles.about}>
         {t(`chamber.about.${kind}`)} {card.queen && t('chamber.queen')}{' '}
         {card.winter && <span data-testid="chamber-card-winter">{t('chamber.winter')}</span>}
@@ -94,7 +83,7 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           {t(`chamber.state.${card.use}.${card.state}`)}
         </p>
       )}
-    </section>
+    </InfoCard>
   );
 }
 
@@ -189,21 +178,5 @@ function Materials({ card }: { readonly card: ChamberCardModel }) {
       <Fact name={t('nature.food.name.violetSeed')} value={amount(violetSeedMg)} />
       <Fact name={t('nature.food.name.chitin')} value={amount(chitinMg)} />
     </>
-  );
-}
-
-/** A line of the card; `share` (0 … 1) draws a bar under it. */
-function Fact(props: { readonly name: string; readonly value: string; readonly share?: number }) {
-  const { name, value, share } = props;
-  return (
-    <div className={styles.fact}>
-      <dt>{name}</dt>
-      <dd>{value}</dd>
-      {share !== undefined && (
-        <span className={styles.bar} aria-hidden="true">
-          <span style={{ width: `${Math.min(100, Math.round(share * 100))}%` }} />
-        </span>
-      )}
-    </div>
   );
 }

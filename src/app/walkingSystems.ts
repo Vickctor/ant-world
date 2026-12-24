@@ -5,14 +5,14 @@ import type { AgentLabor } from '@domain/labor/AgentLabor';
 import type { BrainContext } from '@domain/labor/brain/BrainContext';
 import type { DemandPlanner } from '@domain/labor/DemandPlanner';
 import { NpcSystem } from '@domain/labor/LaborSystems';
+import type { LaborGraphs } from '@domain/labor/places/laborGraphs';
 import { Shelter } from '@domain/labor/Shelter';
 import type { WorldOps } from '@domain/labor/WorldOps';
 import type { DirectiveLens } from '@domain/notes/DirectiveLens';
 import { PlayerMotion } from '@domain/player/PlayerMotion';
 import type { PlayerWalk } from '@domain/player/PlayerWalk';
 import type { SimSystem } from '@domain/sim/SimSystem';
-import type { ColonyLaborInput } from './colonyLabor';
-import type { LaborGraphs } from './laborGraphs';
+import type { ColonyLaborInput } from './colonyWork';
 import { playerFight, playerTrail, playerWalk, playerWork } from './playerParts';
 
 /**

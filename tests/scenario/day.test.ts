@@ -1,16 +1,11 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import type { WeatherKind } from '@domain/climate/Weather';
-import type { EpochMs } from '@domain/core/units';
 import { STEP_DOZE } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames, StillCalendar } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 
 /**
  * The time of day, end to end (M1-12, ADR-0030): the whole game, headless, on a calendar
@@ -26,19 +21,6 @@ const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 /** 15 June. */
 const JUNE = 165;
-
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 function boot(minute: number, options: Partial<GameOptions> = {}, wall?: number, follow = true) {
   const clock = new FakeClock();

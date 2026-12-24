@@ -122,7 +122,7 @@ export class Tending implements Errand {
       job &&
       !avoided &&
       (finder || scouting) &&
-      this.#allocator.keeps(agents, i, 'tend', ctx.colony, kit.jobs, ctx) &&
+      this.#allocator.keeps(agents, i, 'tend', ctx.colony, ctx) &&
       kit.jobs.claim(job)
     ) {
       agents.job[i] = job.id;

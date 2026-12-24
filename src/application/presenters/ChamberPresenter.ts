@@ -58,44 +58,32 @@ const NONE: ChamberViewModel = { card: null, mark: null };
 export class ChamberPresenter extends Presenter<ChamberViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: ChamberController;
-  readonly #stop: () => void;
-  #key = '';
 
   constructor(port: SimulationPort, controller: ChamberController) {
     super(NONE);
     this.#port = port;
     this.#controller = controller;
-    this.#stop = controller.onChange(() => this.refresh());
+    this.listen(controller.onChange(() => this.refresh()));
   }
 
-  dispose(): void {
-    this.#stop();
-  }
-
-  protected compute(previous: ChamberViewModel): ChamberViewModel {
+  protected compute(): ChamberViewModel {
     const { opened: id, openedMark } = this.#controller;
-    if (openedMark !== null) return this.#markCard(openedMark, previous);
+    if (openedMark !== null) return this.#markCard(openedMark);
     const chambers = id === null ? null : this.#port.query({ type: 'Chambers' });
     const chamber = chambers?.chambers.find((c) => c.id === id);
     if (!chamber) return NONE;
     const card = cardOf(chamber, chamber.use === 'treasury' ? (chambers?.treasury ?? null) : null);
-    const key = JSON.stringify(card);
-    if (key === this.#key && previous.card) return previous;
-    this.#key = key;
     return { card, mark: null };
   }
 
   /** The open mark's card; nothing once it is dug out or taken away. */
-  #markCard(id: number, previous: ChamberViewModel): ChamberViewModel {
+  #markCard(id: number): ChamberViewModel {
     const marks = this.#port.query({ type: 'Digging' })?.marks ?? [];
     const k = marks.findIndex((one) => one.id === id);
     const found = marks[k];
     if (!found) return NONE;
     const idle = this.#port.query({ type: 'Directives' })?.shares?.dig === 0;
     const mark = { ...digMarkRow(found, k), marks: marks.length, idle };
-    const key = JSON.stringify(mark);
-    if (key === this.#key && previous.mark) return previous;
-    this.#key = key;
     return { card: null, mark };
   }
 }

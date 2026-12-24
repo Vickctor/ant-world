@@ -1,4 +1,5 @@
 import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
+import { MS_PER_HOUR } from '../core/units';
 import type { ChamberPurpose, Zone } from '../world/Zone';
 import { Moisture } from './Moisture';
 import { MoistureField } from './MoistureField';
@@ -97,8 +98,6 @@ export interface MoistureSlice {
   readonly depthVoxels: number;
   readonly entranceXVoxel: number;
 }
-
-const MS_PER_HOUR = 3_600_000;
 
 /**
  * Where the moisture fields lie. The surface field covers the garden in `cellMm` squares;

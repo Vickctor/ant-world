@@ -35,21 +35,14 @@ import { HU_YEAR } from './huYear';
  * Placeholders: `{name}`, filled by `t(key, { name })`.
  */
 export const hu = {
-  app: {
-    title: 'Hangyavilág',
-  },
   phase: {
     landing: 'Leszállás',
     founding: 'Alapítás',
     established: 'Kolónia',
   },
   hud: {
-    label: 'Kolónia állapota',
     colonyName: 'A kolónia neve',
     colonyDay: '{day}. nap',
-    // "13 / 300 hangya · …": the room, when the nest has one, follows the ants (M2-07).
-    census: '{ants}{room} hangya · {eggs} pete · {larvae} lárva · {pupae} báb',
-    room: '/ {room}',
     roomHint:
       'A fészekben {room} kifejlett hangyának van hely; most {used} lakja. A fiókakamrákban {youngRoom} fiókának van hely; most {young} van bennük. Ahogy megtelnek, a királynő egyre kevesebbet petézik.',
     accelerated: 'gyorsítva',
@@ -114,8 +107,6 @@ export const hu = {
     air: '{degrees} °C',
     airHint: 'A levegő hőmérséklete a talaj mellett.',
     nest: 'fészek {degrees} °C',
-    nestHint:
-      'A királynő kamrájának hőmérséklete. 10 °C alatt a fiókák nem fejlődnek, és a királynő nem petézik; hidegben a kolónia kevesebbet eszik, és lassabban öregszik.',
   },
   weather: {
     label: 'Időjárás',
@@ -345,7 +336,6 @@ export const hu = {
   buildings: {
     title: 'Építmények',
     label: 'A kolónia építményei',
-    openHint: 'Kamrák, ásás, tetűistálló és a többi építmény',
     intro:
       'Minden, amit a kolónia épít: új kamrák a fészekben, a tetűistálló és a különleges kamrák.',
     structures: 'Fejlesztésként épülő',
@@ -370,22 +360,9 @@ export const hu = {
       },
     },
   },
-  /** The actions sheet (2026-12-17): the danger, guard and squad buttons in groups. */
-  actions: {
-    title: 'Akciók',
-    label: 'A kolónia akciói',
-    openHint: 'Riadó, bejárat, fiókamentés, őrhely, út és osztag, témák szerint',
-    danger: 'Veszély van az erdőben vagy a fészekben',
-    groups: {
-      danger: 'Veszély',
-      guards: 'Őrség és utak',
-      squads: 'Osztagok',
-    },
-  },
   /** A garden plant's card (M4-02b). */
   plant: {
     label: 'A kiválasztott növény',
-    close: 'Bezárom',
     name: 'Pitypang',
     about: {
       unknown: 'Hogy élnek-e rajta levéltetvek, nem tudni: a felderítők még nem jártak itt.',
@@ -423,7 +400,6 @@ export const hu = {
   },
   /** The season's quiet news under the colony's card (M4-02b). */
   minimap: {
-    title: 'Térkép',
     hint: 'Kattints oda, ahová a kamera nézzen',
   },
   forestNews: {
@@ -495,8 +471,6 @@ export const hu = {
   },
   view: {
     label: 'Nézet',
-    toSlice: 'Le a fészekbe',
-    toGarden: 'Fel az erdőbe',
     toSliceHint: 'Vagy nagyíts rá a bejáratra az erdőben',
     toGardenHint: 'Vagy nagyíts ki a teljes szeleten túl',
   },
@@ -761,7 +735,6 @@ export const hu = {
   },
   journal: {
     away: {
-      title: 'Amíg távol voltál',
       // "8 óra telt el, amióta itt jártál."
       span: '{span} telt el, amióta itt jártál.',
       rested:
@@ -842,7 +815,6 @@ export const hu = {
         queen: 'A királynő ereje',
       },
       none: '–',
-      close: 'Bezárom',
     },
     book: {
       open: 'Terepnapló (J)',
@@ -966,20 +938,9 @@ export const hu = {
       cold: 'Túl hideg van: a hangyák bent maradnak.',
     },
     label: 'A kolónia irányítása',
-    open: 'Irányítás',
-    openHint: 'Munkamegosztás és jelölések az erdőben',
-    close: 'Bezárás',
-    shares: 'Munkamegosztás',
-    // The whole colony's split (M2-07f, ADR-0046).
-    sharesHint:
-      'Oszd be a szabad hangyákat a munkákra. Hogy ki melyiket végzi, azt a koruk dönti el: a legöregebbek járnak ki, a legfiatalabbak dajkálnak. Az újonnan kikelt dolgozók a beosztásod arányában állnak be.',
     crew: '{workers} dolgozó: most {outside} van kint, {nurses} dajkál, {resting} pihen.',
     crewHint:
       'Éjszaka kevesebben mennek ki, esőben és a déli pihenőben senki: ők addig bent pihennek. Akinek nincs élelem a gyűjtéshez vagy levéltetű a fejéshez, a fészek körül keresgél.',
-    group: {
-      outside: 'Kint',
-      inside: 'Bent',
-    },
     work: {
       forage: 'Gyűjtés',
       tend: 'Levéltetű-gondozás',
@@ -1003,16 +964,12 @@ export const hu = {
     },
     // The workers assigned to nothing (MS-01b): they rest as the colony's reserve.
     free: {
-      title: 'Szabad hangyák',
       hint: 'Bent pihennek, kevesebbet esznek, és tovább élnek. Ha egy készlet vagy a tisztaság sürgős lesz, kimennek segíteni.',
       none: 'Nincs szabad hangya: előbb vegyél el valamelyik munkától.',
-      inSquads: 'Rajtuk kívül {count} hangya van osztagban.',
     },
     /** "3 · 1 dolgozik most, 2 keres" */
     working: '{count} dolgozik most',
     searching: '{working} dolgozik, {searching} keres',
-    // The sugar store is full: the honeydew has no room (M5-02h).
-    waitingSugar: '{working} dolgozik, {waiting} vár: tele a cukorkamra',
     ration: {
       label: 'Adagolás:',
       full: 'teljes',
@@ -1070,10 +1027,6 @@ export const hu = {
       noShare: 'Most senki nem ás: ossz be hangyát az ásáshoz.',
     },
     marks: 'Jelölések az erdőben',
-    tool: {
-      gather: 'Gyűjtsetek itt',
-      avoid: 'Ezt kerüljétek',
-    },
     toolHint: {
       gather:
         'Kattints az erdőben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők meg a keresgélő gyűjtők is arra járnak, akkor is, ha messze van.',

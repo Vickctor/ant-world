@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { RejectionCode } from '@domain/sim/Command';
@@ -11,6 +10,7 @@ import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo, SquadRest } from '../squadsInfo';
 import { Presenter } from './Presenter';
 import { type StoreFulls, type StoreNutrient, shareOf, storeFulls, tenthMg } from './storeShare';
+import { Told } from './Told';
 
 /** What a squad is for: a kind of food, an insect to hunt (MS-09), or a place. */
 export type SquadTarget = FoodKind | PreyKind | 'place';
@@ -143,59 +143,54 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
   readonly #port: SimulationPort;
   readonly #controller: SquadController;
   readonly #rules: SquadPanelRules;
-  readonly #stops: readonly Unsubscribe[];
-  #hunt: { readonly news: HuntNews; readonly at: number } | null = null;
-  #ended: { readonly squad: EndedSquad; readonly at: number } | null = null;
-  #rejected: { readonly reason: RejectionCode; readonly at: number } | null = null;
-  #cards = NO_SQUADS;
-  #candidates = NO_CANDIDATES;
+  readonly #hunt: Told<HuntNews>;
+  readonly #ended: Told<EndedSquad>;
+  readonly #rejected: Told<RejectionCode>;
 
   constructor(port: SimulationPort, controller: SquadController, rules: SquadPanelRules) {
     super(NOTHING);
     this.#port = port;
     this.#controller = controller;
     this.#rules = rules;
-    this.#stops = [
+    this.#hunt = new Told(port, rules.toldMs);
+    this.#ended = new Told(port, rules.toldMs);
+    this.#rejected = new Told(port, rules.toldMs);
+    this.listen(
       port.on('SquadEnded', ({ slot, reason, loads }) => {
-        this.#ended = { squad: { slot, reason, loads }, at: this.#now() };
+        this.#ended.tell({ slot, reason, loads });
       }),
       port.on('HuntEnded', ({ slot, prey, outcome, lost }) => {
-        this.#hunt = { news: { slot, prey, outcome, lost }, at: this.#now() };
+        this.#hunt.tell({ slot, prey, outcome, lost });
       }),
       port.on('CommandRejected', ({ command, reason }) => {
         if (!SQUAD_COMMANDS.includes(command)) return;
-        this.#rejected = { reason, at: this.#now() };
+        this.#rejected.tell(reason);
       }),
       controller.onChange(() => {
-        this.#rejected = null;
-        if (controller.armed || controller.draft) this.#ended = this.#hunt = null;
+        this.#rejected.clear();
+        if (controller.armed || controller.draft) {
+          this.#ended.clear();
+          this.#hunt.clear();
+        }
         this.refresh();
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   protected compute(): SquadsViewModel {
     const info = this.#port.query({ type: 'Squads' });
     if (!info) return NOTHING;
     const { armed, draft, count, selected } = this.#controller;
-    if (this.#ended && this.#stale(this.#ended.at)) this.#ended = null;
-    if (this.#rejected && this.#stale(this.#rejected.at)) this.#rejected = null;
-    if (this.#hunt && this.#stale(this.#hunt.at)) this.#hunt = null;
     const oddsOf: StrengthOdds = (prey, ants, soldiers) =>
       this.#rules.oddsOf(prey, fightStrength(ants, soldiers, info.might));
     const fulls = storeFulls(this.#port);
     const full = this.#port.query({ type: 'Chambers' })?.full ?? NONE_FULL;
-    this.#cards = cards(info.squads, selected, this.#cards, (squad, on) =>
-      cardOf(squad, on, oddsOf, fulls, full),
-    );
     const going = Math.min(count, info.free);
     return {
       available: true,
-      squads: this.#cards,
+      squads: info.squads.map((squad) =>
+        cardOf(squad, squad.slot === selected, oddsOf, fulls, full),
+      ),
       candidates: this.#workerFavourites(),
       full: info.squads.length >= this.#rules.most,
       armed,
@@ -206,52 +201,22 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       soldiers: Math.min(going, info.freeSoldiers),
       count: going,
       resting: info.resting,
-      hunt: this.#hunt?.news ?? null,
-      ended: this.#ended?.squad ?? null,
-      rejection: this.#rejected?.reason ?? null,
+      hunt: this.#hunt.current,
+      ended: this.#ended.current,
+      rejection: this.#rejected.current,
     };
   }
 
-  /** The favourite workers, the same list while they are the same. */
+  /** The favourite workers. */
   #workerFavourites(): readonly LeaderCandidate[] {
     const favourites = this.#port.query({ type: 'Favourites' })?.ants ?? [];
     const workers = favourites.filter(({ caste }) => caste !== 'queen');
-    const old = this.#candidates;
-    const same =
-      workers.length === old.length &&
-      workers.every(({ id, name }, k) => old[k]?.id === id && old[k]?.name === name);
-    if (!same) this.#candidates = workers.map(({ id, name }) => ({ id, name }));
-    return this.#candidates;
-  }
-
-  #now(): number {
-    return this.#port.query({ type: 'Time' }).wallMs;
-  }
-
-  #stale(at: number): boolean {
-    return this.#now() - at >= this.#rules.toldMs;
+    return workers.map(({ id, name }) => ({ id, name }));
   }
 }
 
 /** How a hunt by so many ants, `soldiers` of them soldiers, may go. */
 type StrengthOdds = (prey: PreyKind, ants: number, soldiers: number) => ReturnType<OddsOf>;
-
-/** The cards; the previous list when none changed, so the panel does not re-render. */
-function cards(
-  squads: readonly SquadInfo[],
-  selected: number | null,
-  previous: readonly SquadCard[],
-  make: (squad: SquadInfo, selected: boolean) => SquadCard,
-): readonly SquadCard[] {
-  const next = squads.map((squad, k): SquadCard => {
-    const card = make(squad, squad.slot === selected);
-    const old = previous[k];
-    return old && same(old, card) ? old : card;
-  });
-  const unchanged =
-    next.length === previous.length && next.every((card, k) => card === previous[k]);
-  return unchanged ? previous : next;
-}
 
 function cardOf(
   squad: SquadInfo,
@@ -311,8 +276,4 @@ function doingOf({ rest, food, prey, attacking, arrived, loads, members }: Squad
   if (prey) return arrived > 0 ? 'stalking' : 'going';
   if (food) return arrived > 0 || loads > 0 ? 'hauling' : 'going';
   return arrived >= members.length ? 'guarding' : 'going';
-}
-
-function same(a: SquadCard, b: SquadCard): boolean {
-  return (Object.keys(b) as (keyof SquadCard)[]).every((key) => a[key] === b[key]);
 }

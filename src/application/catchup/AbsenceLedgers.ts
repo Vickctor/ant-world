@@ -1,6 +1,5 @@
 import { WEATHER_KINDS, type WeatherKind } from '@domain/climate/Weather';
 import type { AbsenceLedger } from '@domain/journal/AbsenceRecord';
-import type { WorkTally } from '@domain/labor/WorldOps';
 import type { SimulationPort } from '../SimulationPort';
 
 /** The colony as the port shows it now, for an absence's before and after (M2-06). */
@@ -56,9 +55,4 @@ export function weatherHoursSince(
   const hours = {} as Record<WeatherKind, number>;
   for (const kind of WEATHER_KINDS) hours[kind] = Math.max(0, now[kind] - before[kind]);
   return hours;
-}
-
-/** A copy of the work's tally, to take differences from. */
-export function tallyCopy(tally: Readonly<WorkTally>): WorkTally {
-  return { ...tally };
 }

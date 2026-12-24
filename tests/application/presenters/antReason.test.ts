@@ -1,4 +1,4 @@
-import { antReason, sameReason } from '@application/presenters/antReason';
+import { antReason } from '@application/presenters/antReason';
 import type { ReasonsInfo } from '@application/queries/reasonAnswers';
 import type { AntActivity } from '@domain/agents/AntActivity';
 import { describe, expect, it } from 'vitest';
@@ -54,12 +54,5 @@ describe('why an ant does what it does (M10-12)', () => {
     expect(antReason(activity('rallying', 'squad'), reasons('alarm'))).toEqual({ code: 'squad' });
     expect(antReason(activity('guarding', 'guard'), reasons())).toEqual({ code: 'guard' });
     expect(antReason(null, reasons())).toBeNull();
-  });
-
-  it('tells apart reasons only by what they say', () => {
-    const rule = { code: 'rule', when: 'dirty', count: 5 } as const;
-    expect(sameReason(rule, { ...rule })).toBe(true);
-    expect(sameReason(rule, { ...rule, count: 10 })).toBe(false);
-    expect(sameReason({ code: 'free' }, null)).toBe(false);
   });
 });

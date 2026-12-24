@@ -5,7 +5,6 @@ export const HU_TIME = {
   pauseHint: 'Megáll az erdő, de a kolóniának szünetben is adhatsz utasítást (szóköz)',
   speed: '{speed}×',
   speedHint: 'A játék {speed}-szeres sebességgel fut ({key})',
-  garden: 'az erdőben {time}',
   gardenHint: 'Az erdő ideje: {date} {time}. Gyorsításkor előreszalad, szünetben megáll.',
   slowed: 'Lelassítottunk: {reason}.',
   reason: {

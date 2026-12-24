@@ -100,7 +100,7 @@ hangyavilag/
   src/
     domain/
       core/                 egységtípusok (SimMs, BioMs, EpochMs, Mg, Mm), azonosítók, Rng, SeededRng,
-                            RngStreams, DomainEvent, EventBus, StateHasher, hash, basisQuaternion
+                            RngStreams, drawRng (seedelt húzás egy időréshez), DomainEvent, EventBus, StateHasher, hash, basisQuaternion
       time/                 GameClock, TimePolicy, TimeController, GamePhase, timeCommandHandlers,
                             DayCycle, DaySystem, dayCommandHandlers, Calendar (port, FixedOffsetCalendar)
       climate/              Weather, WeatherChain, Moisture, MoistureField, MoistureRules, ClimateSystem,
@@ -121,6 +121,7 @@ hangyavilag/
                             AntAgents (a hangyák munkaállapota), NpcBrain, ColonyLabor (a mentett munka),
                             LaborSystems, LaborActivities, TripStats, WorldOps, TendingSwitch (M2-05), laborWorld
                             (a beosztó világa) és WorkerOrder (a kimenők sorrendje, M2-06b)
+        places/             laborGraphs, laborPlaces, ZoneGrowth: a gráfok és a helyek, ahová a hangyák járnak
         away/               a távolléti munka (M2-05): ThroughputLabor, AwayStep, AwayCrew, AwayRoster,
                             AwayDiscovery, AwayWork, AwayDigging, AwayNursing, AwayTrips, DeedTally, AgentReseater
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
@@ -151,7 +152,7 @@ hangyavilag/
                             FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,
                             soilCommandHandlers, GranularSettler, StabilityRule
-      nav/                  NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
+      nav/                  squareGrid (a rácsgráfok közös szomszédsága), NavGraph, NavSpace, Adjacency, DistanceField (+ FieldBuilder), Pathfinder, Occupancy
       nest/                 NestArchitect, DigPlan, NestStart (érintetlen talaj vagy kész fészek, M3-04)
       progress/             a bélyegzők (M2-07, ADR-0041): Stamp, MilestoneTracker, MilestoneSystem,
                             progressCommandHandlers (SeeStamps), parseSavedProgress; a megfigyelések (M2-07b,
@@ -170,14 +171,16 @@ hangyavilag/
                             a mérők szintjei (M2-07e, ADR-0045): GaugeWatch, GaugeSystem
       sim/                  Simulation, SimState, SimSystem, SystemScheduler, timing, Command, CommandHandler,
                             CommandProcessor, RenderSnapshot,
-                            GameConfig, SaveGame, serialize, hydrate, parseSaveGame (+ saveFields,
+                            GameConfig, SaveGame, serialize, hydrate, hashState, ashoreSave, parseSaveGame (+ saveFields,
                             parseSavedColony, parseSavedWorld, parseSavedLabor)
     application/
       ports/                SaveRepository, SaveArchive, StoragePersistence (M2-04), WallClock, FrameScheduler, MeshingService, AudioPort, TabLock, ContentRepository,
                             SceneViews (a kert ↔ szelet váltás, ahogy a HUD látja), SettingsStore (a gép beállításai)
-      controllers/          ColonyController, SaveController, SettingsController, DebugController, ViewController,
+      controllers/          Controller (közös alap: `onChange`), CardController (egy kattintott dolog adatlapja),
+                            oneToolAtATime (egyszerre egy eszköz), ColonyController, SaveController, SettingsController, DebugController, ViewController,
                             SelectionController (a kijelölt hangya, követés, átnevezés; M1-03)
-      presenters/           Presenter, PresenterScheduler, ViewModelSource, HudPresenter, DebugPresenter, ViewPresenter,
+      presenters/           Presenter, PresenterScheduler, ViewModelSource, keepSame (a változatlan részek megtartása),
+                            Told (egy ideig látszó hír), HudPresenter, DebugPresenter, ViewPresenter,
                             SettingsPresenter, AntCardPresenter, DeparturesPresenter (halálhír-sorok, M2-03),
                             LossesDebugPresenter, CatchUpPresenter és AwayDebugPresenter (M2-05),
                             AwaySummaryPresenter és ColonyClosingPresenter (M2-06), DecisionNotePresenter (M2-06b),
@@ -244,7 +247,7 @@ hangyavilag/
       picking/              pickInstance (a rajzolt példányok vetítése, a mutatóhoz legközelebbi), SelectionHighlight,
                             GroundPicker (képernyőpont → kerti talajpont, M1-08)
     ui/
-      components/           Button, Meter, Card, Stamp, Dialog, PostageStamp (M2-07)
+      components/           InfoCard és Fact (a kattintott dolgok adatlapja és sorai), Stamp, PostageStamp (M2-07), ikonok
       components/stampArt/  a bélyegek rajzai SVG-komponensként (M2-07): artParts, broodArt, sizeArt, gardenArt, timeArt
       screens/topbar/       TopBar, TopWeather (a felső sáv: kolónia, időjárás, idő, eszközök; ADR-0105)
       screens/console/      Console, MoundBar (az osztagok, őrhelyek, utak gombjai), ConsoleDock (a lapok gombjai), StoresPanel, WorkPanel, SelectionPanel (rétegek:
@@ -282,8 +285,10 @@ hangyavilag/
       gameOptions.ts  browserPlatform.ts  restoreWorld.ts (a világ a mentésből vagy újonnan)
       assembleSaves.ts (a mentések oldala, M2-04)
       assembleSimulation.ts (rendszerek, szabályok, parancsok, port)  assemblePresenters.ts (M2-02b)
-      launchOptions.ts  appVersion.ts  colonyMotion.ts (a kolónia kóborlása: gráfok, szerepek, célpontok)
-      scene/                a játék 3D nézete (külön darab): GameView (renderer, assetek, hálózó worker),
+      colonyLabor.ts (a kolónia munkája összeszerelve)  colonyWork.ts (a típusai)
+      launchOptions.ts  appVersion.ts
+      scene/                a játék 3D nézete (külön darab); az app része, mert a modell adatait (domain-értékek, content)
+                            köti a `view3d` osztályaihoz, amit a `view3d` maga nem tehet meg:  GameView (renderer, assetek, hálózó worker),
                             GameScene (kert, szelet, váltás), GardenLayer, SliceLayer, SceneLight (fény, köd,
                             háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
                             GamePicture (renderer, utóeffektek, a kép ára), Lens (mélységélesség),
@@ -291,7 +296,7 @@ hangyavilag/
                             GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
                             használja), gardenDecor, grassPlacement, FeedbackFeed, FeedbackFx és
                             feedbackPlaces (a visszajelzések: események → fények, M5-02)
-      debug/                DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés; csoportonként egy fájl),
+      debug/                külön darab, csak `/?debug` mellett töltődik: DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés; csoportonként egy fájl),
                             saveBench (teljes méretű mentés mérése)
       viewer/               asset-nézegető (`/?viewer=props`): ViewerSession, ViewerPresenter, ViewerHost,
                             ViewerPanel, viewerOptions, viewerSlots
@@ -343,7 +348,7 @@ A modell eseményei kódokat és paramétereket hordoznak, soha nem kész szöve
 
 - **Véletlen:** seedelt xoshiro128** generátor, rendszerenként elnevezett folyammal (`state.rng.stream('npc')`). A rendszer a folyamot egyszer kéri el, és utána ugyanazt használja. Részletek: [ADR-0009](adr/0009-veletlen-es-allapot-hash.md).
 - **Eseménybusz:** az `EventBus.emit` csak sorba állít. A busz tulajdonosa (élőben a `GameLoop`) a lépések után hívja a `flush`-t, és az események kibocsátási sorrendben érkeznek meg. A kezelőkben kibocsátott események ugyanabban a `flush`-ban mennek ki. Egy hibát dobó kezelő nem akasztja meg a többit: a többi kezelő és esemény is lefut, az első hibát a végén újradobja.
-- **Állapot-hash:** a `Simulation.stateHash()` az óra, az időbeállítás, a véletlenfolyamok, az ütemező, a fészek talaja és a kolónia állapotából számol 32 bites ujjlenyomatot. Új modellrész csak `hashInto`-val és a hash-sorrendbe felvéve kerülhet be.
+- **Állapot-hash:** a `Simulation.stateHash()` az óra, az időbeállítás, a véletlenfolyamok, az ütemező, a fészek talaja és a kolónia állapotából számol 32 bites ujjlenyomatot. Új modellrész csak `hashInto`-val és a hash-sorrendbe (`sim/hashState.ts`) felvéve kerülhet be.
 
 ### Kolónia
 
@@ -1154,6 +1159,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 
 - **Import-kapu:** a Three.js csak a `view3d/gfx/three.ts` fájlon keresztül importálható; a TSL-anyagok, a `RendererFactory`, a minőségi fokozatok és a `PostPipeline` a `view3d/gfx` alatt élnek. Így a rendererfüggő kód egyetlen mappában van.
 - **Nézetosztályok:** `SceneRoot`, `RenderLoop`, `GardenCameraRig`, `SliceCameraRig`, `ViewSwitcher`, `CameraDirector`, `ForestHorizon`, `GardenDecorView`, `TerrainView`, `GrassField`, `PlantView`, `WeatherView`, `MiddenView`, `AntCrowdView`, `BroodView`, `PropInstances`, `SoilView`, `LightingRig`, `SelectionHighlight`. Mindegyik a konstruktorában kapja meg a függőségeit (anyag, assetbetöltő, port), és `dispose()` metódussal takarít.
+- **Újraépítés:** a lekérdezések `version` száma csak azt jelzi, hogy valami változhatott (például egy négyzet a látótérbe került). A hálót sütő nézet (`FoodView`, `AphidView`, `AphidEggView`) azt veti össze, ami látszik, és csak eltérésnél süt újra.
 - **Két nézet:** a felszíni és a szeletnézet ugyanabban a `SceneRoot`-ban él. A `ViewSwitcher` kameraúttal vált (a kamera lebukik a bejáratra, a szeletben az aknatetőtől húzódik ki), és amit az adott nézet nem mutat, azt nem rajzolja. A `CameraDirector` a nagyítást viszi át a két nézet között: a bejáratra nagyítva lefelé, a teljes szeleten túl kinagyítva felfelé ([ADR-0019](adr/0019-kert-hatter-es-nezetvaltas.md)). A HUD gombja a `SceneViews` porton át vált. A felszín hálója egyszerű rács a magasságmezőből; csak a kupac környékén változik, ezért a fő szálon frissül.
 - **Indulás:** a 3D nézet külön darabban töltődik a mentés betöltésével párhuzamosan; a játékciklus a bemelegítése (anyagfordítás, első kép) után indul, legfeljebb 8 másodperc várakozással, hogy a hosszú első képkocka ne számítson távollétnek.
 - **Renderer:** `WebGPURenderer` automatikus WebGL2-visszaeséssel, TSL-anyagokkal ([ADR-0007](adr/0007-renderer-es-3d-reteg.md)). Az M0-05 mérése szerint mindkét backend bőven a keretben van, és a képük gyakorlatilag azonos; a kerti jelenetre az M0-07 mérése megerősítette ([ADR-0014](adr/0014-kerti-jelenet-es-fu.md)).
@@ -1165,7 +1171,7 @@ A `SnapshotBuffer` (application) a két utolsó pillanatképet tartja: a szimul�
 ## A felület
 
 - **React 19** csak a DOM-felülethez (HUD, kártyák, képernyők); a 3D vászonhoz nem nyúl.
-- **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` szerződése szerint). A közös `Presenter` alaposztály csak akkor ad új objektumot és csak akkor értesít, ha a view model ténylegesen megváltozott. A `PresenterScheduler` a játékciklus képkockáiból legfeljebb 4 Hz-en frissíti őket.
+- **Állapot:** a prezenterek keretrendszer nélküli, feliratkozható view modelt adnak (`subscribe(listener)` + `getSnapshot()`, a React `useSyncExternalStore` szerződése szerint). A közös `Presenter` alaposztály csak akkor ad új objektumot és csak akkor értesít, ha a view model ténylegesen megváltozott, és a változatlan részeket is megtartja (`keepSame`), ezért a prezenter mindig új modellt épít, saját összehasonlítás nélkül. A port eseményeire a `listen(...)`-nel iratkozik fel; a `dispose()` ezeket engedi el. A `PresenterScheduler` a játékciklus képkockáiból legfeljebb 4 Hz-en frissíti őket, és a játék végén mindet lezárja.
 - **Bekötés:** a komponensek a `useViewModel(presenter)` hookkal iratkoznak fel, közvetlenül a `useSyncExternalStore`-ral. A zustand csak a felület saját állapotához jön, ha lesz ilyen (nyitott ablak, kijelölt hangya); lásd [ADR-0010](adr/0010-prezenterek-bekotese.md). Így az `application` nem függ sem a Reacttól, sem a zustandtól, és a játékállapot a modellben marad.
 - **Akciók:** a komponensek a vezérlőket hívják (`ColonyController.setShare(...)`, `.arm('avoid')`), soha nem a modellt. A vezérlő állapota (melyik jelölőeszköz van bekapcsolva) a felületé, nem a modellé.
 - **Fordítás:** `ui/i18n/hu.ts` típusos kulcsokkal; a `t('needs.sugar.low')` hiányzó kulcsnál fordítási hibát ad. Később egy `en.ts` hozzáadható.

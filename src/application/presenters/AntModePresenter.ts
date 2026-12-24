@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -66,7 +65,6 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
   #laidAt = Number.NEGATIVE_INFINITY;
   #touches = 0;
   #touchedAt = Number.NEGATIVE_INFINITY;
-  readonly #stops: readonly Unsubscribe[];
 
   /** `toldMs`: how long the end of a ride or a fight is told (real ms). */
   constructor(
@@ -80,7 +78,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
     this.#controller = controller;
     this.#toldMs = toldMs;
     this.#oddsOf = oddsOf;
-    this.#stops = [
+    this.listen(
       controller.onChange(() => this.refresh()),
       port.on('TrailLaid', () => {
         // Home with her trail: it is hers when she was laying one till now.
@@ -88,11 +86,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
           this.#laidAt = this.#port.query({ type: 'Time' }).wallMs;
         }
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   protected compute(): AntModeViewModel {

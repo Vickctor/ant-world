@@ -1,12 +1,12 @@
 import { FOOD_BALANCE } from '@content/balance/food';
 import { CHAIN_BOOK, CHAIN_OPEN } from '@content/missions/chainBook';
 import { MISSION_BALANCE, MISSION_BOOK } from '@content/missions/missionBook';
-import type { EventTap } from '@domain/core/DomainEvent';
 import { ChainSystem } from '@domain/missions/ChainSystem';
 import { MissionCounter } from '@domain/missions/MissionCounter';
 import { MissionDealer } from '@domain/missions/MissionDealer';
 import { MissionSystem } from '@domain/missions/MissionSystem';
 import { missionCommandHandlers } from '@domain/missions/missionCommandHandlers';
+import type { EventTap } from '@domain/sim/EventTap';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import type { FoodSpawner } from '@domain/world/FoodSpawner';
 import { YearSystem } from '@domain/year/YearSystem';

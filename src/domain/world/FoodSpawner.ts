@@ -1,6 +1,6 @@
-import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
+import { drawRng } from '../core/drawRng';
+import { hashString } from '../core/hash';
 import type { Rng } from '../core/Rng';
-import { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
 import type { BandBalance, ExploredBand } from './ExploredBand';
@@ -142,7 +142,7 @@ export class FoodSpawner {
   draw(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
     const balance = this.#balance;
     if (weather.raining && this.#rain) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SLOT_SALT, this.#seed), slot)));
+    const rng = drawRng(SLOT_SALT, this.#seed, slot);
     const season = balance.seasons[this.#seasons.seasonAt(slot * balance.slotMs)];
     if (!rng.chance(balance.chancePerSlot * season.chance)) return null;
     const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
@@ -187,7 +187,7 @@ export class FoodSpawner {
     regions: ForestRegions | null,
   ): FoodItem | null {
     const balance = this.#balance;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ salt, this.#seed), slot)));
+    const rng = drawRng(salt, this.#seed, slot);
     const season = balance.seasons[this.#seasons.seasonAt(slot * balance.slotMs)];
     if (!rng.chance(balance.chancePerSlot * share * season.chance)) return null;
     const insects = weather.afterRain ? (this.#rain?.afterRain.insectWeight ?? 1) : 1;
@@ -212,7 +212,7 @@ export class FoodSpawner {
     const area = this.#ground.areas?.at(x, z) ?? 'plain';
     const shares = this.#balance.areas?.[area];
     if (area === 'plain' || !shares) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ AREA_SALT, this.#seed), id)));
+    const rng = drawRng(AREA_SALT, this.#seed, id);
     return pickKind(rng, this.#balance, insects, season, shares);
   }
 
@@ -224,7 +224,7 @@ export class FoodSpawner {
     const balance = this.#balance;
     const fruit = this.#fruit;
     if (!fruit || !balance.fruit || (weather.raining && this.#rain)) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FRUIT_SALT, this.#seed), slot)));
+    const rng = drawRng(FRUIT_SALT, this.#seed, slot);
     const season = this.#seasons.seasonAt(slot * balance.slotMs);
     if (!rng.chance(balance.fruit.chancePerSlot)) return null;
     const bearer = fruit.pick(rng, season);
@@ -245,7 +245,7 @@ export class FoodSpawner {
   drops(slot: number, out: FoodItem[]): number {
     const rain = this.#rain;
     if (!rain) return 0;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ DROP_SALT, this.#seed), slot)));
+    const rng = drawRng(DROP_SALT, this.#seed, slot);
     let made = 0;
     for (let k = 0; k < rain.drops.perSlot; k++) {
       if (!rng.chance(rain.drops.chance)) continue;

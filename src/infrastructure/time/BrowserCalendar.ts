@@ -1,8 +1,7 @@
 import type { EpochMs } from '@domain/core/units';
+import { MS_PER_HOUR, MS_PER_MINUTE } from '@domain/core/units';
 import { type Calendar, localDayOfYear, localMinuteOfDay } from '@domain/time/Calendar';
 
-const MS_PER_MINUTE = 60_000;
-const MS_PER_HOUR = 3_600_000;
 const JANUARY = 0;
 const JULY = 6;
 

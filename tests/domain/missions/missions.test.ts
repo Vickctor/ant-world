@@ -1,7 +1,7 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { MISSION_BALANCE, MISSION_BOOK } from '@content/missions/missionBook';
-import type { DomainEvent, EventTap } from '@domain/core/DomainEvent';
+import type { DomainEvent } from '@domain/core/DomainEvent';
 import { SeededRng } from '@domain/core/SeededRng';
 import { bioMs, epochMs, simMs } from '@domain/core/units';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
@@ -20,6 +20,7 @@ import { MissionSystem } from '@domain/missions/MissionSystem';
 import { missionCommandHandlers } from '@domain/missions/missionCommandHandlers';
 import { ColonyProjects, NO_PROJECTS } from '@domain/projects/ColonyProjects';
 import { openLevels, UPGRADE_IDS } from '@domain/projects/Upgrade';
+import type { EventTap } from '@domain/sim/EventTap';
 import type { SimState } from '@domain/sim/SimState';
 import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { Squads } from '@domain/squad/Squads';

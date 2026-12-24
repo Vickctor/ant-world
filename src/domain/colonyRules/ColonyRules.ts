@@ -12,7 +12,6 @@ export type RuleCondition = (typeof RULE_CONDITIONS)[number];
 
 /** The works a rule may send more ants to. */
 export const RULE_WORKS = ['forage', 'tend', 'clean', 'nurse'] as const;
-export type RuleWork = (typeof RULE_WORKS)[number];
 
 export const RULE_ACTIONS = [...RULE_WORKS, 'comeHome', 'seal'] as const;
 export type RuleAction = (typeof RULE_ACTIONS)[number];

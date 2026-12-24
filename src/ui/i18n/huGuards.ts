@@ -1,11 +1,9 @@
 /** The guard posts (MS-10, ADR-0071). */
 export const HU_GUARDS = {
-  open: 'Új őrhely',
   openHint:
     'Kijelölöd, hol álljanak az őrök (O). Hogy hányan legyenek, a Munkamegosztás Őrség sorában állítod.',
   full: 'Már három őrhelyed van. Újhoz törölj egyet.',
   armed: 'Kattints az erdőben oda, ahol az őrök álljanak.',
-  cancel: 'Mégse',
   entrance: 'Őrség',
   name: '{slot}. őrhely',
   clear: 'Törlés',

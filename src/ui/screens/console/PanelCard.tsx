@@ -26,18 +26,6 @@ export function PanelCard({ title, colour, testId, data, children }: PanelCardPr
   );
 }
 
-/** A row of the card: a soft name, a strong value. */
-export function PanelRow(props: { label: string; value: string; tone?: 'good' | 'bad' }) {
-  return (
-    <div className={styles.row}>
-      <span className={styles.key}>{props.label}</span>
-      <span className={styles.value} data-tone={props.tone}>
-        {props.value}
-      </span>
-    </div>
-  );
-}
-
 /** The card's buttons, at its foot. */
 export function PanelActions({ children }: { children: ReactNode }) {
   return <div className={styles.actions}>{children}</div>;

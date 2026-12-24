@@ -1,12 +1,11 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-export const LACKS = ['hunger', 'thirst', 'protein'] as const;
 /**
  * What the colony can go without for a while (M2-03, ADR-0035): energy (the sugar store),
  * water, and protein. Hunger and thirst kill in the end; the lack of protein only starves the
  * young and the queen's laying.
  */
-export type Lack = (typeof LACKS)[number];
+export const LACKS = ['hunger', 'thirst', 'protein'] as const;
 export const LACK_HUNGER = 0;
 export const LACK_THIRST = 1;
 export const LACK_PROTEIN = 2;

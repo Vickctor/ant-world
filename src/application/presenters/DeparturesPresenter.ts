@@ -1,6 +1,5 @@
 import type { Caste } from '@domain/colony/Ant';
 import type { DepartureCause } from '@domain/colony/Departed';
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SimulationPort } from '../SimulationPort';
 import type { FamiliarNews } from './AwaySummaryPresenter';
 import { Presenter } from './Presenter';
@@ -41,7 +40,6 @@ const NONE: readonly DepartureNotice[] = [];
 export class DeparturesPresenter extends Presenter<DeparturesViewModel> implements FamiliarNews {
   readonly #port: SimulationPort;
   readonly #limits: NoticeLimits;
-  readonly #stop: Unsubscribe;
   /** Each line with the wall time it came at. */
   #shown: { readonly notice: DepartureNotice; readonly at: number }[] = [];
   #nextKey = 1;
@@ -50,11 +48,13 @@ export class DeparturesPresenter extends Presenter<DeparturesViewModel> implemen
     super({ notices: NONE, ended: false, showMs: limits.showMs });
     this.#port = port;
     this.#limits = limits;
-    this.#stop = port.on('AntDeparted', (event) => {
-      if (!event.familiar) return;
-      this.#tell(event.antId);
-      this.refresh();
-    });
+    this.listen(
+      port.on('AntDeparted', (event) => {
+        if (!event.familiar) return;
+        this.#tell(event.antId);
+        this.refresh();
+      }),
+    );
   }
 
   /**
@@ -85,10 +85,6 @@ export class DeparturesPresenter extends Presenter<DeparturesViewModel> implemen
   dismiss(key: number): void {
     this.#shown = this.#shown.filter(({ notice }) => notice.key !== key);
     this.refresh();
-  }
-
-  dispose(): void {
-    this.#stop();
   }
 
   protected compute(previous: DeparturesViewModel): DeparturesViewModel {

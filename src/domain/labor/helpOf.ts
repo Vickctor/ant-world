@@ -1,4 +1,4 @@
-import { NEED_KINDS } from '../colony/NeedsEvaluator';
+import { NEED_KINDS } from '../colony/needKinds';
 import type { GaugeWatch } from '../journal/GaugeWatch';
 import type { HelpKind } from './CrewPlan';
 

@@ -1,3 +1,4 @@
+import { MS_PER_MINUTE } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS, NPC_PERIOD_MS } from '../sim/timing';
@@ -8,8 +9,6 @@ import type { Prey, PreyVisit } from './Prey';
 import type { PreyBalance } from './PreyBalance';
 import type { PreyMotion } from './PreyMotion';
 import type { PreyVisits } from './PreyVisits';
-
-const MINUTE_MS = 60_000;
 
 /**
  * Lets in the insects whose time has come (MS-08). Runs before the aphids, which a ladybird
@@ -65,7 +64,7 @@ export class PreyArrivals implements SimSystem {
     // Come and gone before the garden was looked at, or no room (the debug panel's crowd).
     if (!herd || (first && visit.leavesAt <= now) || herd.full) return;
     const prey = herd.add(visit, region);
-    if (now - visit.arrivesAt > MINUTE_MS * 2) this.#motion.reseat(prey, now);
+    if (now - visit.arrivesAt > MS_PER_MINUTE * 2) this.#motion.reseat(prey, now);
   }
 }
 

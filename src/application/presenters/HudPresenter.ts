@@ -1,5 +1,6 @@
 import type { WeatherKind } from '@domain/climate/Weather';
-import type { NeedKind, NeedLevel, NeedStatus } from '@domain/colony/NeedsEvaluator';
+import type { NeedLevel } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind, NeedStatus } from '@domain/colony/needKinds';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { GamePhase } from '@domain/time/GamePhase';
@@ -82,15 +83,15 @@ export class HudPresenter extends Presenter<HudViewModel> {
   readonly #port: SimulationPort;
 
   constructor(port: SimulationPort) {
-    super(HudPresenter.#build(port, null));
+    super(HudPresenter.#build(port));
     this.#port = port;
   }
 
-  protected compute(previous: HudViewModel): HudViewModel {
-    return HudPresenter.#build(this.#port, previous);
+  protected compute(): HudViewModel {
+    return HudPresenter.#build(this.#port);
   }
 
-  static #build(port: SimulationPort, previous: HudViewModel | null): HudViewModel {
+  static #build(port: SimulationPort): HudViewModel {
     const time = port.query({ type: 'Time' });
     const game = port.query({ type: 'Game' });
     return {
@@ -100,73 +101,44 @@ export class HudPresenter extends Presenter<HudViewModel> {
       colonyDay: Math.floor(time.bioMs / MS_PER_DAY) + 1,
       accelerated: time.bioScale > PHASE_TIME_POLICIES.established.bioScale,
       bioScale: time.bioScale,
-      needs: HudPresenter.#needs(port, time.bioScale, previous?.needs ?? NO_NEEDS),
-      weather: weatherBadge(port, previous?.weather ?? null),
-      season: HudPresenter.#season(port, previous?.season ?? null),
-      census: HudPresenter.#census(port, previous?.census ?? null),
+      needs: HudPresenter.#needs(port, time.bioScale),
+      weather: weatherBadge(port),
+      season: HudPresenter.#season(port),
+      census: HudPresenter.#census(port),
     };
   }
 
-  /** The head count; the previous one while nobody came or went. */
-  static #census(port: SimulationPort, previous: Census | null): Census | null {
+  /** The head count. */
+  static #census(port: SimulationPort): Census | null {
     const info = port.query({ type: 'Brood' });
     if (!info) return null;
     const youngRoom = port.query({ type: 'Chambers' })?.youngRoom ?? 0;
-    if (
-      previous &&
-      previous.ants === info.ants &&
-      previous.eggs === info.eggs &&
-      previous.larvae === info.larvae &&
-      previous.pupae === info.pupae &&
-      previous.room === info.room &&
-      previous.youngRoom === youngRoom
-    ) {
-      return previous;
-    }
     const { ants, eggs, larvae, pupae, room } = info;
     return { ants, eggs, larvae, pupae, room, youngRoom };
   }
 
-  /** The season; the previous badge while the date and the whole degrees stay. */
-  static #season(port: SimulationPort, previous: SeasonBadge | null): SeasonBadge | null {
+  /** The season, in whole degrees. */
+  static #season(port: SimulationPort): SeasonBadge | null {
     const info = port.query({ type: 'Season' });
     if (!info) return null;
     // `|| 0`: no "−0 °C" for a whisker below freezing.
     const airC = Math.round(info.airC) || 0;
     const nestC = info.nestC === null ? null : Math.round(info.nestC) || 0;
-    if (
-      previous &&
-      previous.season === info.season &&
-      previous.part === info.part &&
-      previous.month === info.month &&
-      previous.dayOfMonth === info.dayOfMonth &&
-      previous.airC === airC &&
-      previous.nestC === nestC &&
-      previous.tooCold === info.tooCold
-    ) {
-      return previous;
-    }
     const { season, part, month, dayOfMonth, tooCold } = info;
     return { season, part, month, dayOfMonth, airC, nestC, tooCold };
   }
 
-  /** The meters; the previous list when none changed, so the HUD does not re-render. */
-  static #needs(
-    port: SimulationPort,
-    bioScale: number,
-    previous: readonly NeedMeter[],
-  ): readonly NeedMeter[] {
+  /** The meters. */
+  static #needs(port: SimulationPort, bioScale: number): readonly NeedMeter[] {
     const report = port.query({ type: 'Needs' });
     if (!report) return NO_NEEDS;
-    const next = [
+    return [
       meter('sugar', report.sugar, bioScale),
       meter('protein', report.protein, bioScale),
       meter('water', report.water, bioScale),
       meter('humidity', report.humidity, bioScale),
       meter('cleanliness', report.cleanliness, bioScale),
     ];
-    const same = next.length === previous.length && next.every((m, i) => sameMeter(m, previous[i]));
-    return same ? previous : next;
   }
 }
 
@@ -178,16 +150,4 @@ function meter(kind: NeedKind, need: NeedLevel, bioScale: number): NeedMeter {
   const storeMg = need.fullMg > 0 ? Math.round(need.storeMg) : null;
   const level = Math.round(need.level);
   return { kind, level, status: need.status, minutesLeft, wasteTenthsMg, storeMg };
-}
-
-function sameMeter(a: NeedMeter, b: NeedMeter | undefined): boolean {
-  return (
-    b !== undefined &&
-    a.kind === b.kind &&
-    a.level === b.level &&
-    a.status === b.status &&
-    a.minutesLeft === b.minutesLeft &&
-    a.wasteTenthsMg === b.wasteTenthsMg &&
-    a.storeMg === b.storeMg
-  );
 }

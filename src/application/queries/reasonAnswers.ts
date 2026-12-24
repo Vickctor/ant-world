@@ -1,5 +1,5 @@
 import type { AntWork } from '@domain/agents/AntActivity';
-import { NEED_KINDS } from '@domain/colony/NeedsEvaluator';
+import { NEED_KINDS } from '@domain/colony/needKinds';
 import type { RuleCondition, RuleData } from '@domain/colonyRules/ColonyRules';
 import { helpOf } from '@domain/labor/helpOf';
 import type { Shelter, SkyCause } from '@domain/labor/Shelter';

@@ -1,4 +1,5 @@
 import { mix32 } from '../core/hash';
+import { MS_PER_MINUTE } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Prey } from '../prey/Prey';
 import type { SystemContext } from '../sim/SimSystem';
@@ -28,7 +29,6 @@ export interface HuntEndingParts {
   readonly peaceDays: { readonly drivenOff: number; readonly killed: number };
 }
 
-const MINUTE_MS = 60_000;
 const WORDS = 2 ** 32;
 
 /**
@@ -79,7 +79,7 @@ export class HuntEnding {
     if (torn) this.#leave(context, prey, PREY_MEAT[prey.kind], balance.tornShare);
     const escaped: HuntOutcome = spider || prey.kind === 'larva' ? 'drivenOff' : 'escaped';
     const now = state.clock.worldMs;
-    prey.bolt(Math.ceil((now + leaveMs) / MINUTE_MS) * MINUTE_MS);
+    prey.bolt(Math.ceil((now + leaveMs) / MS_PER_MINUTE) * MS_PER_MINUTE);
     const outcome = torn ? 'torn' : escaped;
     fought(context, prey, outcome);
     for (const squad of state.squads?.hunting(prey.id) ?? []) {
@@ -113,7 +113,7 @@ export class HuntEnding {
     const ant = colony?.population.byId(id);
     if (!colony || !ant) return;
     const now = state.clock.worldMs;
-    const luck = mix32(id ^ mix32(Math.floor(now / MINUTE_MS))) / WORDS;
+    const luck = mix32(id ^ mix32(Math.floor(now / MS_PER_MINUTE))) / WORDS;
     const carried = squads !== null && luck < colony.projects.skills.saved;
     if (carried || !difficulty.huntKills || difficulty.spares(colony.workers, colony.heldWorkers)) {
       squads?.hurt(id, now + balance.healMs);

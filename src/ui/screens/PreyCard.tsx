@@ -4,14 +4,14 @@ import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { useCallback } from 'react';
 import { FoeJaws } from '../components/FoeJaws';
+import { Fact, InfoCard } from '../components/InfoCard';
+import styles from '../components/InfoCard.module.css';
 import { SourceLine } from '../components/SourceLine';
-import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { Attackers } from './Attackers';
 import attackStyles from './Attackers.module.css';
-import styles from './ChamberCard.module.css';
 
 export interface PreyCardProps {
   readonly card: ViewModelSource<PreyViewModel>;
@@ -30,47 +30,39 @@ export interface PreyCardProps {
 export function PreyCard({ card: source, controller, onHunt, onAttack }: PreyCardProps) {
   const { card, attackers } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
-  useKey('Escape', card ? close : null);
   if (!card) return null;
   const { id, kind, rank, doing, leavesInHours } = card;
   return (
-    <section
-      className={styles.card}
-      aria-label={t('prey.label')}
-      data-testid="prey-card"
-      data-kind={kind}
+    <InfoCard
+      label={t('prey.label')}
+      testId="prey-card"
+      data={{ 'data-kind': kind }}
+      title={t(`prey.name.${kind}`)}
+      onClose={close}
     >
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('prey.close')}
-        title={t('prey.close')}
-        onClick={close}
-      >
-        ×
-      </button>
-      <h2 className={styles.name}>{t(`prey.name.${kind}`)}</h2>
       <p className={styles.about}>{t(`prey.about.${kind}`)}</p>
       <SourceLine gives={PREY_GIVES} />
       <dl className={styles.facts}>
-        <div className={styles.fact}>
-          <dt>{t('prey.foe')}</dt>
-          <dd data-testid="prey-card-rank" data-rank={rank}>
-            <FoeJaws rank={rank} /> {t(`prey.rank.${rank}`)}
-          </dd>
-        </div>
-        <div className={styles.fact}>
-          <dt>{t('prey.now')}</dt>
-          <dd data-testid="prey-card-doing">{t(`prey.doing.${doing}`)}</dd>
-        </div>
-        <div className={styles.fact}>
-          <dt>{t('prey.leaves')}</dt>
-          <dd>
-            {leavesInHours === 0
+        <Fact
+          name={t('prey.foe')}
+          value={
+            <span data-testid="prey-card-rank" data-rank={rank}>
+              <FoeJaws rank={rank} /> {t(`prey.rank.${rank}`)}
+            </span>
+          }
+        />
+        <Fact
+          name={t('prey.now')}
+          value={<span data-testid="prey-card-doing">{t(`prey.doing.${doing}`)}</span>}
+        />
+        <Fact
+          name={t('prey.leaves')}
+          value={
+            leavesInHours === 0
               ? t('prey.soon')
-              : t('prey.hours', { hours: formatInteger(leavesInHours) })}
-          </dd>
-        </div>
+              : t('prey.hours', { hours: formatInteger(leavesInHours) })
+          }
+        />
       </dl>
       <p className={styles.state}>{t(`prey.fact.${kind}`)}</p>
       {onAttack && attackers.length > 0 && (
@@ -87,7 +79,7 @@ export function PreyCard({ card: source, controller, onHunt, onAttack }: PreyCar
           {t(huntLabel(kind, attackers.length > 0))}
         </button>
       )}
-    </section>
+    </InfoCard>
   );
 }
 

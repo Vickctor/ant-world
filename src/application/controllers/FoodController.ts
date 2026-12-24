@@ -1,25 +1,19 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SimulationPort } from '../SimulationPort';
+import { CardController } from './CardController';
 
 /**
  * The piece of food whose card is open (M5-02e, ADR-0091): the player's view, not model state.
  * Only food the colony has seen is there to click.
  */
-export class FoodController {
+export class FoodController extends CardController<number> {
   readonly #port: SimulationPort;
   /** A click this near a piece of food means the food (mm). */
   readonly #reachMm: number;
-  readonly #listeners = new Set<() => void>();
-  #opened: number | null = null;
 
   constructor(port: SimulationPort, reachMm: number) {
+    super();
     this.#port = port;
     this.#reachMm = reachMm;
-  }
-
-  /** The open piece's id, or null. */
-  get opened(): number | null {
-    return this.#opened;
   }
 
   /** The id of the seen piece of food nearest garden point (x, z) within reach, or −1. */
@@ -38,23 +32,6 @@ export class FoodController {
   /** Opens the card of the food at (x, z); closes it where there is none. */
   openAt(x: number, z: number): void {
     const id = this.at(x, z);
-    this.#set(id < 0 ? null : id);
-  }
-
-  close(): void {
-    this.#set(null);
-  }
-
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #set(id: number | null): void {
-    if (id === this.#opened) return;
-    this.#opened = id;
-    for (const listener of this.#listeners) listener();
+    this.setOpened(id < 0 ? null : id);
   }
 }

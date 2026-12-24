@@ -2,13 +2,13 @@ import type { PlantController } from '@application/controllers/PlantController';
 import type { PlantCardModel, PlantViewModel } from '@application/presenters/PlantPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
+import { Fact, InfoCard } from '../components/InfoCard';
+import styles from '../components/InfoCard.module.css';
 import { NatureFact } from '../components/NatureFact';
 import { SourceLine } from '../components/SourceLine';
-import { useKey } from '../hooks/useKey';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
 import { type MessageKey, t } from '../i18n/t';
-import styles from './ChamberCard.module.css';
 
 export interface PlantCardProps {
   readonly card: ViewModelSource<PlantViewModel>;
@@ -23,20 +23,9 @@ export interface PlantCardProps {
 export function PlantCard({ card: source, controller }: PlantCardProps) {
   const { card } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
-  useKey('Escape', card ? close : null);
   if (!card) return null;
   return (
-    <section className={styles.card} aria-label={t('plant.label')} data-testid="plant-card">
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('plant.close')}
-        title={t('plant.close')}
-        onClick={close}
-      >
-        ×
-      </button>
-      <h2 className={styles.name}>{t('plant.name')}</h2>
+    <InfoCard label={t('plant.label')} testId="plant-card" title={t('plant.name')} onClose={close}>
       <NatureFact kind="dandelion" kid={card.kid} />
       <p className={styles.about}>{about(card.aphids, card.eggs, card.stored)}</p>
       <Species card={card} />
@@ -81,7 +70,7 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
       )}
       <EatChoice card={card} controller={controller} />
       {card.barn !== null && <p className={styles.about}>{t('plant.barnAbout')}</p>}
-    </section>
+    </InfoCard>
   );
 }
 
@@ -121,13 +110,4 @@ function about(aphids: number | null, eggs: number, stored: number): string {
   if (aphids === 0 && stored > 0) return t('plant.about.stored');
   if (aphids === 0 && eggs > 0) return t('plant.about.eggs');
   return aphids > 0 ? t('plant.about.aphids') : t('plant.about.none');
-}
-
-function Fact(props: { readonly name: string; readonly value: string; readonly testId?: string }) {
-  return (
-    <div className={styles.fact} data-testid={props.testId}>
-      <dt>{props.name}</dt>
-      <dd>{props.value}</dd>
-    </div>
-  );
 }

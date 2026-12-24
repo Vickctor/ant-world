@@ -175,7 +175,7 @@ export class Digging implements Errand {
     agents.tripStart[i] = ctx.simMs;
     if (
       this.#wanted(i, ctx) &&
-      this.#allocator.keeps(agents, i, 'dig', ctx.colony, kit.jobs, ctx) &&
+      this.#allocator.keeps(agents, i, 'dig', ctx.colony, ctx) &&
       this.goToFront(i)
     ) {
       return;

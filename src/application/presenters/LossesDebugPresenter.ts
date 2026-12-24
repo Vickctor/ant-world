@@ -17,42 +17,23 @@ export class LossesDebugPresenter extends Presenter<LossesDebugViewModel> {
   readonly #selection: SelectionController;
 
   constructor(port: SimulationPort, selection: SelectionController) {
-    super(LossesDebugPresenter.#build(port, selection, null));
+    super(LossesDebugPresenter.#build(port, selection));
     this.#port = port;
     this.#selection = selection;
   }
 
-  protected compute(previous: LossesDebugViewModel): LossesDebugViewModel {
-    return LossesDebugPresenter.#build(this.#port, this.#selection, previous);
+  protected compute(): LossesDebugViewModel {
+    return LossesDebugPresenter.#build(this.#port, this.#selection);
   }
 
-  static #build(
-    port: SimulationPort,
-    selection: SelectionController,
-    previous: LossesDebugViewModel | null,
-  ): LossesDebugViewModel {
+  static #build(port: SimulationPort, selection: SelectionController): LossesDebugViewModel {
     const losses = port.query({ type: 'Losses' });
     const id = selection.selected;
     const alive = id !== null && port.query({ type: 'Ant', id })?.gone === null;
     return {
       difficulty: port.query({ type: 'Game' }).difficulty,
-      losses:
-        losses && previous?.losses && sameLosses(losses, previous.losses)
-          ? previous.losses
-          : losses,
+      losses,
       selected: alive ? id : null,
     };
   }
-}
-
-function sameLosses(a: LossesInfo, b: LossesInfo): boolean {
-  return (
-    a.hunger.days === b.hunger.days &&
-    a.thirst.days === b.thirst.days &&
-    a.pace === b.pace &&
-    a.queenCondition === b.queenCondition &&
-    a.bodies === b.bodies &&
-    a.bodiesInNest === b.bodiesInNest &&
-    a.remembered === b.remembered
-  );
 }

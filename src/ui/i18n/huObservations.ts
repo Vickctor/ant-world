@@ -5,7 +5,6 @@
  * garden ant (Lasius niger) names the species.
  */
 export const HU_OBSERVATIONS = {
-  label: 'Megfigyelések',
   intro: 'Keress egy hangyát, amelyik épp ezt csinálja, és kattints rá.',
   open: 'Nyitott feladatok',
   // "Keress egy hangyát, amelyik lárvát etet."

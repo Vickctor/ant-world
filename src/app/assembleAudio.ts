@@ -16,18 +16,18 @@ export function assembleAudio(
   presenters: Pick<Presenters, 'settings' | 'scheduler'>,
   { views, antMode }: { readonly views: ViewController; readonly antMode: AntModeParts },
   seed: number,
-): AudioDirector | null {
+): void {
   const audio = platform.audio;
-  if (!audio) return null;
+  if (!audio) return;
   const settings = presenters.settings;
-  const director = new AudioDirector(port, {
-    audio,
-    views,
-    onTouch: antMode.controller.onSound,
-    volumes: () => settings.volumes,
-    clock: platform.wallClock,
-    rng: new SeededRng(seed).fork('audio'),
-  });
-  presenters.scheduler.add(director);
-  return director;
+  presenters.scheduler.add(
+    new AudioDirector(port, {
+      audio,
+      views,
+      onTouch: antMode.controller.onSound,
+      volumes: () => settings.volumes,
+      clock: platform.wallClock,
+      rng: new SeededRng(seed).fork('audio'),
+    }),
+  );
 }

@@ -1,11 +1,10 @@
-import { Adjacency } from '../nav/Adjacency';
-import { type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
+import type { Adjacency } from '../nav/Adjacency';
+import type { NavGraph } from '../nav/NavGraph';
+import { gridAdjacency, nearestFree, openWays } from '../nav/squareGrid';
 import type { BigForest } from './BigForest';
 import { forestNormal } from './forestGround';
 import type { GroundObstacle } from './SurfaceNav';
 
-// biome-ignore format: a table
-const OFFSETS = Int8Array.of(1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1);
 /** A cell no way reaches (yet): its component. */
 const NO_COMPONENT = -1;
 
@@ -44,13 +43,7 @@ export class FineForestNav implements NavGraph {
     this.#blocked = new Uint8Array(this.cellCount).fill(1);
     this.#component = new Int16Array(this.cellCount).fill(NO_COMPONENT);
     this.#queue = new Int32Array(this.cellCount);
-    const deltas: number[] = [];
-    const costs: number[] = [];
-    for (let k = 0; k < 8; k++) {
-      deltas.push((OFFSETS[k * 2] ?? 0) + this.side * (OFFSETS[k * 2 + 1] ?? 0));
-      costs.push(k < 4 ? STEP_STRAIGHT : STEP_DIAGONAL);
-    }
-    this.adjacency = new Adjacency(this.cellCount, deltas, costs);
+    this.adjacency = gridAdjacency(this.side);
   }
 
   get version(): number {
@@ -73,10 +66,7 @@ export class FineForestNav implements NavGraph {
       if (o.x + r < x0 || o.x - r > x0 + size || o.z + r < z0 || o.z - r > z0 + size) continue;
       this.#blockCircle(o.x, o.z, r);
     }
-    const masks = this.adjacency.masks;
-    for (let cell = 0; cell < this.cellCount; cell++) {
-      masks[cell] = this.#blocked[cell] === 0 ? this.#mask(cell) : 0;
-    }
+    openWays(this.adjacency, this.#blocked, this.side);
     this.#label();
   }
 
@@ -110,24 +100,6 @@ export class FineForestNav implements NavGraph {
         if (Math.hypot(this.#x(i) - x, this.#z(j) - z) < r) this.#blocked[i + j * this.side] = 1;
       }
     }
-  }
-
-  #mask(cell: number): number {
-    const side = this.side;
-    const i = cell % side;
-    const j = (cell - i) / side;
-    let mask = 0;
-    for (let k = 0; k < 8; k++) {
-      const ni = i + (OFFSETS[k * 2] ?? 0);
-      const nj = j + (OFFSETS[k * 2 + 1] ?? 0);
-      if (ni < 0 || nj < 0 || ni >= side || nj >= side) continue;
-      if (this.#blocked[ni + nj * side] !== 0) continue;
-      if (k >= 4 && (this.#blocked[ni + j * side] !== 0 || this.#blocked[i + nj * side] !== 0)) {
-        continue;
-      }
-      mask |= 1 << k;
-    }
-    return mask;
   }
 
   /** Numbers the connected parts of the free cells, by flood fill. */
@@ -181,23 +153,7 @@ export class FineForestNav implements NavGraph {
 
   /** The free cell nearest to (x, z) within `radius` cells, or −1. */
   nearestWalkable(x: number, z: number, radius: number): number {
-    const hi = this.#index(x, this.#x0);
-    const hj = this.#index(z, this.#z0);
-    let best = -1;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (let dj = -radius; dj <= radius; dj++) {
-      for (let di = -radius; di <= radius; di++) {
-        const i = hi + di;
-        const j = hj + dj;
-        if (i < 0 || j < 0 || i >= this.side || j >= this.side) continue;
-        const distance = di * di + dj * dj;
-        if (this.#blocked[i + j * this.side] === 0 && distance < bestDistance) {
-          best = i + j * this.side;
-          bestDistance = distance;
-        }
-      }
-    }
-    return best;
+    return nearestFree(this.#blocked, this.side, this.cellAt(x, z), radius);
   }
 
   isWalkable(cell: number): boolean {

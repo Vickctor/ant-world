@@ -12,4 +12,6 @@ export interface ViewModelSource<T> {
 /** A presenter that the PresenterScheduler refreshes (at most 4 times a second). */
 export interface Refreshable {
   refresh(): void;
+  /** Ends what it listens to, with the game. */
+  dispose?(): void;
 }

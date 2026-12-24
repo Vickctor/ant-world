@@ -1,36 +1,11 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
-import type { EpochMs } from '@domain/core/units';
 import { TASK_CLEAN, TASK_HAUL, TASK_SCOUT, TASK_SEARCH, TASK_TEND } from '@domain/labor/AntAgents';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { assignSplit, outsideSplit } from '../support/shares';
-
-/**
- * The player's directives, end to end (M1-08, ADR-0026): the whole game, headless. The split
- * of the outside work moves the ants between hauling and tending; an avoid mark keeps them
- * from the food and the aphids in it, and off the ground it covers; a gather mark draws the
- * scouts.
- */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 const FPS = 60;
 const MINUTE = 60 * FPS;

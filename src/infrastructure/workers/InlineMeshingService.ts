@@ -4,8 +4,7 @@ import { SurfaceNetsScratch } from '@meshing/surfaceNets';
 import { runMeshJob } from './meshJob';
 
 /**
- * Meshing on the calling thread, answered at once: for tests, and as a fallback where
- * module workers are missing.
+ * Meshing on the calling thread, answered at once: for tests.
  */
 export class InlineMeshingService implements MeshingService {
   readonly #scratch = new SurfaceNetsScratch();

@@ -1,6 +1,5 @@
 import type { RationLevel } from '@domain/colony/Rationing';
 import type { RuleData } from '@domain/colonyRules/ColonyRules';
-import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { HelpKind } from '@domain/labor/CrewPlan';
 import { SHARE_KINDS, type ShareKind } from '@domain/labor/WorkKind';
@@ -18,7 +17,6 @@ import type {
   ShiftInfo,
   SimulationPort,
 } from '../SimulationPort';
-import { sameReason } from './antReason';
 import { Presenter } from './Presenter';
 
 /** One work's row (M1-08; in whole workers since MS-01b). The free workers have none. */
@@ -139,7 +137,6 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
   readonly #controller: ColonyController;
   readonly #settings: UnitSetting;
   readonly #limits: PanelLimits;
-  readonly #stop: Unsubscribe;
   #rejection: RejectionCode | null = null;
 
   constructor(
@@ -148,7 +145,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     settings: UnitSetting,
     limits: PanelLimits,
   ) {
-    super(DirectivesPresenter.#build(port, controller, settings, limits, null, null));
+    super(DirectivesPresenter.#build(port, controller, settings, limits, null));
     this.#port = port;
     this.#controller = controller;
     this.#settings = settings;
@@ -163,24 +160,16 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       if (controller.tool) this.#rejection = null;
       this.refresh();
     });
-    this.#stop = () => {
-      stopRejections();
-      stopTool();
-    };
+    this.listen(stopRejections, stopTool);
   }
 
-  dispose(): void {
-    this.#stop();
-  }
-
-  protected compute(previous: DirectivesViewModel): DirectivesViewModel {
+  protected compute(): DirectivesViewModel {
     return DirectivesPresenter.#build(
       this.#port,
       this.#controller,
       this.#settings,
       this.#limits,
       this.#rejection,
-      previous,
     );
   }
 
@@ -190,7 +179,6 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
     settings: UnitSetting,
     limits: PanelLimits,
     rejection: RejectionCode | null,
-    previous: DirectivesViewModel | null,
   ): DirectivesViewModel {
     const directives = port.query({ type: 'Directives' });
     const marks = port.query({ type: 'Marks' });
@@ -202,13 +190,13 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       shares,
       inSquads: directives?.inSquads ?? 0,
       unit: settings.crewUnit,
-      works: works(shares, labor, reasons, previous?.works ?? NO_WORKS),
+      works: works(shares, labor, reasons),
       stayIn: reasons?.stayIn ?? null,
-      shift: shiftRow(port, directives?.shift ?? null, previous?.shift ?? null),
+      shift: shiftRow(port, directives?.shift ?? null),
       scouts: labor?.scouts ?? 0,
-      crew: crew(labor, previous?.crew ?? NO_CREW),
+      crew: crew(labor),
       help: directives?.help ?? null,
-      marks: rows(marks?.marks ?? null, previous?.marks ?? NO_MARKS),
+      marks: rows(marks?.marks ?? null),
       maxMarks: limits.maxMarks,
       tool: controller.tool,
       rejection,
@@ -226,18 +214,17 @@ function choices(directives: DirectivesInfo | null) {
   return { ration, quarantine, rules, ruleSlots };
 }
 
-/** The rows; the previous list when none changed, so the panel does not re-render. */
+/** Each work's row. */
 function works(
   shares: ShareTable | null,
   labor: LaborInfo | null,
   reasons: ReasonsInfo | null,
-  previous: readonly WorkShareRow[],
 ): readonly WorkShareRow[] {
   if (!shares) return NO_WORKS;
   // Foragers and tenders without work look round the nest (MS-04): counted with their own work,
   // so that a row's numbers are about the workers assigned to it.
   let extra = labor?.searchers ?? 0;
-  const next = CREW_KINDS.map((kind): WorkShareRow => {
+  return CREW_KINDS.map((kind): WorkShareRow => {
     const assigned = shares[kind];
     const working = workingAt(kind, labor, assigned);
     const searches = kind === 'forage' || kind === 'tend';
@@ -246,32 +233,14 @@ function works(
     const reason = reasons?.works[kind] ?? null;
     return { kind, assigned, working, searching, reason };
   });
-  const same =
-    next.length === previous.length &&
-    next.every((row, k) => {
-      const old = previous[k];
-      return (
-        old?.kind === row.kind &&
-        old.assigned === row.assigned &&
-        old.working === row.working &&
-        old.searching === row.searching &&
-        sameReason(old.reason, row.reason)
-      );
-    });
-  return same ? previous : next;
 }
 
-/** The running shift; the previous row while it says the same. */
-function shiftRow(
-  port: SimulationPort,
-  shift: ShiftInfo | null,
-  previous: ShiftRow | null,
-): ShiftRow | null {
+/** The running shift. */
+function shiftRow(port: SimulationPort, shift: ShiftInfo | null): ShiftRow | null {
   if (!shift) return null;
   const left = shift.untilMs - port.query({ type: 'Time' }).worldMs;
   const leftMinutes = Math.max(1, Math.ceil(left / MS_PER_MINUTE));
-  const same = previous?.option === shift.option && previous.leftMinutes === leftMinutes;
-  return same ? previous : { option: shift.option, leftMinutes };
+  return { option: shift.option, leftMinutes };
 }
 
 /** What slows the laying for want of room: the young's first, then the grown ants'. */
@@ -281,18 +250,13 @@ function filling(port: SimulationPort, from: number): DirectivesViewModel['filli
   return brood && brood.room > 0 && brood.ants >= from * brood.room ? 'nest' : null;
 }
 
-/** Where the workers are; the previous row while it says the same. */
-function crew(labor: LaborInfo | null, previous: CrewRow): CrewRow {
+/** Where the workers are. */
+function crew(labor: LaborInfo | null): CrewRow {
   if (!labor) return NO_CREW;
   const outside = outsideOf(labor);
   const nurses = labor.nurses;
   const resting = restingOf(labor);
-  const same =
-    previous.workers === labor.workers &&
-    previous.outside === outside &&
-    previous.nurses === nurses &&
-    previous.resting === resting;
-  return same ? previous : { workers: labor.workers, outside, nurses, resting };
+  return { workers: labor.workers, outside, nurses, resting };
 }
 
 /** How many workers do `kind` now; of the scouts, those assigned to it. */
@@ -313,13 +277,10 @@ function restingOf(labor: LaborInfo): number {
   return Math.max(0, labor.workers - outside - labor.nurses);
 }
 
-/** The marks' list; the previous one while the marks stay the same. */
-function rows(marks: readonly MarkInfo[] | null, previous: readonly MarkRow[]): readonly MarkRow[] {
+/** The marks' list. */
+function rows(marks: readonly MarkInfo[] | null): readonly MarkRow[] {
   if (!marks || marks.length === 0) return NO_MARKS;
-  const same =
-    marks.length === previous.length &&
-    marks.every((mark, k) => previous[k]?.id === mark.id && previous[k]?.kind === mark.kind);
-  return same ? previous : marks.map((mark) => ({ id: mark.id, kind: mark.kind }));
+  return marks.map((mark) => ({ id: mark.id, kind: mark.kind }));
 }
 
 /** The workers out of the nest. */

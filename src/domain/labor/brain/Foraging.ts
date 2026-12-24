@@ -196,7 +196,7 @@ export class Foraging implements Errand {
       agents.task[i] === TASK_HAUL &&
       scouting &&
       job &&
-      this.#allocator.keeps(agents, i, 'forage', ctx.colony, kit.jobs, ctx) &&
+      this.#allocator.keeps(agents, i, 'forage', ctx.colony, ctx) &&
       kit.jobs.claim(job)
     ) {
       // Another trip to the same food, while it has a place free.
@@ -250,10 +250,7 @@ export class Foraging implements Errand {
       return;
     }
     const job = known ?? foodNews(kit.jobs, this.#planner, item, ctx.events);
-    if (
-      this.#allocator.keeps(agents, i, 'forage', ctx.colony, kit.jobs, ctx) &&
-      kit.jobs.claim(job)
-    ) {
+    if (this.#allocator.keeps(agents, i, 'forage', ctx.colony, ctx) && kit.jobs.claim(job)) {
       agents.task[i] = TASK_HAUL;
       agents.job[i] = job.id;
       agents.tripStart[i] = ctx.simMs;

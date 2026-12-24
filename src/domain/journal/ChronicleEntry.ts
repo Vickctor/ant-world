@@ -53,7 +53,6 @@ export type ChronicleCategory = (typeof CHRONICLE_CATEGORIES)[number];
 
 /** The lacks whose start and end the chronicle tells. */
 export const FAMINE_LACKS = ['hunger', 'thirst'] as const;
-export type FamineLack = (typeof FAMINE_LACKS)[number];
 
 /** One line of the chronicle. */
 export interface ChronicleEntry {

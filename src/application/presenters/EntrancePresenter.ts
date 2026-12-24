@@ -1,9 +1,9 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { SealPhase } from '@domain/entrance/EntranceSeal';
 import type { RescueTarget } from '../entranceInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 /** What became of the entrance or the young; told for a while. */
 export interface EntranceNews {
@@ -70,16 +70,14 @@ const NOTHING: EntranceViewModel = {
  */
 export class EntrancePresenter extends Presenter<EntranceViewModel> {
   readonly #port: SimulationPort;
-  readonly #toldMs: number;
-  readonly #stops: readonly Unsubscribe[];
-  #news: { readonly news: EntranceNews; readonly at: number } | null = null;
+  readonly #news: Told<EntranceNews>;
 
   /** `toldMs`: how long a piece of news stays (real ms). */
   constructor(port: SimulationPort, toldMs: number) {
     super(NOTHING);
     this.#port = port;
-    this.#toldMs = toldMs;
-    this.#stops = [
+    this.#news = new Told(port, toldMs);
+    this.listen(
       port.on('EntranceSealed', () => this.#tell('sealed', 0)),
       port.on('EntranceOpened', () => this.#tell('opened', 0)),
       port.on('EntranceClosingByItself', ({ reason }) =>
@@ -88,14 +86,11 @@ export class EntrancePresenter extends Presenter<EntranceViewModel> {
       port.on('BroodRescueBegan', () => this.#tell('rescued', 0)),
       port.on('BroodRescueEnded', () => this.#tell('rescueOver', 0)),
       port.on('BroodDrowned', ({ count }) => {
-        const before = this.#news?.news.kind === 'drowned' ? this.#news.news.count : 0;
+        const told = this.#news.current;
+        const before = told?.kind === 'drowned' ? told.count : 0;
         this.#tell('drowned', before + count);
       }),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   /** Closes the entrance, or has it opened (a closing not yet done is called off). */
@@ -122,7 +117,6 @@ export class EntrancePresenter extends Presenter<EntranceViewModel> {
   protected compute(): EntranceViewModel {
     const info = this.#port.query({ type: 'Entrance' });
     if (!info) return NOTHING;
-    if (this.#news && this.#now() - this.#news.at >= this.#toldMs) this.#news = null;
     const { phase, endsAtMs, worldMs, filled, flooding, rescue } = info;
     return {
       available: true,
@@ -131,7 +125,7 @@ export class EntrancePresenter extends Presenter<EntranceViewModel> {
       filled: Math.round(filled * 100),
       flooding,
       burst: info.burst,
-      news: this.#news?.news ?? null,
+      news: this.#news.current,
       rescue: rescue && {
         left: rescue.left,
         minutesLeft: minutesTo(rescue.endsAtMs, worldMs),
@@ -144,11 +138,7 @@ export class EntrancePresenter extends Presenter<EntranceViewModel> {
   }
 
   #tell(kind: EntranceNews['kind'], count: number): void {
-    this.#news = { news: { kind, count }, at: this.#now() };
-  }
-
-  #now(): number {
-    return this.#port.query({ type: 'Time' }).wallMs;
+    this.#news.tell({ kind, count });
   }
 }
 

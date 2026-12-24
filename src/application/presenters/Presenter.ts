@@ -1,13 +1,16 @@
 import type { Unsubscribe } from '@domain/core/EventBus';
+import { keepSame } from './keepSame';
 import type { Refreshable, ViewModelSource } from './ViewModelSource';
 
 /**
  * Base of the presenters: holds the current view model and notifies subscribers only when
- * a refresh produced a different one, so React re-renders only on real changes.
+ * a refresh says something else (`keepSame`), so React re-renders only on real changes and
+ * `compute` may simply build everything anew.
  */
 export abstract class Presenter<T extends object> implements ViewModelSource<T>, Refreshable {
   #snapshot: T;
   readonly #listeners = new Set<() => void>();
+  readonly #stops: Unsubscribe[] = [];
 
   protected constructor(initial: T) {
     this.#snapshot = initial;
@@ -23,28 +26,22 @@ export abstract class Presenter<T extends object> implements ViewModelSource<T>,
   readonly getSnapshot = (): T => this.#snapshot;
 
   refresh(): void {
-    const next = this.compute(this.#snapshot);
-    if (next !== this.#snapshot && !shallowEqual(next, this.#snapshot)) {
-      this.#snapshot = next;
-      for (const listener of this.#listeners) {
-        listener();
-      }
-    }
+    const next = keepSame(this.#snapshot, this.compute(this.#snapshot));
+    if (next === this.#snapshot) return;
+    this.#snapshot = next;
+    for (const listener of this.#listeners) listener();
   }
 
-  /** Builds the view model from the model; may return `previous` when nothing changed. */
+  /** Takes over what the presenter listens to: `dispose` ends it. */
+  protected listen(...stops: readonly Unsubscribe[]): void {
+    this.#stops.push(...stops);
+  }
+
+  dispose(): void {
+    for (const stop of this.#stops) stop();
+    this.#stops.length = 0;
+  }
+
+  /** Builds the view model from the model; `previous` spares costly work where nothing changed. */
   protected abstract compute(previous: T): T;
-}
-
-function shallowEqual(a: object, b: object): boolean {
-  const keys = Object.keys(a);
-  if (keys.length !== Object.keys(b).length) {
-    return false;
-  }
-  for (const key of keys) {
-    if (!Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key])) {
-      return false;
-    }
-  }
-  return true;
 }

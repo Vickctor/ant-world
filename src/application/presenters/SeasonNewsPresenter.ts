@@ -1,7 +1,7 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { SpellKind } from '@domain/story/WinterSpell';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 /** What the season did to the colony and the garden (M4-02b). */
 export type SeasonNewsKind =
@@ -32,17 +32,15 @@ export interface SeasonNewsViewModel {
  * what happened while the player was away is in the summary and the chronicle.
  */
 export class SeasonNewsPresenter extends Presenter<SeasonNewsViewModel> {
-  readonly #port: SimulationPort;
   readonly #showMs: number;
-  readonly #stops: readonly Unsubscribe[];
-  #open: { readonly news: SeasonNews; readonly at: number } | null = null;
+  readonly #open: Told<SeasonNews>;
   #nextKey = 1;
 
   constructor(port: SimulationPort, showMs: number) {
     super({ news: null, showMs });
-    this.#port = port;
     this.#showMs = showMs;
-    this.#stops = [
+    this.#open = new Told(port, showMs);
+    this.listen(
       port.on('WinterBegan', ({ moved }) => {
         if (!moved) this.#tell('winterBegan');
       }),
@@ -52,33 +50,22 @@ export class SeasonNewsPresenter extends Presenter<SeasonNewsViewModel> {
       port.on('AphidEggsStored', () => this.#tell('aphidEggsStored')),
       port.on('MouldAppeared', () => this.#tell('mould')),
       port.on('WinterSpellBegan', ({ kind }) => this.#tell(kind)),
-    ];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    );
   }
 
   /** Puts the line away. */
   dismiss(): void {
-    this.#open = null;
+    this.#open.clear();
     this.refresh();
   }
 
-  protected compute(previous: SeasonNewsViewModel): SeasonNewsViewModel {
-    const open = this.#open;
-    if (open && this.#now() - open.at >= this.#showMs) this.#open = null;
-    const news = this.#open?.news ?? null;
-    return news === previous.news ? previous : { news, showMs: this.#showMs };
+  protected compute(): SeasonNewsViewModel {
+    return { news: this.#open.current, showMs: this.#showMs };
   }
 
   /** A kind already showing stays as it is: several plants' eggs are one piece of news. */
   #tell(kind: SeasonNewsKind): void {
-    if (this.#open?.news.kind === kind) return;
-    this.#open = { news: { kind, key: this.#nextKey++ }, at: this.#now() };
-  }
-
-  #now(): number {
-    return this.#port.query({ type: 'Time' }).wallMs;
+    if (this.#open.current?.kind === kind) return;
+    this.#open.tell({ kind, key: this.#nextKey++ });
   }
 }

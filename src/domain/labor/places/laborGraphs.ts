@@ -1,26 +1,26 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NAVIGATION } from '@content/balance/navigation';
 import { PLANT_SHAPES } from '@content/blueprints/plantShapes';
-import type { FarPlaces, PlantPlaces } from '@domain/labor/brain/LaborPlaces';
-import { ANCHOR_FLOATS, type NavGraph } from '@domain/nav/NavGraph';
-import { NavSpace } from '@domain/nav/NavSpace';
-import { Pathfinder } from '@domain/nav/Pathfinder';
-import type { NestBlueprint } from '@domain/soil/NestBlueprint';
-import type { VoxelGrid } from '@domain/soil/VoxelGrid';
-import { CoarseForestNav } from '@domain/world/CoarseForestNav';
-import { FineForest } from '@domain/world/FineForest';
-import type { GardenGround } from '@domain/world/GardenGround';
-import { PlantNav } from '@domain/world/PlantNav';
-import { APHID_SEAT_FLOATS, PlantStem } from '@domain/world/PlantStem';
-import { type PlantShape, pathLeafTip } from '@domain/world/PlantWay';
+import { ANCHOR_FLOATS, type NavGraph } from '../../nav/NavGraph';
+import { NavSpace } from '../../nav/NavSpace';
+import { Pathfinder } from '../../nav/Pathfinder';
+import type { NestBlueprint } from '../../soil/NestBlueprint';
+import type { VoxelGrid } from '../../soil/VoxelGrid';
+import { CoarseForestNav } from '../../world/CoarseForestNav';
+import { FineForest } from '../../world/FineForest';
+import type { GardenGround } from '../../world/GardenGround';
+import { PlantNav } from '../../world/PlantNav';
+import { APHID_SEAT_FLOATS, PlantStem } from '../../world/PlantStem';
+import { type PlantShape, pathLeafTip } from '../../world/PlantWay';
 import {
   type Portal,
   REGION_NEST,
   REGION_PLANT,
   REGION_SURFACE,
   type RegionId,
-} from '@domain/world/Region';
-import { SurfaceNav } from '@domain/world/SurfaceNav';
+} from '../../world/Region';
+import { SurfaceNav } from '../../world/SurfaceNav';
+import type { FarPlaces, PlantPlaces } from '../brain/LaborPlaces';
 
 /** Each kind of garden plant's way up (content/blueprints/plantShapes.ts). */
 const SHAPES: Readonly<Record<keyof typeof PLANT_SHAPES, PlantShape>> = PLANT_SHAPES;

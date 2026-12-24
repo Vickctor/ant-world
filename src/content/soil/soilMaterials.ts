@@ -59,5 +59,3 @@ export const SOIL_MATERIALS = [
     maxSpanWet: 0,
   },
 ] as const;
-
-export type SoilMaterialKey = (typeof SOIL_MATERIALS)[number]['key'];

@@ -1,4 +1,4 @@
-import { NEED_KINDS } from '@domain/colony/NeedsEvaluator';
+import { NEED_KINDS } from '@domain/colony/needKinds';
 import { GaugeWatch } from '@domain/journal/GaugeWatch';
 import { helpOf } from '@domain/labor/helpOf';
 import { describe, expect, it } from 'vitest';

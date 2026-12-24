@@ -1,4 +1,3 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { FoeRank, HuntOdds } from '@domain/hunt/HuntBalance';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoeController } from '../controllers/FoeController';
@@ -45,7 +44,6 @@ export class FoePresenter extends Presenter<FoeViewModel> {
   readonly #picked: PreyController;
   readonly #squads: SquadController;
   readonly #rules: FoeRules;
-  readonly #stops: readonly Unsubscribe[];
 
   constructor(
     port: SimulationPort,
@@ -61,11 +59,7 @@ export class FoePresenter extends Presenter<FoeViewModel> {
     this.#squads = squads;
     this.#rules = rules;
     const refresh = () => this.refresh();
-    this.#stops = [foes.onChange(refresh), picked.onChange(refresh), squads.onChange(refresh)];
-  }
-
-  dispose(): void {
-    for (const stop of this.#stops) stop();
+    this.listen(foes.onChange(refresh), picked.onChange(refresh), squads.onChange(refresh));
   }
 
   protected compute(previous: FoeViewModel): FoeViewModel {

@@ -1,31 +1,12 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { STARTING_COLONY } from '@content/balance/colony';
 import { Ant } from '@domain/colony/Ant';
-import type { EpochMs } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { zoneFor } from '@domain/world/Zone';
 import { describe, expect, it, vi } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
-
-/** Keeps the saves in memory. */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
+import { MemoryRepository } from '../support/memorySaves';
 
 function boot(options: Partial<GameOptions> = {}, clock = new FakeClock()) {
   const frames = new ManualFrames(clock);

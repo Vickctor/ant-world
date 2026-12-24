@@ -45,11 +45,6 @@ export function PostItem({ posts, controller, slot }: PostSectionProps & { slot:
   return <Post post={post} strong={model.strong} onClear={() => controller.remove(post.slot)} />;
 }
 
-/** The posts the mound lists, with their names. */
-export function postName(slot: number): string {
-  return nameOf(slot);
-}
-
 const nameOf = (slot: number) =>
   slot === 0 ? t('guards.entrance') : t('guards.name', { slot: formatInteger(slot) });
 

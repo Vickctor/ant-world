@@ -32,4 +32,9 @@ export class PresenterScheduler {
       this.#presenters[i]?.refresh();
     }
   }
+
+  /** The game is over: every presenter lets go of what it listens to. */
+  dispose(): void {
+    for (const presenter of this.#presenters) presenter.dispose?.();
+  }
 }

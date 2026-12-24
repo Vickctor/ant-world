@@ -1,5 +1,5 @@
-import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
-import { SeededRng } from '../core/SeededRng';
+import { drawRng } from '../core/drawRng';
+import { hashString } from '../core/hash';
 import { ALWAYS_SUMMER, SEASONS, type Season, type SeasonOf } from '../time/Season';
 import { WEATHER_KINDS, type Weather, type WeatherKind } from './Weather';
 
@@ -111,7 +111,7 @@ export class WeatherChain {
   }
 
   #pick(table: Float64Array, offset: number, slot: number): WeatherKind {
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SLOT_SALT, this.#seed), slot)));
+    const rng = drawRng(SLOT_SALT, this.#seed, slot);
     let roll = rng.float();
     const n = WEATHER_KINDS.length;
     for (let j = 0; j < n; j++) {

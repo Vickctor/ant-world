@@ -1,6 +1,6 @@
-import type { Unsubscribe } from '@domain/core/EventBus';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import type { SimulationPort } from '../SimulationPort';
+import { Controller } from './Controller';
 
 /** The chamber about to be marked: its purpose, its centre and its rectangle (grid voxels). */
 export interface DigDraft {
@@ -23,14 +23,14 @@ export type ChamberRadii = Readonly<Record<ChamberPurpose, readonly [number, num
  * the panel then says why. The marks are model state; the armed tool and the outline are the
  * player's view, not saved.
  */
-export class DigController {
+export class DigController extends Controller {
   readonly #port: SimulationPort;
   readonly #radii: ChamberRadii;
-  readonly #listeners = new Set<() => void>();
   #armed: ChamberPurpose | null = null;
   #draft: DigDraft | null = null;
 
   constructor(port: SimulationPort, radii: ChamberRadii) {
+    super();
     this.#port = port;
     this.#radii = radii;
   }
@@ -50,7 +50,7 @@ export class DigController {
     if (this.#armed === purpose) return;
     this.#armed = purpose;
     this.#draft = null;
-    this.#changed();
+    this.changed();
   }
 
   /** The pointer over voxel (x, y): the chamber's outline moves there; null when not armed. */
@@ -86,14 +86,4 @@ export class DigController {
   }
 
   /** Called when the tool is armed or put away. */
-  onChange(listener: () => void): Unsubscribe {
-    this.#listeners.add(listener);
-    return () => {
-      this.#listeners.delete(listener);
-    };
-  }
-
-  #changed(): void {
-    for (const listener of this.#listeners) listener();
-  }
 }

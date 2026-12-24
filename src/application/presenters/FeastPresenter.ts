@@ -4,6 +4,7 @@ import type { SimulationPort } from '../SimulationPort';
 import type { SquadsInfo } from '../squadsInfo';
 import type { NoteQuiet } from './DecisionNotePresenter';
 import { Presenter } from './Presenter';
+import { Told } from './Told';
 
 export const FEAST_ANSWERS = ['haul', 'guard'] as const;
 /** What the player can do about a feast: send a squad for it, post guards by it. */
@@ -57,23 +58,21 @@ export class FeastPresenter extends Presenter<FeastViewModel> {
   readonly #port: SimulationPort;
   readonly #rules: FeastRules;
   readonly #quiet: NoteQuiet;
-  readonly #stop: () => void;
   /** The feast whose card the player put away. */
   #dismissed: number | null = null;
-  #news: { readonly news: FeastNews; readonly at: number } | null = null;
+  readonly #news: Told<FeastNews>;
 
   constructor(port: SimulationPort, rules: FeastRules, quiet: NoteQuiet) {
     super(NOTHING);
     this.#port = port;
     this.#rules = rules;
+    this.#news = new Told(port, rules.toldMs);
     this.#quiet = quiet;
-    this.#stop = port.on('FeastOver', ({ kind, eaten, takenMg }) => {
-      this.#news = { news: { kind, eaten, takenMg }, at: port.query({ type: 'Time' }).wallMs };
-    });
-  }
-
-  dispose(): void {
-    this.#stop();
+    this.listen(
+      port.on('FeastOver', ({ kind, eaten, takenMg }) => {
+        this.#news.tell({ kind, eaten, takenMg });
+      }),
+    );
   }
 
   answer(answer: FeastAnswer): void {
@@ -98,9 +97,7 @@ export class FeastPresenter extends Presenter<FeastViewModel> {
   }
 
   protected compute(): FeastViewModel {
-    const { wallMs } = this.#port.query({ type: 'Time' });
-    if (this.#news && wallMs - this.#news.at >= this.#rules.toldMs) this.#news = null;
-    const news = this.#news?.news ?? null;
+    const news = this.#news.current;
     const feast = this.#port.query({ type: 'Feast' });
     if (!feast || this.#quiet.busy || feast.foodId === this.#dismissed) return { card: null, news };
     if (feast.ageMs >= this.#rules.asksMs) return { card: null, news };
