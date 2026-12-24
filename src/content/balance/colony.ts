@@ -29,21 +29,21 @@ export const STARTING_BROOD = [
 ] as const;
 
 /**
- * How many live ants the game keeps (M2-01, ADR-0031): the MVP is made for about 300 ants as
- * individuals, so their arrays hold this many, and a pupa that has no room waits.
+ * How many live ants the game keeps (M2-01, ADR-0031; 1000 since M8-05, ADR-0149): each is an
+ * individual, so their arrays hold this many, and a pupa that has no room waits.
  */
 export const COLONY_LIMITS = {
-  maxAnts: 300,
+  maxAnts: 1_000,
 } as const;
 
 /**
  * The room in the nest (M2-07, ADR-0041): the nest's cavities give it, as in life, and the
- * queen lays less the fuller it is. Estimates: the starting nest's tunnels and chambers are
- * about 18 cm³ in the slice, room for about 300 ants and young together (a worker's length
- * cubed is about 60 mm³); the digging of M3 makes more.
+ * queen lays less the fuller it is. Estimates: a dug chamber with its tunnel is about 2 cm³,
+ * room for about 50 ants (M8-05: a worker's body is a few mm³, and they rest side by side on
+ * the walls), so a nest dug all through holds the most the game keeps.
  */
 export const COLONY_ROOM = {
-  cavityMm3PerAnt: 60,
+  cavityMm3PerAnt: 40,
   /** Laying is `1 − fill²`: three quarters at half full, half at 70%, a fifth at 90%. */
   crowdingPower: 2,
   maxAnts: COLONY_LIMITS.maxAnts,
@@ -56,9 +56,9 @@ export const COLONY_ROOM = {
  * crowd and measure it. The colony grows on its own once brood hatches (M2-01).
  */
 export const DEBUG_COLONY = {
-  workerChoices: [12, 50, 150, 300],
+  workerChoices: [12, 50, 150, 300, 600, 1_000],
   /** `?debug&ants=` takes up to this many. */
-  maxWorkers: 500,
+  maxWorkers: 1_000,
 } as const;
 
 /**
@@ -76,6 +76,13 @@ export const COLONY_WANDER = {
     speedMmPerS: [2.5, 4],
     pauseMs: [5_000, 18_000],
   },
+  /**
+   * Resting in a big colony (M8-05, ADR-0149): with more workers than `from` those with nothing
+   * to do spread over a chamber's walls and stand there, looking for work every `pauseMs`. Each
+   * time one strolls on by the chance (from / workers)², so about as many stroll as before.
+   * It looks for a free place for about `steps` cells.
+   */
+  rest: { from: 150, pauseMs: [4_000, 10_000], steps: 24 },
   /** Waypoints per chamber, along its floor: at these fractions of its half width. */
   chamberSpots: [-0.5, 0, 0.5],
 } as const;

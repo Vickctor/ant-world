@@ -6,6 +6,7 @@ import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { FOOD_KINDS, type FoodItem, type FoodKind } from './FoodItem';
 import type { FoodBalance, FoodSpawner } from './FoodSpawner';
+import type { SlotWeather } from './foodSlots';
 import type { GroundFood } from './GroundFood';
 import type { MaterialSpawner } from './MaterialSpawner';
 import type { SurfaceFood } from './SurfaceFood';
@@ -122,8 +123,7 @@ export class FoodSystem implements SimSystem {
     if (fruit && this.#comes(fruit, state, 1)) this.#add(food, fruit, now, events);
     const far = this.#spawner.drawFar(slot, state.sight?.far ?? null, conditions);
     if (far && this.#comes(far, state, scattered)) this.#add(food, far, now, events);
-    const chosen = state.grounds && this.#ground?.draw(slot, state.grounds, conditions);
-    if (chosen) this.#add(food, chosen, now, events);
+    this.#drawChosen(food, slot, conditions, state, events);
     const material = this.#materials?.draw(slot, conditions);
     if (material) this.#add(food, material, now, events);
     if (!conditions.raining) return;
@@ -131,6 +131,21 @@ export class FoodSystem implements SimSystem {
     drops.length = 0;
     this.#spawner.drops(slot, drops);
     for (const drop of drops) this.#add(food, drop, now, events);
+  }
+
+  /** What slot `slot` brings to the area the player chose (MJ-01), a big colony's fruit too (M8-05). */
+  #drawChosen(
+    food: SurfaceFood,
+    slot: number,
+    conditions: SlotWeather,
+    { grounds, clock }: SimState,
+    events: EventSink,
+  ): void {
+    if (!grounds || !this.#ground) return;
+    const chosen = this.#ground.draw(slot, grounds, conditions);
+    if (chosen) this.#add(food, chosen, clock.worldMs, events);
+    const fruit = this.#ground.drawFruit(slot, grounds, conditions);
+    if (fruit) this.#add(food, fruit, clock.worldMs, events);
   }
 
   /** Whether the scattered piece `item` comes, by how rich its ground is (MJ-01). */

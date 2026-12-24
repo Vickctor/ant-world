@@ -152,6 +152,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0146](0146-fedett-ut-a-kupac-foldjebol.md) | Fedett út a kupac földjéből, közös földmunkával | Javaslat |
 | [0147](0147-vedosanc-es-eloretolt-raktar.md) | Védősánc és előretolt raktár | Javaslat |
 | [0148](0148-masodik-bejarat.md) | Második bejárat | Javaslat |
+| [0149](0149-ezer-hangya.md) | Ezer hangya | Elfogadva |
 
 ## Sablon
 

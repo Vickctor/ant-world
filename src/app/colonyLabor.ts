@@ -351,7 +351,7 @@ function colonyBrain(
       ...LABOR_BALANCE,
       nurse: { ...LABOR_BALANCE.nurse, carry: BROOD_BALANCE.carry },
       workerPauseMs: COLONY_WANDER.worker.pauseMs,
-      dozeMs: DAY_BALANCE.dozeMs,
+      ...{ dozeMs: DAY_BALANCE.dozeMs, rest: COLONY_WANDER.rest },
       queenPauseMs: COLONY_WANDER.queen.pauseMs,
       hunt: HUNT_BALANCE,
       preyRadiusMm: PREY_BALANCE.bodyRadiusMm,

@@ -11,6 +11,11 @@ export interface GroundsBalance {
   readonly capacityMg: { readonly sugar: number; readonly protein: number };
   readonly recoverHalfDays: number;
   readonly chosenChance: number;
+  readonly bigColony: {
+    readonly aboveLevel: number;
+    readonly more: number;
+    readonly fruitChance: number;
+  };
   readonly tries: number;
 }
 
@@ -59,6 +64,8 @@ export class ForageGrounds implements Hashable {
   #chosen: number | null;
   #focus: WholePlace | null = null;
   #version = 0;
+  /** The colony's growth levels above the usual (M8-05); the colony's own, not saved here. */
+  #bigLevels = 0;
 
   constructor(
     balance: GroundsBalance,
@@ -94,6 +101,21 @@ export class ForageGrounds implements Hashable {
   /** Grows with every change; not game state. */
   get version(): number {
     return this.#version;
+  }
+
+  /** The colony has reached growth level `level` (M8-05). */
+  grow(level: number): void {
+    this.#bigLevels = Math.max(0, level - this.balance.bigColony.aboveLevel);
+  }
+
+  /** How many times the usual the chosen area gives a big colony (M8-05), 1 to a smaller one. */
+  get plenty(): number {
+    return 1 + this.balance.bigColony.more * this.#bigLevels;
+  }
+
+  /** The chance a slot brings a fruit to a rested chosen area, for a big colony (M8-05). */
+  get fruitChance(): number {
+    return this.balance.bigColony.fruitChance * this.#bigLevels;
   }
 
   /** The gatherers go to `area` from now on; null or the nest's own: round the nest. */
@@ -154,7 +176,8 @@ export class ForageGrounds implements Hashable {
     const { capacityMg } = this.balance;
     const used = sugarMg / capacityMg.sugar + proteinMg / capacityMg.protein;
     if (!(used > 0)) return;
-    const worn = (used * this.rules.wear) / this.fertility(area);
+    const lasts = this.fertility(area) * (area === this.#chosen ? this.plenty : 1);
+    const worn = (used * this.rules.wear) / lasts;
     this.#tired[area] = Math.min(1, this.tired(area) + worn);
     this.#version++;
   }

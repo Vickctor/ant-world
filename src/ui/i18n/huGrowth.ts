@@ -1,6 +1,6 @@
 /** The colony's growth levels (MJ-02, ADR-0144). */
 export const HU_GROWTH = {
-  heading: '{level}. szint a {levels}-ből: {ants} hangya fölé',
+  heading: '{level}/{levels}. szint: {ants} hangya fölé',
   news: {
     soon: '{ants} hangya fölé új igények kellenek',
     held: 'A kolónia nem nő tovább, amíg nincs meg a szint',

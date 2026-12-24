@@ -102,7 +102,7 @@ export interface LocalPortParts {
   readonly mound?: MoundAnswers | null;
 }
 
-/** Runs the simulation on the main thread (enough for ~300 ants; ADR-0001). */
+/** Runs the simulation on the main thread (enough for 1,000 ants; ADR-0001, ADR-0149). */
 export class LocalSimulationPort implements SimulationPort, SimulationDriver, SaveSource {
   readonly snapshots: SnapshotBuffer | null;
   readonly #simulation: Simulation;

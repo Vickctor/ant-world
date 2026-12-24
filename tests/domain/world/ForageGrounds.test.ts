@@ -42,6 +42,20 @@ describe('ForageGrounds', () => {
     expect(g.tired(g.home + 1)).toBe(0);
   });
 
+  it('gives a big colony more on its chosen area, which tires the slower for it (M8-05)', () => {
+    const { aboveLevel, more } = GROUNDS_BALANCE.bigColony;
+    const g = grounds();
+    g.choose(g.home + 1);
+    g.grow(aboveLevel);
+    expect([g.plenty, g.fruitChance]).toEqual([1, 0]);
+    g.grow(aboveLevel + 2);
+    expect(g.plenty).toBeCloseTo(1 + 2 * more);
+    g.harvest(1_000, 0, 0, protein / 2);
+    g.harvest(0, 0, 0, protein / 2);
+    expect(g.tired(g.home)).toBeCloseTo(0.5);
+    expect(g.tired(g.home + 1)).toBeCloseTo(0.5 / g.fertility(g.home + 1) / g.plenty);
+  });
+
   it('never tires where the mode says so', () => {
     const g = grounds(undefined, { wear: 0, scattered: 1 });
     g.harvest(0, 0, 100, 100);

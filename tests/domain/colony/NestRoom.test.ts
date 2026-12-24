@@ -6,9 +6,9 @@ import { describe, expect, it } from 'vitest';
 import { MATERIALS } from '../../support/soilFixtures';
 
 describe('NestRoom', () => {
-  it('gives the starting nest room for about 300 ants and young', () => {
+  it('gives the starting nest room for about 450 ants and young', () => {
     const room = new NestRoom(buildNestGrid(NEST_SLICE, MATERIALS), COLONY_ROOM);
-    expect(room.room).toBe(300);
+    expect(room.room).toBe(450);
   });
 
   it('is the game’s limit without a nest, and never more', () => {

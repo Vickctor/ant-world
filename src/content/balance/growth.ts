@@ -41,5 +41,38 @@ export const GROWTH_BALANCE = {
         { kind: 'guards', count: 8 },
       ],
     },
+    // The big colony (M8-05, ADR-0149).
+    {
+      ants: 300,
+      points: 6,
+      needs: [
+        { kind: 'chamber', purpose: 'store', count: 3 },
+        { kind: 'guards', count: 12 },
+      ],
+    },
+    {
+      ants: 450,
+      points: 7,
+      needs: [
+        { kind: 'chamber', purpose: 'brood', count: 5 },
+        { kind: 'grounds', count: 1 },
+      ],
+    },
+    {
+      ants: 600,
+      points: 8,
+      needs: [
+        { kind: 'chamber', purpose: 'store', count: 4 },
+        { kind: 'guards', count: 18 },
+      ],
+    },
+    {
+      ants: 800,
+      points: 10,
+      needs: [
+        { kind: 'chamber', purpose: 'brood', count: 7 },
+        { kind: 'guards', count: 25 },
+      ],
+    },
   ],
 } as const;

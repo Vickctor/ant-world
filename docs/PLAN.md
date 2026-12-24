@@ -37,7 +37,7 @@ Kapcsolódó dokumentumok:
 | Kezdés | Valós naptárnál a dátum szerint: nyár végén leszálló királynő és gyorsított alapítás; ősszel és télen kis telelő kolónia; tavasszal ugyanez ébredéskor. Kerti évben nyáron |
 | Tempó | Normál módban petétől dolgozóig 2–3 valós nap (a meleg évszakban) |
 | Talaj | Voxelrács a fészekszeletben; a járatokat és kamrákat az NPC hangyák ássák, a kiásott föld kupacként a felszínre kerül |
-| Hangyák | Egyedi, kattintható egyedek névvel, korral, kaszttal, feladattal; az MVP kb. 300 élő hangyára méretezett |
+| Hangyák | Egyedi, kattintható egyedek névvel, korral, kaszttal, feladattal; legfeljebb 1000 élő hangya ([ADR-0149](adr/0149-ezer-hangya.md)) |
 | Napszak | A fények a kert óráját követik, ami 1×-en a gépével együtt halad, gyorsításkor előreszalad ([ADR-0061](adr/0061-sebesseg-szunet-es-a-kert-oraja.md)); beállítás dönti el, hogy a hangyák viselkedése is kövesse-e |
 | Nehézség | Gyerekmód (békés: nincs halál, a veszély senkit nem öl meg), normál (valódi veszteségek; az elveszett királynő pótolható), valósághű (a királynő elvesztése végleges) |
 | Jutalom | Naplóbélyegzők mérföldkövekért (ezek nyitják a nagyobb fejlesztéseket), és megfigyelések a terepnaplóban, érdekességgel |
@@ -265,7 +265,7 @@ A vezetett bevezető naplójegyzetei a kezdő évszakhoz igazodnak. A valóságb
 - **Egyedi hangyák:** minden hangyának neve, kora, kasztja és aktuális feladata van. Kattintásra naplóstílusú adatlap nyílik („Morzsa, dolgozó, 4 napos, épp levéltetveket fej”), ahol átnevezhető, és a kamera követi a hangyát, a bejáraton át is ([ADR-0021](adr/0021-kijeloles-es-kovetes.md)).
 - **Nevek:** a dolgozók nevét egy magyar szólista adja: kedves szavak (Morzsa, Mákszem, Pitypang), nem emberi nevek ([ADR-0020](adr/0020-kolonia-es-nevek.md)). Az induló királynő is ilyen nevet kap; az új játék párbeszédében (M2-03) a játékos nevezi el őt és a kolóniát.
 - **Kedvencek** (M2-07d, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): öt hangya csillaggal megjelölhető a hangyakártyán. A kolónia kártyáján lévő listáról egy kattintással megtalálod és követed őket, a krónika részletesebben ír róluk, és az emlékkártyájuk végleg megmarad. A jelölés nem ad előnyt ([ADR-0044](adr/0044-kiralyno-oldal-lathato-oregedes-es-kedvencek.md)).
-- **Létszám:** az MVP kb. 300 egyszerre élő hangyára van méretezve; a kolónia a fészek bővítésével és a fejlesztésekkel nő. Az ezres nagyságrend később egyszerűsített háttérszimulációval jön.
+- **Létszám:** legfeljebb 1000 egyszerre élő hangya; a kolónia a fészek bővítésével, a növekedési szintekkel és a fejlesztésekkel nő. Nagy kolóniában a pihenők a kamrákban állnak, csak a dolgozók járkálnak (M8-05, [ADR-0149](adr/0149-ezer-hangya.md)).
 
 ### A királynő
 
@@ -317,7 +317,7 @@ A fajok színben, arányokban és adatokban térnek el, és mindegyik kap egy sa
   - idő a kertben: egy nap, hét, hónap és év.
 
   Mindegyik postai bélyeg saját rajzzal, a dátummal és egy mondatnyi, forrással ellátott érdekességgel; a hiányzó üres hely, rajta a célja. Az új bélyegzőről csendes kártya szól, a HUD könyvén pötty jelzi. Később jöhet az első saját kamra és az első átvészelt tél.
-- **A fészek helye:** a kolónia létszámát a fészek üregei korlátozzák: a hely a kifejlett hangyáké, a fiókáknak a fiókakamrákban van külön férőhelyük (M3-02c), és ahogy a fészek telik, a királynő egyre kevesebbet petézik. Az M2 fészkében kb. 300 hely van; az M3 ásása többet ad.
+- **A fészek helye:** a kolónia létszámát a fészek üregei korlátozzák: a hely a kifejlett hangyáké, a fiókáknak a fiókakamrákban van külön férőhelyük (M3-02c), és ahogy a fészek telik, a királynő egyre kevesebbet petézik. A kész kezdőfészekben 450 hely van; az ásás többet ad.
 - **Többlet:** a készletnek az a része, ami meghaladja a kolónia előre látható szükségletét (az M2-08 óta a 20 napi fogyasztás fölötti rész; korábbi neve „tartalék”, de ez a szó az M2-07f óta a pihenő dolgozóké). Ősszel a teleléshez szükséges mennyiség nem költhető el.
 - **Krónika** (M2-07c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): a kolónia visszanézhető története a terepnaplóban. Ikonos idővonal naponként, a kiemelt és a fontos eseményekkel (bélyegzők, „elsők”, ínség, ismerős hangya búcsúja, nagy eső, lakoma). Kattintásra szöveg nyílik, és megnyitható az érintett hangya adatlapja. Csak azt írja le, ami a szimulációban megtörtént. Kerti naponként legfeljebb öt sor a legfontosabbakból; a napok összesített adatai a teljes történetre megmaradnak ([ADR-0043](adr/0043-kronika-sorai-es-a-napi-adatsor.md)).
 - **Statisztika** (M2-07e, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): négy-öt kézzel rajzolt hatású grafikon (létszám, fiókák, készletek, kikelés és elhullás, időjárás) 7 napra, 30 napra és a teljes történetre. Alattuk egy trendmondat és egy becslés („ezzel az ütemmel a fehérje két napra elég”): a létszám 30 nap múlva, a kikelés a következő napokban, a készletek kifogyása és az eső. Gyerekmódban ugyanazok a grafikonok, rövidebb mondatokkal ([ADR-0045](adr/0045-statisztika-es-meromagyarazat.md)).

@@ -302,7 +302,7 @@ export class NpcBrain {
       this.#scouting.start(i, ctx);
     } else {
       agents.task[i] = TASK_NEST;
-      kit.wander(i, this.#lounge(ctx));
+      if (!this.#lounging.stays(i, ctx)) kit.wander(i, this.#lounge(ctx));
     }
   }
 

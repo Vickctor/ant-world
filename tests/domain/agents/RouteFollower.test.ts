@@ -34,6 +34,32 @@ function setup(ants: number) {
 
 const pos = new Float32Array(3);
 
+describe('RouteFollower looking for room (M8-05)', () => {
+  it('knows whether an ant has its cell to itself', () => {
+    const { route, stand } = setup(2);
+    expect(route.alone(0)).toBe(true);
+    stand(1, -20, 0);
+    expect(route.alone(0)).toBe(false);
+  });
+
+  it('turns an ant to the emptiest cell beside it, even when all are taken', () => {
+    const { surface, moves, route, stand } = setup(10);
+    const spots = [-5, 0, 5].flatMap((x) => [-5, 0, 5].map((z) => [x - 20, z] as const));
+    const beside = spots.filter(([x, z]) => x !== -20 || z !== 0);
+    beside.forEach(([x, z], k) => {
+      stand(k + 1, x, z);
+    });
+    // A second ant beside one of them leaves another cell the emptier.
+    stand(9, -15, 0);
+    for (const draw of [0, 0.3, 0.6, 0.99]) {
+      moves.clearTarget(0);
+      route.sidestep(0, draw);
+      expect(moves.target[0]).toBeGreaterThanOrEqual(0);
+      expect(moves.target[0]).not.toBe(surface.cellAt(-15, 0));
+    }
+  });
+});
+
 describe('RouteFollower in a crowd (M1-11)', () => {
   it('counts every ant in the cell it walks to, or stands on', () => {
     const { surface, occupancy, moves, route, walked, start } = setup(1);

@@ -18,6 +18,12 @@ export const GROUNDS_BALANCE = {
   recoverHalfDays: 4,
   /** The chosen area's own food: a share of the clearing's chance a slot, at fertility 1. */
   chosenChance: 2,
+  /**
+   * A big colony works its chosen area better (M8-05, ADR-0149): every growth level above
+   * `aboveLevel` brings so much more in each piece there, and exhausts the area as much less;
+   * and as many slots more bring a fruit in season, for the sugar a big colony burns.
+   */
+  bigColony: { aboveLevel: 4, more: 0.75, fruitChance: 0.05 },
   /** Spots tried for it before the slot brings nothing. */
   tries: 12,
 } as const;

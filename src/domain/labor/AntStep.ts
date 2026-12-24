@@ -50,6 +50,7 @@ export const STEPS = [
   'placeBuildSoil',
   'toDepot',
   'dropDepot',
+  'settle',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -68,7 +69,8 @@ export const STEPS = [
  * its plant from the spring on (carryEggOut → placeEgg → tend; M10-01). A digger builds the
  * colony's earthworks from the mound's soil: toBuildSoil → takeBuildSoil → carryBuildSoil →
  * placeBuildSoil (M8-02). A hauler may put its load down in a depot: take → toDepot →
- * dropDepot (M8-03).
+ * dropDepot (M8-03). In a big colony one with nothing to do looks for a free place to stand in
+ * its chamber: wander → settle (M8-05).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;
@@ -131,3 +133,5 @@ export const STEP_PLACE_BUILD_SOIL = 48;
 /** A load into a depot instead of home (M8-03). */
 export const STEP_TO_DEPOT = 49;
 export const STEP_DROP_DEPOT = 50;
+/** To a free place on the chamber's walls, and resting there (M8-05). */
+export const STEP_SETTLE = 51;

@@ -159,7 +159,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   if (resume?.game.world.colony?.stores === null) {
     stockReserve(colony, species, STARTING_COLONY.reserveBioDays);
   }
-  const garden = restoreGarden(loaded);
+  const garden = restoreGarden(loaded, colony);
   const mound = restoreMound(loaded);
   const ground = new GardenGround(FOREST, mound, shape);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE, season);
@@ -238,8 +238,9 @@ function startShares(start: NestStart) {
 }
 
 /** The garden's food, aphids and the player's directives. */
-function restoreGarden(loaded: SimState) {
+function restoreGarden(loaded: SimState, colony: Colony) {
   const grounds = loaded.grounds ?? forageGrounds(loaded.config);
+  grounds.grow(colony.growth.level);
   return {
     grounds,
     // Before M1-05 no garden food: an empty garden, drawing from the slot it is in.

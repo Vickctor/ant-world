@@ -78,6 +78,12 @@ export interface BrainBalance {
   readonly queenPauseMs: readonly [number, number];
   /** A worker's long rest in the nest at night or in the midday rest (M1-12). */
   readonly dozeMs: readonly [number, number];
+  /** Resting in a big colony (M8-05, content/balance/colony.ts). */
+  readonly rest: {
+    readonly from: number;
+    readonly pauseMs: readonly [number, number];
+    readonly steps: number;
+  };
 }
 
 /** How fast the ground lets the ants walk (M7-04), a share of their pace. */
