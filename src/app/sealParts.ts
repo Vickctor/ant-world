@@ -31,7 +31,7 @@ export function entranceSystems(
   const hourMs = WEATHER_BALANCE.slotMs;
   const watch = new EntranceWatch({
     chain: world.chain,
-    entrance: world.ground.blueprint.entrance,
+    awayMm: (x, z) => world.works.doors.awayMm(x, z),
     spiderNearMm: ENTRANCE_BALANCE.auto.spiderNearMm,
     gone: (prey, now) => motion.gone(prey, now),
   });

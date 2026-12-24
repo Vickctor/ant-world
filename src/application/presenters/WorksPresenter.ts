@@ -2,6 +2,7 @@ import type { RejectionCode } from '@domain/sim/Command';
 import type { WorksController } from '../controllers/WorksController';
 import type { SimulationPort } from '../SimulationPort';
 import type { DepotInfo } from '../worksInfo';
+import { digMarkRow } from './DigPresenter';
 import { Presenter } from './Presenter';
 import { Told } from './Told';
 
@@ -20,7 +21,7 @@ export interface DepotCard {
 }
 
 export interface WorksNews {
-  readonly kind: 'rampart' | 'depot' | 'robbed';
+  readonly kind: 'rampart' | 'depot' | 'robbed' | 'secondEntrance';
   readonly slot: number;
   /** What the robbers took (mg, a tenth). */
   readonly mg: number;
@@ -32,6 +33,8 @@ export interface WorksViewModel {
   /** Null: not asked for yet. */
   readonly rampart: { readonly state: WorkState; readonly percent: number } | null;
   readonly depots: readonly DepotCard[];
+  /** The second way out (M8-04): marked and waiting its turn, dug, open; null: none. */
+  readonly secondEntrance: { readonly state: WorkState; readonly percent: number } | null;
   /** As many depots as there can be. */
   readonly full: boolean;
   /** The depot tool is armed. */
@@ -44,6 +47,7 @@ const NOTHING: WorksViewModel = {
   available: false,
   rampart: null,
   depots: [],
+  secondEntrance: null,
   full: false,
   armed: false,
   news: null,
@@ -73,6 +77,7 @@ export class WorksPresenter extends Presenter<WorksViewModel> {
     this.listen(
       port.on('RampartBuilt', () => tell({ kind: 'rampart', slot: 0, mg: 0 })),
       port.on('DepotBuilt', ({ slot }) => tell({ kind: 'depot', slot, mg: 0 })),
+      port.on('EntranceDug', () => tell({ kind: 'secondEntrance', slot: 0, mg: 0 })),
       port.on('DepotRobbed', ({ slot, mg }) => tell({ kind: 'robbed', slot, mg: tenth(mg) })),
       port.on('CommandRejected', ({ command, reason }) => {
         if (command === 'PlaceDepot') this.#rejected.tell(reason);
@@ -92,11 +97,21 @@ export class WorksPresenter extends Presenter<WorksViewModel> {
       available: true,
       rampart: rampart === null ? null : progress(rampart, building),
       depots: depots.map((depot) => cardOf(depot, building)),
+      secondEntrance: info.secondEntrance ? { state: 'done', percent: 100 } : this.#shaft(),
       full: depots.length >= this.#mostDepots,
       armed: this.#controller.armed,
       news: this.#news.current,
       rejection: this.#rejected.current,
     };
+  }
+
+  /** How the marked way out's digging stands; null with none marked. */
+  #shaft(): WorksViewModel['secondEntrance'] {
+    const marks = this.#port.query({ type: 'Digging' })?.marks ?? [];
+    const k = marks.findIndex(({ entrance }) => entrance);
+    const mark = marks[k];
+    if (!mark) return null;
+    return { state: k === 0 ? 'building' : 'waiting', percent: digMarkRow(mark, k).percentDug };
   }
 }
 

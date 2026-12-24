@@ -22,6 +22,8 @@ export interface AwayDiggingParts {
   readonly ways: DigWays;
   /** The cells round the entrance the walking diggers drop their pellets on, as places (mm). */
   readonly mound: readonly Spot[];
+  /** The second entrance (M8-04), its column and its own mound cells; null until it is dug. */
+  second?(): { readonly xVoxel: number; readonly mound: readonly Spot[] } | null;
   /** Where a pellet goes with no mound cell to drop it on (mm). */
   readonly entrance: Spot;
   /** The game's `npc` stream, the one the walking diggers draw their mound cell from. */
@@ -78,7 +80,7 @@ export class AwayDigging {
         continue;
       }
       misses = 0;
-      this.#drop(mm3);
+      this.#drop(mm3, cell);
       this.#owed -= 1;
       pellets++;
     }
@@ -96,13 +98,23 @@ export class AwayDigging {
     const x = cell % sx;
     const y = Math.floor(cell / sx) % sy;
     const down = (sy - 0.5 - y) * voxelMm;
-    const across = Math.abs(x - entranceX) * voxelMm;
+    const second = this.#secondBy(x)?.xVoxel;
+    const across = Math.abs(x - (second ?? entranceX)) * voxelMm;
     return (down + across) * detour;
   }
 
+  /** The second entrance, when column `x` lies nearer to it than to the first. */
+  #secondBy(x: number) {
+    const second = this.#parts.second?.() ?? null;
+    if (!second) return null;
+    const { entranceX } = this.#parts.ways;
+    return Math.abs(x - second.xVoxel) < Math.abs(x - entranceX) ? second : null;
+  }
+
   /** A pellet on the mound, where a walking digger would have dropped it. */
-  #drop(mm3: number): void {
-    const { mound, rng, ops, entrance } = this.#parts;
+  #drop(mm3: number, cell: number): void {
+    const { rng, ops, entrance, ways } = this.#parts;
+    const mound = this.#secondBy(cell % ways.sx)?.mound ?? this.#parts.mound;
     const spot = (mound.length > 0 ? mound[rng.int(mound.length)] : null) ?? entrance;
     ops.deposit(mm3, spot.x, spot.z);
   }

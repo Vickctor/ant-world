@@ -83,6 +83,50 @@ export class NestArchitect {
     return vaultHolds(grid, this.#materials, vault, this.#rules.vaultFactor) ? null : 'unstable';
   }
 
+  /**
+   * Why a way out's shaft (`box`, M8-04) cannot be dug, its foot at `foot`: another mark too
+   * near, or stone in it or on the way to it from the nearest hollow. It may open into a chamber.
+   */
+  checkShaft(
+    digging: NestDigging,
+    box: ChamberBox,
+    foot: { readonly x: number; readonly y: number },
+  ): RejectionCode | null {
+    if (digging.marks.length >= this.#limits.maxMarks) return 'too-many';
+    if (this.#nearMark(digging, box)) return 'too-close';
+    for (let y = box.y0; y <= box.y1; y++) {
+      for (let x = box.x0; x <= box.x1; x++) if (this.#stone(x, y)) return 'stony';
+    }
+    return this.#stoneOnWay(foot.x, foot.y) ? 'stony' : null;
+  }
+
+  /** Whether stone lies on the straight way to (x, y) from the nearest hollow. */
+  #stoneOnWay(x: number, y: number): boolean {
+    const grid = this.#grid;
+    const face = grid.sz - 1;
+    let [ax, ay] = [x, y];
+    let best = Number.POSITIVE_INFINITY;
+    for (let hy = 0; hy < grid.sy; hy++) {
+      for (let hx = 0; hx < grid.sx; hx++) {
+        const d = (hx - x) ** 2 + (hy - y) ** 2;
+        if (d >= best || grid.materialAt(hx, hy, face) !== AIR) continue;
+        [best, ax, ay] = [d, hx, hy];
+      }
+    }
+    const steps = Math.ceil(Math.sqrt(best === Number.POSITIVE_INFINITY ? 0 : best)) * 2;
+    for (let k = 0; k <= steps; k++) {
+      const t = steps > 0 ? k / steps : 0;
+      if (this.#stone(Math.round(ax + (x - ax) * t), Math.round(ay + (y - ay) * t))) return true;
+    }
+    return false;
+  }
+
+  /** Whether the cut face's voxel (x, y) is soil that cannot be dug. */
+  #stone(x: number, y: number): boolean {
+    const material = this.#grid.materialAt(x, y, this.#grid.sz - 1);
+    return material !== AIR && !this.#materials.get(material).diggable;
+  }
+
   /** Whether another mark lies within the wall of `box`. */
   #nearMark(digging: NestDigging, box: ChamberBox): boolean {
     const wall = this.#rules.wallVoxels;

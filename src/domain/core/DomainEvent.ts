@@ -176,6 +176,8 @@ export type DomainEvent =
   | { readonly type: 'WinterBegan'; readonly zone: number; readonly moved: boolean }
   /** The colony's winter is over: it spreads out in the nest again (M4-02b). */
   | { readonly type: 'WinterEnded' }
+  /** The nest's second entrance is dug through (M8-04): its shaft's middle, as `DigMarkDone`'s. */
+  | { readonly type: 'EntranceDug'; readonly x: number; readonly y: number }
   /** A place the player marked has been dug out (M3-01): a chamber's purpose, or null (M3-03). */
   | {
       readonly type: 'DigMarkDone';

@@ -44,6 +44,7 @@ export class FeedbackFeed {
         if (item) this.#push({ kind: 'food', x: item.x, z: item.z });
       }),
       parts.on('DigMarkDone', ({ x, y }) => this.#push({ kind: 'chamber', x, y })),
+      parts.on('EntranceDug', ({ x, y }) => this.#push({ kind: 'chamber', x, y })),
       parts.on('TrailLaid', ({ slot }) => {
         const trail = parts.trails()?.trails.find((laid) => laid.slot === slot);
         if (trail) this.#push({ kind: 'trail', points: trail.points });

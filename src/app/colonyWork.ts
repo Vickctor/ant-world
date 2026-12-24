@@ -15,6 +15,7 @@ import type { ColonyWorldOps } from '@domain/labor/WorldOps';
 import type { Pathfinder } from '@domain/nav/Pathfinder';
 import type { DigPlan } from '@domain/nest/DigPlan';
 import type { NestDigging } from '@domain/nest/NestDigging';
+import type { NestDoors } from '@domain/nest/NestDoors';
 import type { PlayerWalk } from '@domain/player/PlayerWalk';
 import type { FoodTasting } from '@domain/progress/MilestoneTracker';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -69,6 +70,8 @@ export interface ColonyLaborInput {
   readonly works?: BuildSites | null;
   /** The depots among it (M8-03), and the garden's time their food keeps by; none in tests. */
   readonly depots?: Pick<DepotStoreParts, 'works' | 'clock'> | null;
+  /** The nest's ways out (M8-04); none in tests: the entrance alone. */
+  readonly doors?: NestDoors | null;
   /** Slots for the colony's ants: room to grow as workers hatch (M2-01). */
   readonly capacity: number;
   /** How fast the hungry or thirsty ants walk (M2-03); without one, as ever. */

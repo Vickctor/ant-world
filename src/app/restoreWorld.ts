@@ -164,7 +164,7 @@ export function restoreWorld(options: GameOptions, setting: WorldSetting = {}): 
   const ground = new GardenGround(FOREST, mound, shape);
   const chain = new WeatherChain(loaded.config.seed, WEATHER_BALANCE, season);
   const moistureRules = gardenMoisture(ground, zones);
-  followMoisture(nestZoneList, moistureRules);
+  followMoisture(nestZoneList, garden.works.doors, moistureRules);
   const climate = restoreClimate(loaded, moistureRules);
   // …and before M1-09 no water: the colony gets the starting reserve of water (ADR-0027).
   if (resume?.game.world.colony?.stores?.water === null) {

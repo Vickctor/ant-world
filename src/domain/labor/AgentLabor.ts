@@ -141,6 +141,7 @@ export class AgentLabor implements LaborModel {
     this.#nest.sync();
     this.#followMarks(ctx);
     this.#paths.beginTick();
+    this.#paths.firstDoorOnly = ctx.dryWays ?? false;
     this.#food = ctx.food;
     const { agents, moves, route, fine, player } = this.#labor;
     const count = agents.count;

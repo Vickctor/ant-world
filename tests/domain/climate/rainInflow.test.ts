@@ -1,6 +1,7 @@
 import { ENTRANCE_BALANCE } from '@content/balance/entrance';
 import { MOISTURE_BALANCE } from '@content/balance/weather';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { addShaftCells } from '@domain/climate/MoistureRules';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { nestZones } from '@domain/world/Zone';
 import { describe, expect, it } from 'vitest';
@@ -69,5 +70,18 @@ describe('rain at the open entrance', () => {
   it('never waterlogs a chamber through the soil alone, however long it rains', () => {
     const sealed = shower(false, 6, 12);
     expect(sealed.most).toBeLessThan(ENTRANCE_BALANCE.soaked.from);
+  });
+});
+
+describe('rain at the second entrance (M8-04)', () => {
+  it('runs in there as well, once each cell', () => {
+    const { layout } = gameMoistureRules();
+    const before = layout.inflow.length;
+    addShaftCells(layout, 112, MOISTURE_BALANCE);
+    const both = layout.inflow.length;
+    expect(both).toBeGreaterThan(before);
+    expect(new Set(layout.inflow).size).toBe(layout.inflow.length);
+    addShaftCells(layout, 112, MOISTURE_BALANCE);
+    expect(layout.inflow.length).toBe(both);
   });
 });

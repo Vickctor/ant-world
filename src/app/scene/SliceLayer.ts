@@ -55,6 +55,8 @@ export class SliceLayer {
   /** The food put by and the rare materials (MR-03). */
   #stores: StoresView;
   readonly #plug: SoilPlug;
+  /** The second way out's (M8-04), once it is dug. */
+  #secondPlug: SoilPlug | null = null;
   /** The brood chambers the piles are laid out for. */
   #broodChambers: number;
   readonly #digMarks: DigMarkView;
@@ -97,7 +99,7 @@ export class SliceLayer {
       LABOR_BALANCE.dig.marks.maxMarks,
     );
     this.#stone = new GardenDecorView(loader, [sunStone()]);
-    this.#plug = shaftPlug();
+    this.#plug = shaftPlug(NEST_SLICE.entranceXVoxel);
     this.object.add(
       this.#soil.object,
       this.#brood.object,
@@ -178,12 +180,21 @@ export class SliceLayer {
     this.object.add(this.#brood.object, this.#stores.object);
   }
 
-  /** The player's dig marks (M3-01): their outlines follow them. */
-  /** How far the entrance shaft is filled with soil (MS-07). */
-  setPlug(filled: number): void {
+  /**
+   * How far the entrance shaft is filled with soil (MS-07), and the second one at column
+   * `second` (M8-04); null: there is none.
+   */
+  setPlug(filled: number, second: number | null): void {
     this.#plug.set(filled);
+    if (second === null) return;
+    if (!this.#secondPlug) {
+      this.#secondPlug = shaftPlug(second);
+      this.object.add(this.#secondPlug.object);
+    }
+    this.#secondPlug.set(filled);
   }
 
+  /** The player's dig marks (M3-01): their outlines follow them. */
   syncDigging(digging: DiggingInfo | null): void {
     this.#digMarks.sync(digging);
   }
@@ -213,6 +224,7 @@ export class SliceLayer {
     this.#digMarks.dispose();
     this.#stone.dispose();
     this.#plug.dispose();
+    this.#secondPlug?.dispose();
     this.#brood.dispose();
     this.#stores.dispose();
     this.#soil.dispose();
@@ -251,10 +263,10 @@ function sunStone(): DecorPlacement {
   };
 }
 
-/** The soil in the top of the entrance shaft (MS-07), in the slice's own frame (mm). */
-function shaftPlug(): SoilPlug {
+/** The soil in the top of the shaft at column `xVoxel` (MS-07), in the slice's own frame (mm). */
+function shaftPlug(xVoxel: number): SoilPlug {
   const voxel = NEST_SLICE.voxelMm;
-  const x = (NEST_SLICE.entranceXVoxel + 0.5) * voxel;
+  const x = (xVoxel + 0.5) * voxel;
   const y = NEST_SLICE.depthVoxels * voxel - 6;
   const z = (NEST_SLICE.thicknessVoxels - NEST_SLICE.tunnelDepthVoxels / 2) * voxel;
   return new SoilPlug({ x, y, z, radiusMm: 3.2, heightMm: 6 });

@@ -1,4 +1,4 @@
-/** The rampart and the depots (M8-03, ADR-0147). */
+/** The rampart and the depots (M8-03, ADR-0147), the second entrance (M8-04, ADR-0148). */
 export const HU_WORKS = {
   depotName: '{slot}. raktár',
   rampart: {
@@ -20,6 +20,15 @@ export const HU_WORKS = {
     unguarded: 'Őrizetlen: kirabolhatják.',
     remove: 'Feladom',
   },
+  secondEntrance: {
+    name: 'Második bejárat',
+    about:
+      'Új kijárat a fészekből. A hangyák azon járnak, amelyiken rövidebb az útjuk, és a kiásott föld is a közelebbihez kerül. Az eső viszont ezen is befolyik, és a védősánc csak az elsőt védi. Lezáráskor mindkettőt betömik.',
+    place: 'Hely kijelölése',
+    waiting: 'Kijelölve, sorra vár: {percent}% kész',
+    building: 'Ássák: {percent}% kész',
+    done: 'Kész, járnak rajta.',
+  },
   state: {
     waiting: '{percent}% kész. Várja az ásókat vagy a földet a kupacon.',
     building: 'Épül: {percent}%',
@@ -28,6 +37,7 @@ export const HU_WORKS = {
   news: {
     rampart: 'Elkészült a védősánc: kevesebb víz folyik be a bejáraton.',
     depot: '{name}: elkészült, a gyűjtők már ide is hordanak.',
+    secondEntrance: 'Elkészült a második bejárat: a hangyák már ezen is járnak.',
     robbed: '{name}: idegen hangyák kirabolták, {mg} mg élelmet vittek el. Egy őrhely megvédi.',
   },
   tooClose: 'túl közel van a fészekhez vagy a másikhoz',

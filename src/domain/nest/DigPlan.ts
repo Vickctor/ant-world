@@ -5,6 +5,7 @@ import { AIR } from '../soil/SoilMaterial';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { NestZones } from '../world/NestZones';
 import { type DigMarkData, inMark, markArea, type NestDigging } from './NestDigging';
+import { isDoorMark, type NestDoors } from './NestDoors';
 
 /** The nest's walkable hollows (`NavSpace`), where the diggers stand. */
 export interface DigFloor {
@@ -51,6 +52,7 @@ export class DigPlan implements DigSite {
   readonly #shape: DigShape;
   readonly #floor: DigFloor;
   readonly #zones: NestZones | null;
+  readonly #doors: NestDoors | null;
   #front = new Int32Array(64);
   #frontCount = 0;
   #left = 0;
@@ -71,7 +73,10 @@ export class DigPlan implements DigSite {
     readonly floor: DigFloor;
     /** Where a dug chamber becomes a zone (M3-02); null where there are none (tests). */
     readonly zones?: NestZones | null;
+    /** Where a second way out opens (M8-04); null where there are none (tests). */
+    readonly doors?: NestDoors | null;
   }) {
+    this.#doors = parts.doors ?? null;
     this.#zones = parts.zones ?? null;
     const { grid, materials, digging, shape } = parts;
     this.#floor = parts.floor;
@@ -110,6 +115,13 @@ export class DigPlan implements DigSite {
       this.#update();
       if (this.#left > 0) break;
       this.#digging.remove(mark.id);
+      done++;
+      if (isDoorMark(mark, this.#grid.sy)) {
+        const x = (mark.x0 + mark.x1) / 2;
+        this.#doors?.open(x);
+        events?.emit({ type: 'EntranceDug', x, y: (mark.y0 + mark.y1) / 2 });
+        continue;
+      }
       if (mark.purpose !== null) this.#zones?.addChamber(mark.purpose, mark);
       events?.emit({
         type: 'DigMarkDone',
@@ -117,7 +129,6 @@ export class DigPlan implements DigSite {
         x: (mark.x0 + mark.x1) / 2,
         y: (mark.y0 + mark.y1) / 2,
       });
-      done++;
     }
     return done;
   }
@@ -219,8 +230,13 @@ export class DigPlan implements DigSite {
     const ay = this.#hollowY;
     if (ax < 0) return;
     const px = Math.min(Math.max(ax, mark.x0), mark.x1);
-    const py = Math.min(Math.max(ay, mark.y0), mark.y1);
+    const py = Math.min(Math.max(ay, mark.y0), this.#wayTop(mark));
     this.#scanBand(ax, ay, px, py);
+  }
+
+  /** The highest row the way may come to `mark` at: a way out's shaft at its foot (M8-04). */
+  #wayTop(mark: DigMarkData): number {
+    return isDoorMark(mark, this.#grid.sy) ? mark.y0 : mark.y1;
   }
 
   /** Finds the hollow on the cut face nearest to the mark; returns its squared distance. */
@@ -231,10 +247,11 @@ export class DigPlan implements DigSite {
     let ax = -1;
     let ay = -1;
     let best = Number.POSITIVE_INFINITY;
+    const top = this.#wayTop(mark);
     for (let y = 0; y < sy; y++) {
       for (let x = 0; x < sx; x++) {
         if (grid.material(grid.index(x, y, face)) !== AIR) continue;
-        const d = gapSquared(mark, x, y);
+        const d = gapSquared(mark, top, x, y);
         if (d < best) {
           best = d;
           ax = x;
@@ -306,10 +323,10 @@ export class DigPlan implements DigSite {
   }
 }
 
-/** Squared distance from (x, y) to the mark's rectangle. */
-function gapSquared(mark: DigMarkData, x: number, y: number): number {
+/** Squared distance from (x, y) to the mark's rectangle, up to its row `top`. */
+function gapSquared(mark: DigMarkData, top: number, x: number, y: number): number {
   const dx = x < mark.x0 ? mark.x0 - x : x > mark.x1 ? x - mark.x1 : 0;
-  const dy = y < mark.y0 ? mark.y0 - y : y > mark.y1 ? y - mark.y1 : 0;
+  const dy = y < mark.y0 ? mark.y0 - y : y > top ? y - top : 0;
   return dx * dx + dy * dy;
 }
 

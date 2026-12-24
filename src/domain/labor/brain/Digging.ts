@@ -1,3 +1,4 @@
+import type { NestDoors } from '../../nest/NestDoors';
 import { REGION_NEST, REGION_SURFACE } from '../../world/Region';
 import {
   CARRY_SOIL_CODE,
@@ -46,6 +47,7 @@ export class Digging implements Errand {
   /** The entrance as a position (x, y, z mm), and a reused one for where an ant stands. */
   readonly #entrance: Float32Array;
   readonly #at = new Float32Array(3);
+  readonly #doors: NestDoors | null;
 
   constructor(parts: {
     readonly kit: BrainKit;
@@ -56,7 +58,10 @@ export class Digging implements Errand {
     readonly pelletMm3: number;
     /** Where a pellet goes that is dropped before the ant is out (mm). */
     readonly entrance: { readonly x: number; readonly z: number };
+    /** The nest's ways out (M8-04); null: the entrance alone. */
+    readonly doors?: NestDoors | null;
   }) {
+    this.#doors = parts.doors ?? null;
     this.#kit = parts.kit;
     this.#allocator = parts.allocator;
     this.#ops = parts.ops;
@@ -145,12 +150,21 @@ export class Digging implements Errand {
       return;
     }
     agents.carryKind[i] = CARRY_SOIL_CODE;
-    const ring = kit.places.mound;
+    const ring = this.#ringBy(cell);
     if (!ring || ring.length === 0) {
       this.#drop(i, ctx);
       return;
     }
     kit.goTo(i, STEP_TO_MOUND, REGION_SURFACE, kit.pick(ring));
+  }
+
+  /** The ring of the way out nearest to voxel `cell` (M8-04). */
+  #ringBy(cell: number): readonly number[] | undefined {
+    const { mound, secondMound } = this.#kit.places;
+    const doors = this.#doors;
+    if (!doors?.second || !secondMound || secondMound.length === 0) return mound;
+    const door = doors.above(cell % doors.rules.widthVoxels);
+    return door === doors.second ? secondMound : mound;
   }
 
   /** The pellet lies where the ant stands; one still in the nest goes by the entrance. */

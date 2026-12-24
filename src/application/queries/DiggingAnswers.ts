@@ -1,5 +1,6 @@
 import type { DigPlan } from '@domain/nest/DigPlan';
 import { markArea, type NestDigging } from '@domain/nest/NestDigging';
+import { isDoorMark } from '@domain/nest/NestDoors';
 import { isSunBox } from '@domain/nest/SunChamber';
 import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { DiggingInfo, DigMarkInfo } from '../diggingInfo';
@@ -47,6 +48,7 @@ export class DiggingAnswers {
       (mark): DigMarkInfo => ({
         ...mark,
         upgrade: isSunBox(mark) ? 'sunChamber' : null,
+        entrance: isDoorMark(mark, grid.sy),
         leftVoxels: this.#plan.leftIn(mark),
         totalVoxels: markArea(mark) * this.#depth,
       }),

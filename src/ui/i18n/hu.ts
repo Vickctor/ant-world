@@ -349,13 +349,6 @@ export const hu = {
       about:
         'Tető egy feromonút fölé, eső és farkaspók ellen. Kattints egy kész útra, és a kártyáján nyomd meg: Befedés földdel.',
     },
-    coming: 'Később',
-    later: {
-      secondEntrance: {
-        name: 'Második bejárat',
-        about: 'Új kijárat az erdő egy másik pontján. Még nem építhető.',
-      },
-    },
   },
   /** A garden plant's card (M4-02b). */
   plant: {
@@ -580,6 +573,7 @@ export const hu = {
       toBuildSoil: 'földgolyóért megy a kupacra az építkezéshez',
       carryingBuildSoil: 'földgolyót visz az építkezéshez',
       building: 'a földépítményt építi {place}',
+      toDepot: 'élelmet visz egy erdei raktárba',
     },
     /** "épp lárvát visz a nedvesebb fiókakamrába." (M2-02) */
     carryingBrood: {
@@ -1006,6 +1000,7 @@ export const hu = {
         store: 'Készletkamra',
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
+        entrance: 'Második bejárat',
       },
       about: {
         brood: 'Ide hordják a petéket, lárvákat és bábokat.',
@@ -1013,7 +1008,10 @@ export const hu = {
         wintering: 'Télen ide húzódik a kolónia, mélyen, a fagy alá.',
         treasury:
           'Ide hordják az osztagok a ritka anyagokat: gyantát, fenyőtűt, ibolyamagot és csillogó kitint. Csak a Kincskamra fejlesztés után jelölhető ki.',
+        entrance: 'Új kijárat az erdőbe: a hangyák azon járnak, amelyiken rövidebb az útjuk.',
       },
+      entranceHint:
+        'Kattints a fészekszeletre ott, ahol az akna a felszínre jusson, legalább 7 cm-re a bejárattól.',
       toolHint:
         'Kattints a fészekszelet falára, oda, ahová a kamrát szeretnéd; a hangyák a legközelebbi járattól ássák ki.',
       place: {
@@ -1022,6 +1020,7 @@ export const hu = {
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
         plain: 'Kijelölt hely',
+        entrance: 'Második bejárat',
         sunChamber: 'Napkamra (fejlesztés)',
       },
       noMarks: 'Nincs kijelölt kamra: az ásók addig bent pihennek.',

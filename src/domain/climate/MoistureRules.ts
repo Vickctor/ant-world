@@ -137,9 +137,9 @@ export function moistureLayout(
       treasury: new Int32Array(0),
     },
     zones: [],
-    inflow: shaftCells(slice, balance, nestCols),
+    inflow: shaftCells(slice.entranceXVoxel, balance, nestCols),
     inflowReach: balance.inflow?.reachVoxels ?? -1,
-    burst: shaftCells(slice, balance, nestCols),
+    burst: shaftCells(slice.entranceXVoxel, balance, nestCols),
     burstReach: balance.inflow?.burst?.reachVoxels ?? balance.inflow?.reachVoxels ?? -1,
   };
   for (const zone of zones) addZoneCells(layout, zone);
@@ -212,10 +212,21 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   }
 }
 
-/** The cells of the entrance shaft's top rows (MS-07). */
-function shaftCells(slice: MoistureSlice, balance: MoistureBalance, cols: number): Int32Array {
+/** Rain runs in at the second entrance too (M8-04), its shaft at column `xVoxel`. */
+export function addShaftCells(
+  layout: MoistureLayout,
+  xVoxel: number,
+  balance: MoistureBalance,
+): void {
+  const cells = shaftCells(xVoxel, balance, layout.nestCols);
+  layout.inflow = Int32Array.from(new Set([...layout.inflow, ...cells]));
+  layout.burst = Int32Array.from(new Set([...layout.burst, ...cells]));
+}
+
+/** The cells of an entrance shaft's top rows (MS-07). */
+function shaftCells(xVoxel: number, balance: MoistureBalance, cols: number): Int32Array {
   const rows = balance.inflow?.shaftRows ?? 0;
-  const col = Math.min(cols - 1, Math.floor(slice.entranceXVoxel / balance.nest.cellVoxels));
+  const col = Math.min(cols - 1, Math.floor(xVoxel / balance.nest.cellVoxels));
   return Int32Array.from({ length: rows }, (_, row) => row * cols + col);
 }
 

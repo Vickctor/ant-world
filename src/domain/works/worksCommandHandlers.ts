@@ -1,3 +1,5 @@
+import { NO_DOOR_HANDLERS } from '../nest/doorCommandHandlers';
+import { isDoorMark } from '../nest/NestDoors';
 import type { RejectionCode } from '../sim/Command';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
@@ -40,11 +42,12 @@ export function worksCommandHandlers(garden: WorksGarden): WorksCommands {
 }
 
 function badPlace(
-  { works, marks }: SimState,
-  { halfMm, entrance }: WorksGarden,
+  state: SimState,
+  { halfMm }: WorksGarden,
   x: number,
   z: number,
 ): RejectionCode | null {
+  const { works, marks } = state;
   if (!works) return 'no-change';
   if (!Number.isFinite(x) || !Number.isFinite(z)) return 'invalid-value';
   if (Math.abs(x) > halfMm || Math.abs(z) > halfMm) return 'outside-garden';
@@ -52,11 +55,25 @@ function badPlace(
   if (works.freeSlot() === null) return 'too-many';
   const { clearMm } = works.rules.depots;
   const near = (at: { x: number; z: number }) => Math.hypot(at.x - x, at.z - z) < clearMm;
-  return near(entrance) || works.depots.some(({ ring }) => near(ring)) ? 'too-close' : null;
+  return waysOut(state).some(near) || works.depots.some(({ ring }) => near(ring))
+    ? 'too-close'
+    : null;
 }
 
-/** Where there is no colony (the measurement scene, tests): nobody to build. */
-export const NO_WORKS_HANDLERS: WorksCommands = {
+/** Where the nest's ways out are in the garden, the one marked to be dug among them (M8-04). */
+function waysOut({ works, digging }: SimState): { readonly x: number; readonly z: number }[] {
+  if (!works) return [];
+  const { doors } = works;
+  const marked = (digging?.marks ?? []).filter((mark) =>
+    isDoorMark(mark, doors.rules.heightVoxels),
+  );
+  const { z } = doors.first;
+  return [...doors.list, ...marked.map(({ x0, x1 }) => ({ x: doors.gardenX((x0 + x1) / 2), z }))];
+}
+
+/** Where there is no colony (the measurement scene, tests): nobody to build or dig a way out. */
+export const NO_WORKS_HANDLERS: WorksCommands & typeof NO_DOOR_HANDLERS = {
+  ...NO_DOOR_HANDLERS,
   BuildRampart: { validate: () => 'no-change', apply: () => {} },
   PlaceDepot: { validate: () => 'no-change', apply: () => {} },
   RemoveDepot: { validate: () => 'not-found', apply: () => {} },

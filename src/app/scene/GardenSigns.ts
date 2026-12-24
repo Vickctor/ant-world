@@ -1,4 +1,5 @@
 import type { SquadInfo } from '@application/squadsInfo';
+import { DoorView } from '@view3d/garden/DoorView';
 import { MarkerView, type ShownKind } from '@view3d/garden/MarkerView';
 import { RoofView } from '@view3d/garden/RoofView';
 import { type FlagAt, SquadFlags, type ViewportPx } from '@view3d/garden/SquadFlags';
@@ -20,7 +21,7 @@ const flagOf = (squad: SquadInfo): FlagAt =>
 /**
  * The player's own signs on the ground (apart from `GardenLayer` since M7-06): the marks, the
  * squads' and the guard posts' flags, and the pheromone trails with their roofs (M8-02), the other
- * earthworks (M8-03).
+ * earthworks (M8-03), the second way out (M8-04).
  */
 export class GardenSigns {
   readonly object = new Group();
@@ -30,6 +31,7 @@ export class GardenSigns {
   readonly #trails: TrailView;
   readonly #roofs: RoofView;
   readonly #works: WorksView;
+  readonly #door: DoorView;
 
   constructor(
     heightAt: (x: number, z: number) => number,
@@ -41,6 +43,7 @@ export class GardenSigns {
     this.#trails = new TrailView(heightAt);
     this.#roofs = new RoofView(heightAt);
     this.#works = new WorksView(heightAt, entrance);
+    this.#door = new DoorView(heightAt);
     this.object.name = 'Signs';
     this.object.add(
       this.#marks.object,
@@ -49,6 +52,7 @@ export class GardenSigns {
       this.#trails.object,
       this.#roofs.object,
       this.#works.object,
+      this.#door.object,
     );
   }
 
@@ -72,7 +76,9 @@ export class GardenSigns {
     const trails = sources.trails();
     this.#trails.sync(trails);
     this.#roofs.sync(trails);
-    this.#works.sync(sources.works?.() ?? null);
+    const works = sources.works?.() ?? null;
+    this.#works.sync(works);
+    this.#door.sync(works?.secondEntrance ?? null);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
@@ -99,6 +105,7 @@ export class GardenSigns {
       this.#trails,
       this.#roofs,
       this.#works,
+      this.#door,
     ])
       view.dispose();
   }

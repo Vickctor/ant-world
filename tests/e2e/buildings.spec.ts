@@ -40,5 +40,12 @@ test('the buildings are on one sheet', async ({ page }) => {
   await expect(sheet).toHaveCount(0);
   await page.getByTestId('depot-cancel').click();
   await expect(page.getByTestId('depot-armed')).toHaveCount(0);
+  // M8-04: the second way out's tool shows the slice, and waits for a place there.
+  await page.getByTestId('buildings-sheet-open').click();
+  await sheet.getByTestId('second-entrance-place').click();
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('buildings-sheet-open').click();
+  await expect(sheet.getByTestId('second-entrance-place')).toBeVisible();
   expect(errors).toEqual([]);
 });

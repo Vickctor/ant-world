@@ -11,6 +11,8 @@ export interface DigMarkInfo {
   readonly purpose: ChamberPurpose | null;
   /** The upgrade it is dug for (M3-02b): the player cannot take it away; null for a mark. */
   readonly upgrade: 'sunChamber' | null;
+  /** The second way out's shaft (M8-04). */
+  readonly entrance: boolean;
   /** Its voxels still to dig, and all of them, over the chambers' depth. */
   readonly leftVoxels: number;
   readonly totalVoxels: number;

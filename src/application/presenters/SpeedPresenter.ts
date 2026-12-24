@@ -73,6 +73,9 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
       port.on('DigMarkDone', () => {
         this.#pending ??= 'dug';
       }),
+      port.on('EntranceDug', () => {
+        this.#pending ??= 'dug';
+      }),
       port.on('HuntBegan', () => {
         this.#pending ??= 'hunt';
       }),

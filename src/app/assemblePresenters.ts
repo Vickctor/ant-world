@@ -3,7 +3,7 @@ import { AwayDebugController } from '@application/controllers/AwayDebugControlle
 import { ChamberController } from '@application/controllers/ChamberController';
 import { ColonyController } from '@application/controllers/ColonyController';
 import { DebugController } from '@application/controllers/DebugController';
-import { DigController } from '@application/controllers/DigController';
+import { DigController, type ShaftAt } from '@application/controllers/DigController';
 import { GuardController } from '@application/controllers/GuardController';
 import { oneToolAtATime } from '@application/controllers/oneToolAtATime';
 import { PreyController } from '@application/controllers/PreyController';
@@ -68,6 +68,7 @@ import { WEATHER_BALANCE } from '@content/balance/weather';
 import { WORKS_BALANCE } from '@content/balance/works';
 import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
+import { shaftBox } from '@domain/nest/NestDoors';
 import { FOE_RULES, type FoeParts, foeParts } from './foeParts';
 import type { DebugTools } from './gameOptions';
 import { type GroundCardParts, groundCards } from './groundCards';
@@ -169,7 +170,7 @@ export function assemblePresenters(
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
     fillingFrom: COLONY_ROOM.fillingFrom,
   });
-  const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii);
+  const dig = new DigController(port, LABOR_BALANCE.dig.chambers.radii, shaftAt);
   const digPresenter = new DigPresenter(port, dig, LABOR_BALANCE.dig.marks.maxMarks);
   const squads = squadPresenters(port);
   const foes = foeParts(port, prey.controller, squads.controller);
@@ -344,6 +345,9 @@ function guardPresenters(port: SimulationPort): Presenters['guards'] {
   const rules = { most, strong, nearMm: alertMm, plants: FOREST.plants, toldMs };
   return { controller, presenter: new PostPresenter(port, controller, rules) };
 }
+
+/** The second way out's shaft at a column of the slice (M8-04), as the model digs it. */
+const shaftAt: ShaftAt = (x) => shaftBox(WORKS_BALANCE.secondEntrance, x);
 
 /** The earthworks' orders and cards (M8-03). */
 function worksPresenters(port: SimulationPort): Presenters['works'] {

@@ -117,16 +117,16 @@ export const LABOR_BALANCE = {
     dumpMs: 4_000,
   },
   /**
+   * Building the earthworks (M8-02): at most this many at once, how long taking a pellet from the
+   * mound and putting it on take (estimates), and how much more it is wanted than digging.
+   */
+  build: { maxSlots: 12, takeMs: 2_000, placeMs: 3_000, demand: 1.5 },
+  /**
    * Digging the player's marks (M3-01, the owner's choices): real pellets, about 1 mm across
    * (Lasius workers carry soil pellets about the size of their head; estimate), so a 2 mm voxel
    * is about 15 of them; each is carried out to the entrance. The tempo is the real one: a
    * chamber of about 20 × 10 voxels takes 3–5 diggers 1–2 days (the scenario test measures it).
    */
-  /**
-   * Building the earthworks (M8-02): at most this many at once, how long taking a pellet from the
-   * mound and putting it on take (estimates), and how much more it is wanted than digging.
-   */
-  build: { maxSlots: 12, takeMs: 2_000, placeMs: 3_000, demand: 1.5 },
   dig: {
     pelletMm: 1,
     /** At most this many dig at once. */

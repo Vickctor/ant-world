@@ -1,5 +1,6 @@
-import type { Portal, RegionCell, RegionId } from '../world/Region';
+import { type Portal, REGION_NEST, type RegionCell, type RegionId } from '../world/Region';
 import { DistanceField } from './DistanceField';
+import { type DoorScale, isDoor, shorterDoor } from './doorChoice';
 import { ANCHOR_FLOATS, type NavGraph, UNREACHABLE } from './NavGraph';
 
 /** A portal seen from one region: the cell here and where it leads. */
@@ -36,7 +37,7 @@ export interface SubRegions {
 }
 
 /** A portal side with where its cell lies on the ground (mm), to pick the nearest of several. */
-interface PlacedSides extends PortalSides {
+export interface PlacedSides extends PortalSides {
   readonly x: number;
   readonly z: number;
 }
@@ -69,6 +70,10 @@ export class Pathfinder {
   readonly #firstHop = new Map<number, PortalSides>();
   readonly #cache: CacheEntry[][];
   readonly #subs: SubRegions | null;
+  /** Set once the nest has two ways out (M8-04). */
+  #doorScale: DoorScale | null = null;
+  /** The ants keep to the entrance now (M8-04): only its roofed ways are dry. */
+  firstDoorOnly = false;
   #uses = 0;
   #rebuildBudget = REBUILDS_PER_TICK;
   #builds = 0;
@@ -102,9 +107,21 @@ export class Pathfinder {
     );
   }
 
+  /**
+   * A second way between the nest and the garden (M8-04): from now on each ant takes the one
+   * its whole way is shorter by (`shorterDoor`).
+   */
+  openDoor(portal: Portal, scale: DoorScale): void {
+    this.#doorScale = scale;
+    this.#join(portal.a, portal.b);
+    this.#join(portal.b, portal.a);
+  }
+
   #join(here: RegionCell, there: RegionCell): void {
     const anchor = new Float32Array(ANCHOR_FLOATS);
-    this.graph(here.region).anchor(here.cell, anchor, 0);
+    // A way out of the nest lies where it comes out in the garden: the nest has its own frame.
+    const placed = here.region === REGION_NEST ? there : here;
+    this.graph(placed.region).anchor(placed.cell, anchor, 0);
     const key = sideKey(here.region, there.region);
     const list = this.#sides.get(key) ?? [];
     list.push({ here, there, x: anchor[0] ?? 0, z: anchor[2] ?? 0 });
@@ -207,6 +224,10 @@ export class Pathfinder {
     if (!hop) return null;
     const list = this.#sides.get(sideKey(from, hop.there.region));
     if (!list || list.length < 2) return hop;
+    if (this.#doorScale && isDoor(from, hop.there.region)) {
+      if (!ant || this.firstDoorOnly) return hop;
+      return shorterDoor(this, this.#doorScale, list, x, z, ant) ?? hop;
+    }
     let best: PortalSides = hop;
     let nearest = Number.POSITIVE_INFINITY;
     for (const sides of list) {

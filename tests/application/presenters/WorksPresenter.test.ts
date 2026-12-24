@@ -12,6 +12,8 @@ const DEPOT: DepotInfo = {
   ...{ spoiled: false, guarded: false },
 };
 
+const NO_DOOR = { secondEntrance: null };
+
 function setup(works: WorksInfo | null) {
   const sent: Command[] = [];
   const listeners = new Map<string, (event: DomainEvent) => void>();
@@ -35,19 +37,40 @@ function setup(works: WorksInfo | null) {
 
 describe('WorksPresenter', () => {
   it('shows how the rampart and the depots stand', () => {
-    const { model } = setup({ rampart: 0.505, depots: [DEPOT], building: true });
+    const { model } = setup({ ...NO_DOOR, rampart: 0.505, depots: [DEPOT], building: true });
     expect(model()).toMatchObject({
       rampart: { state: 'building', percent: 50 },
       depots: [{ slot: 1, state: 'done', percent: 100, storedMg: 3.1 }],
       full: true,
     });
-    const waiting = setup({ rampart: 0, depots: [], building: false }).model();
+    const waiting = setup({ ...NO_DOOR, rampart: 0, depots: [], building: false }).model();
     expect(waiting.rampart).toEqual({ state: 'waiting', percent: 0 });
     expect(setup(null).model().available).toBe(false);
   });
 
+  it('tells how the second entrance stands: waiting, dug, open (M8-04)', () => {
+    const works = { ...NO_DOOR, rampart: null, depots: [], building: false };
+    const shaft = { entrance: true, leftVoxels: 75, totalVoxels: 100 };
+    const model = (marks: object[], open: WorksInfo['secondEntrance'] = null) => {
+      const port = fakePort({ Works: { ...works, secondEntrance: open }, Digging: { marks } });
+      const rules = { mostDepots: 1, toldMs: 100 };
+      const presenter = new WorksPresenter(port, new WorksController(port, 8), rules);
+      presenter.refresh();
+      return presenter.getSnapshot().secondEntrance;
+    };
+    expect(model([])).toBeNull();
+    expect(model([shaft])).toEqual({ state: 'building', percent: 25 });
+    expect(model([{ ...shaft, entrance: false }, shaft])?.state).toBe('waiting');
+    expect(model([], { x: 0, z: 0, xVoxel: 30, filled: 0 })?.state).toBe('done');
+  });
+
   it('arms the depot tool for one click', () => {
-    const { controller, sent, model } = setup({ rampart: null, depots: [], building: false });
+    const { controller, sent, model } = setup({
+      ...NO_DOOR,
+      rampart: null,
+      depots: [],
+      building: false,
+    });
     controller.place(1, 2);
     expect(sent).toEqual([]);
     controller.arm();
@@ -60,7 +83,7 @@ describe('WorksPresenter', () => {
   });
 
   it('tells what was built or robbed', () => {
-    const { emit, model } = setup({ rampart: 1, depots: [DEPOT], building: false });
+    const { emit, model } = setup({ ...NO_DOOR, rampart: 1, depots: [DEPOT], building: false });
     emit({ type: 'DepotRobbed', slot: 1, mg: 2.345 });
     expect(model().news).toEqual({ kind: 'robbed', slot: 1, mg: 2.3 });
     emit({ type: 'RampartBuilt' });

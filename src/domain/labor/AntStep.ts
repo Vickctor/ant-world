@@ -48,6 +48,8 @@ export const STEPS = [
   'takeBuildSoil',
   'carryBuildSoil',
   'placeBuildSoil',
+  'toDepot',
+  'dropDepot',
 ] as const;
 /**
  * Where an ant is in its task: the actions of docs/ARCHITECTURE.md "NPC-hangyák" (`MoveTo`,
@@ -65,7 +67,8 @@ export const STEPS = [
  * A tender carries an aphid's egg into the nest in the autumn (carryEggIn → dropEgg) and back to
  * its plant from the spring on (carryEggOut → placeEgg → tend; M10-01). A digger builds the
  * colony's earthworks from the mound's soil: toBuildSoil → takeBuildSoil → carryBuildSoil →
- * placeBuildSoil (M8-02).
+ * placeBuildSoil (M8-02). A hauler may put its load down in a depot: take → toDepot →
+ * dropDepot (M8-03).
  */
 export type Step = (typeof STEPS)[number];
 export const STEP_WANDER = 0;

@@ -1,5 +1,5 @@
-import type { DigController } from '@application/controllers/DigController';
-import type { DigViewModel } from '@application/presenters/DigPresenter';
+import type { DigController, DigTool } from '@application/controllers/DigController';
+import type { DigMarkRow, DigViewModel } from '@application/presenters/DigPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ChamberPurpose } from '@domain/world/Zone';
 import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
@@ -60,7 +60,7 @@ export function DigSection({ panel, controller, onArm, idle }: DigSectionProps) 
       </div>
       {armed && (
         <p className={styles.armed} role="status">
-          {t(`directives.digMarks.about.${armed}`)} {t('directives.digMarks.toolHint')}{' '}
+          {armedText(armed)}{' '}
           <button type="button" className={styles.link} onClick={() => controller.arm(null)}>
             {t('directives.cancel')}
           </button>
@@ -86,13 +86,9 @@ export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' |
   if (!model.available || (armed === null && !rejection)) return null;
   return (
     <PromptCard
-      icon={armed ?? 'dig'}
+      icon={armed === null || armed === 'entrance' ? 'dig' : armed}
       title={armed ? t(`directives.digMarks.tool.${armed}`) : t('layout.prompt.refused')}
-      text={
-        armed
-          ? `${t(`directives.digMarks.about.${armed}`)} ${t('directives.digMarks.toolHint')}`
-          : undefined
-      }
+      text={armed ? armedText(armed) : undefined}
       warning={
         rejection && {
           text: t('directives.rejected', { reason: t(`rejection.${rejection}`) }),
@@ -102,6 +98,17 @@ export function DigPrompt({ panel, controller }: Pick<DigSectionProps, 'panel' |
       onCancel={armed ? () => controller.arm(null) : undefined}
     />
   );
+}
+
+/** What the armed tool marks, and where to click. */
+function armedText(armed: DigTool): string {
+  const hint = armed === 'entrance' ? 'entranceHint' : 'toolHint';
+  return `${t(`directives.digMarks.about.${armed}`)} ${t(`directives.digMarks.${hint}`)}`;
+}
+
+/** What a mark will be: its name's key under `directives.digMarks.place`. */
+export function digMarkPlace(mark: Pick<DigMarkRow, 'upgrade' | 'purpose' | 'entrance'>) {
+  return mark.entrance ? 'entrance' : (mark.upgrade ?? mark.purpose ?? 'plain');
 }
 
 function DigList({ model, controller }: { model: DigViewModel; controller: DigController }) {
@@ -115,7 +122,7 @@ function DigList({ model, controller }: { model: DigViewModel; controller: DigCo
           <li key={mark.id} className={styles.mark} data-kind="dig">
             <span>
               {t(mark.order === 1 ? 'directives.digMarks.now' : 'directives.digMarks.waiting', {
-                place: t(`directives.digMarks.place.${mark.upgrade ?? mark.purpose ?? 'plain'}`),
+                place: t(`directives.digMarks.place.${digMarkPlace(mark)}`),
                 percent: formatInteger(mark.percentDug),
               })}
             </span>

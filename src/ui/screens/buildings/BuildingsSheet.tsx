@@ -29,9 +29,6 @@ const STRUCTURES: readonly UpgradeId[] = [
   'hollowPassage',
 ];
 
-/** What the colony builds in later steps (M8), shown locked till then. */
-const COMING = ['secondEntrance'] as const;
-
 export interface BuildingsSheetProps {
   /** Digging the marked chambers (M3-01, M3-02); omitted where nothing is dug. */
   readonly dig?: Omit<DigSectionProps, 'idle'>;
@@ -48,8 +45,8 @@ export interface BuildingsSheetProps {
 /**
  * Everything the colony builds, on one card at the left (M5-02h, ADR-0102; ADR-0105): the
  * chambers to mark and the soil carried out, the upgrades that are built things (the barn, the
- * special chambers), each the same upgrade as in the tree and begun from here too, and the M8
- * works still locked.
+ * special chambers), each the same upgrade as in the tree and begun from here too, and the
+ * works of the mound's soil (M8).
  */
 export function BuildingsSheet({
   dig,
@@ -78,8 +75,7 @@ export function BuildingsSheet({
         {dig && <Chambers dig={dig} directives={directives} />}
         {upgrades && <Structures upgrades={upgrades} />}
         {wilds && <WildsSection wilds={wilds} />}
-        <Earthworks works={works} onClose={onClose} />
-        <Coming />
+        <Earthworks works={works} dig={dig} onClose={onClose} />
       </div>
     </section>
   );
@@ -160,8 +156,9 @@ function Structures({ upgrades }: { upgrades: NonNullable<BuildingsSheetProps['u
 /** What the diggers build of the mound's soil in the garden (M8). */
 function Earthworks({
   works,
+  dig,
   onClose,
-}: Pick<BuildingsSheetProps, 'works'> & { onClose: () => void }) {
+}: Pick<BuildingsSheetProps, 'works' | 'dig'> & { onClose: () => void }) {
   return (
     <section data-testid="buildings-earthworks">
       <h2 className={styles.heading}>{t('buildings.earthworks')}</h2>
@@ -178,6 +175,7 @@ function Earthworks({
               works.onArm();
               onClose();
             }}
+            onMarkEntrance={dig && (() => markEntrance(dig, onClose))}
           />
         )}
       </ul>
@@ -185,19 +183,9 @@ function Earthworks({
   );
 }
 
-/** The works of a later milestone (M8): named, locked. */
-function Coming() {
-  return (
-    <section data-testid="buildings-coming">
-      <h2 className={styles.heading}>{t('buildings.coming')}</h2>
-      <ul className={styles.cards}>
-        {COMING.map((id) => (
-          <li key={id} className={styles.locked} data-testid={`building-${id}`}>
-            <span className={upgradeStyles.name}>{t(`buildings.later.${id}.name`)}</span>
-            <span className={styles.state}>{t(`buildings.later.${id}.about`)}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+/** The next click on the nest's slice marks the second way out (M8-04). */
+function markEntrance(dig: Omit<DigSectionProps, 'idle'>, close: () => void): void {
+  dig.controller.arm('entrance');
+  dig.onArm();
+  close();
 }

@@ -208,6 +208,8 @@ export type Command =
   /** A depot at (x, z) (M8-03), and depot `slot` given up with the food in it. */
   | { readonly type: 'PlaceDepot'; readonly x: number; readonly z: number }
   | { readonly type: 'RemoveDepot'; readonly slot: number }
+  /** A second way out of the nest, dug at column `x` of the slice (voxels, M8-04). */
+  | { readonly type: 'MarkEntrance'; readonly x: number }
   /** Marks a guard post at (x, z) mm (MS-10): the guards are shared among the posts. */
   | { readonly type: 'PlacePost'; readonly x: number; readonly z: number }
   /** Guard post `slot` is no more (MS-10). */

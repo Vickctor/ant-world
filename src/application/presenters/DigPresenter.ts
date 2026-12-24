@@ -1,6 +1,6 @@
 import type { RejectionCode } from '@domain/sim/Command';
 import type { ChamberPurpose } from '@domain/world/Zone';
-import type { DigController } from '../controllers/DigController';
+import type { DigController, DigTool } from '../controllers/DigController';
 import type { DiggingInfo } from '../diggingInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
@@ -16,13 +16,15 @@ export interface DigMarkRow {
   readonly purpose: ChamberPurpose | null;
   /** The upgrade it is dug for (M3-02b): it cannot be taken away. */
   readonly upgrade: 'sunChamber' | null;
+  /** The second way out (M8-04). */
+  readonly entrance: boolean;
 }
 
 export interface DigViewModel {
   /** False without a nest to dig: the section stays away. */
   readonly available: boolean;
-  /** The purpose the chamber tool is armed for, or null. */
-  readonly armed: ChamberPurpose | null;
+  /** What the tool is armed for, or null. */
+  readonly armed: DigTool | null;
   readonly marks: readonly DigMarkRow[];
   readonly maxMarks: number;
   /** The soil carried out to the mound: pellets, and whole mm³. */
@@ -37,7 +39,7 @@ export interface DigViewModel {
 const BASIC: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
 const WITH_TREASURY: readonly ChamberPurpose[] = [...BASIC, 'treasury'];
 
-const DIG_COMMANDS: readonly string[] = ['MarkDig', 'MarkChamber', 'ClearDigMark'];
+const DIG_COMMANDS: readonly string[] = ['MarkDig', 'MarkChamber', 'MarkEntrance', 'ClearDigMark'];
 
 /**
  * The colony panel's digging (M3-01, ADR-0053): the dig tool, the marks in the order they are
@@ -113,6 +115,6 @@ export class DigPresenter extends Presenter<DigViewModel> {
 export function digMarkRow(mark: DiggingInfo['marks'][number], k: number): DigMarkRow {
   const dug = mark.totalVoxels > 0 ? 1 - mark.leftVoxels / mark.totalVoxels : 1;
   const percentDug = Math.floor(Math.max(0, dug) * 100);
-  const { id, purpose, upgrade } = mark;
-  return { id, order: k + 1, percentDug, purpose, upgrade };
+  const { id, purpose, upgrade, entrance } = mark;
+  return { id, order: k + 1, percentDug, purpose, upgrade, entrance };
 }

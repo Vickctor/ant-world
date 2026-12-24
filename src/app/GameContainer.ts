@@ -248,6 +248,7 @@ function colonyWork(
     materials: world.materials,
     works: new AllSites([world.trails, world.works]),
     depots: { works: world.works, clock: world.state.clock },
+    doors: world.works.doors,
     capacity: world.capacity,
     pacer: new PrivationPace(MORTALITY_BALANCE, world.difficulty),
     weather: world.weather,
