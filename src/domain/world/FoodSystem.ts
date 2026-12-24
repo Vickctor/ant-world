@@ -89,9 +89,14 @@ export class FoodSystem implements SimSystem {
       food.drawnUpTo(Math.max(0, closed));
     } else if (closed > last) {
       const first = Math.max(last + 1, closed - this.#backlogSlots + 1);
-      for (let slot = first; slot <= closed; slot++) this.#drawSlot(food, weather, slot, context);
+      const { grounds } = context.state;
+      // The grounds rest slot by slot, so a long step finds them as the short ones would.
+      if (first > last + 1) grounds?.recover((first - last - 1) * this.#slotMs);
+      for (let slot = first; slot <= closed; slot++) {
+        this.#drawSlot(food, weather, slot, context);
+        grounds?.recover(this.#slotMs);
+      }
       food.drawnUpTo(closed);
-      context.state.grounds?.recover((closed - last) * this.#slotMs);
     }
     this.#settle(food, weather, now, context.events);
   }

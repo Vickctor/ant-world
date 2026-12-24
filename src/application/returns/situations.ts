@@ -52,6 +52,7 @@ export interface ReturnRules {
   readonly watchBelow: number;
   readonly poorBelow: number;
   readonly richFrom: number;
+  readonly richerBy: number;
   readonly ants: Readonly<Record<'forage' | 'dig' | 'guard' | 'clean', number>>;
   readonly keepIn: number;
 }
@@ -112,9 +113,10 @@ function hungry(facts: Facts): Situation | null {
 
 /** The nearest known area worth moving to, or null. */
 function richerGround({ areas, chosen }: GroundsInfo, rules: ReturnRules): GroundInfo | null {
+  const least = Math.max(rules.richFrom, (areas[chosen]?.richness ?? 1) + rules.richerBy);
   let best: GroundInfo | null = null;
   for (const ground of areas) {
-    if (!ground.known || ground.area === chosen || ground.richness < rules.richFrom) continue;
+    if (!ground.known || ground.area === chosen || ground.richness < least) continue;
     if (!best || far(ground) < far(best)) best = ground;
   }
   return best;

@@ -10,6 +10,8 @@ export const RETURN_BALANCE = {
   /** The gatherers' area is exhausted below the first; one worth moving to has the second. */
   poorBelow: GROUNDS_LOOK.poorBelow,
   richFrom: GROUNDS_LOOK.richFrom,
+  /** …and is richer than the gatherers' own by this much. */
+  richerBy: 0.15,
   /** How many ants an answer moves at most. */
   ants: { forage: 10, dig: 5, guard: 4, clean: 5 },
   /** The share of the gatherers an answer keeps at home. */

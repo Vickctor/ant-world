@@ -10,7 +10,7 @@ function colony() {
     shares: { forage: 20, clean: 2, dig: 2, guard: 0, reserve: 12 } as Record<string, number>,
     needs: { sugar: 90, protein: 90, cleanliness: 90 },
     chambers: { crowded: false, full: { sugar: false, protein: false }, young: 5, youngRoom: 10 },
-    richness: [1.2, 1, 1.1],
+    richness: [1.2, 0.9, 1.1],
     ration: 'full',
     busy: false,
   };
@@ -88,6 +88,14 @@ describe('ReturnPresenter', () => {
       s.richness[1] = 0.2;
     });
     expect(waiting()).toMatchObject([{ id: 'tired', amount: 20 }]);
+  });
+
+  it('sends nobody from a rich ground to a poorer one', () => {
+    const { waiting } = presenter((s) => {
+      s.needs.protein = 10;
+      s.richness[1] = 1.3;
+    });
+    expect(waiting()[0]?.answers.map(({ id }) => id)).not.toContain('richerGround');
   });
 
   it('asks three things at most, the most pressing first', () => {

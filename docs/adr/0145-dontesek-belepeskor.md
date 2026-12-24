@@ -14,7 +14,7 @@ A lista az utánaszámolás végén, egyszer készül, a kolónia akkori állapo
 | Helyzet | Mikor | Válaszok |
 | --- | --- | --- |
 | Fogy az élelem | a cukor vagy a fehérje 50% alatt | gazdagabb terület, több gyűjtő, takarékos adag |
-| Kimerült a terület | a gyűjtőterület „szegény” | ugyanaz |
+| Kimerült a terület | a gyűjtőterület „szegény” | ugyanaz (gazdagabb terület csak akkor, ha érezhetően jobb a mostaninál) |
 | Pók járt az úton | a távollétben pók ölt hangyát | több őr, a gyűjtők fele itthon marad |
 | Zsúfolt fiókakamra, vagy tele készlet | a kamrák szerint | új kamra és ásók, más petézési ütem |
 | Szemetes fészek | a tisztaság 50% alatt | szabad hangyák vagy gyűjtők takarítanak |

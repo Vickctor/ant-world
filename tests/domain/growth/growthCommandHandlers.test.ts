@@ -31,6 +31,13 @@ describe('GrowUp', () => {
     expect(check(game(40, ['brood', 'store'], 2))).toBeNull();
   });
 
+  it('counts the young too, as the laying does: a queen held back can always be helped', () => {
+    const state = game(28, ['brood', 'store'], 2);
+    Object.defineProperty(state.colony?.brood, 'total', { value: 20 });
+    expect(state.colony?.growth.layingFactor(48, GROWTH_BALANCE)).toBe(0);
+    expect(GrowUp.validate(state, { type: 'GrowUp' })).toBeNull();
+  });
+
   it('reaches the level for its points, and the queen lays again', () => {
     const state = game(60, ['brood', 'store'], 3);
     const growth = state.colony?.growth;

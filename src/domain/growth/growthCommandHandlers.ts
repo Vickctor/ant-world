@@ -7,7 +7,8 @@ import { needsMet } from './growthNeeds';
 export function toldLevel(state: SimState, balance: GrowthBalance): GrowthLevel | null {
   const { colony } = state;
   if (!colony) return null;
-  return colony.growth.told(colony.population.size, balance) ? colony.growth.next(balance) : null;
+  const { growth, population, brood } = colony;
+  return growth.told(population.size + brood.total, balance) ? growth.next(balance) : null;
 }
 
 /**

@@ -35,14 +35,15 @@ export function growthInfo(
   const next = colony.growth.next(balance);
   if (!next) return null;
   const { growth, population, brood } = colony;
+  const size = population.size + brood.total;
   return {
     level: growth.level,
     levels: balance.levels.length,
-    told: growth.told(population.size, balance),
+    told: growth.told(size, balance),
     ants: next.ants,
     points: next.points,
     havePoints: sim.missions?.points ?? 0,
     needs: next.needs.map((need) => ({ need, have: haveOf(sim, need) })),
-    held: 1 - growth.layingFactor(population.size + brood.total, balance),
+    held: 1 - growth.layingFactor(size, balance),
   };
 }

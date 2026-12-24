@@ -40,9 +40,13 @@ export class GroundFood {
     this.#parts = parts;
   }
 
-  /** Whether the scattered piece `item` comes, by its area's richness (`share` of it at 1). */
+  /**
+   * Whether the scattered piece `item` comes, by its area's richness (`share` of it at 1). Where
+   * nothing wears the grounds (kid mode) their luck does not count either.
+   */
   comes(item: FoodItem, grounds: ForageGrounds, share: number): boolean {
-    const chance = share * grounds.richness(grounds.areaAt(item.x, item.z));
+    const worn = grounds.rules.wear > 0;
+    const chance = share * (worn ? grounds.richness(grounds.areaAt(item.x, item.z)) : 1);
     const seed = fnvWord(fnvWord(FNV_START ^ KEEP_SALT, this.#parts.seed), item.id);
     return (mix32(seed) + 0.5) / UINT32 < chance;
   }

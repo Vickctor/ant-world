@@ -1,11 +1,16 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { FOOD_BALANCE } from '@content/balance/food';
+import { GROUNDS_BALANCE } from '@content/balance/grounds';
 import { SeededRng } from '@domain/core/SeededRng';
 import { StateHasher } from '@domain/core/StateHasher';
 import { bioMs, epochMs, MS_PER_DAY, MS_PER_HOUR, simMs } from '@domain/core/units';
 import type { SimState } from '@domain/sim/SimState';
 import type { SystemContext } from '@domain/sim/SimSystem';
+import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
 import { FoodSystem } from '@domain/world/FoodSystem';
+import { ForageGrounds } from '@domain/world/ForageGrounds';
+import { GroundFood } from '@domain/world/GroundFood';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
 import { foodSystem, GROUND } from '../../support/foodFixtures';
@@ -16,9 +21,13 @@ const SLOT_MS = FOOD_BALANCE.slotMs;
 const T0 = 1_800_000_123_456;
 
 /** A garden whose food system runs at the garden times the test asks for. */
-function garden(seed = 7, system: FoodSystem = foodSystem(seed)) {
+function garden(
+  seed = 7,
+  system: FoodSystem = foodSystem(seed),
+  grounds: ForageGrounds | null = null,
+) {
   const food = new SurfaceFood();
-  const state: SimState = { ...createState(seed), food };
+  const state: SimState = { ...createState(seed), food, grounds };
   const sink = new RecordingSink();
   const context: SystemContext = {
     state,
@@ -48,6 +57,31 @@ describe('FoodSystem', () => {
     at(T0);
     expect(food.items).toEqual([]);
     expect(food.lastSlot).toBe(Math.floor(T0 / SLOT_MS) - 1);
+  });
+
+  it('rests the grounds slot by slot, so a long step brings the food the short ones do', () => {
+    const tired = () => {
+      const spawner = new FoodSpawner(42, GROUND, FOOD_BALANCE);
+      const parts = { seed: 42, spawner, balance: FOOD_BALANCE, seasons: ALWAYS_SUMMER };
+      const ground = new GroundFood({ ...parts, areas: null, far: null, insectsAfterRain: 1 });
+      const grounds = new ForageGrounds(GROUNDS_BALANCE, DIFFICULTIES.normal.foraging, 42);
+      grounds.harvest(0, 0, 0, 1_000);
+      const system = new FoodSystem(spawner, FOOD_BALANCE, null, null, ground);
+      return { ...garden(42, system, grounds), grounds };
+    };
+    const [short, long] = [tired(), tired()];
+    const end = T0 + 10 * MS_PER_DAY;
+    for (let t = T0; t < end; t += SLOT_MS / 2) short.at(t);
+    short.at(end);
+    long.at(T0);
+    long.at(end);
+    const items = short.food.items.map((item) => item.data());
+    expect(items.length).toBeGreaterThan(0);
+    expect(long.food.items.map((item) => item.data())).toEqual(items);
+    expect(long.grounds.tired(long.grounds.home)).toBeCloseTo(
+      short.grounds.tired(short.grounds.home),
+      9,
+    );
   });
 
   it('leaves the same food in the same places live, in one long step and across a gap', () => {
