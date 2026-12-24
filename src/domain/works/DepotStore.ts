@@ -41,13 +41,13 @@ export class DepotStore {
     return stock.spoiled || stock.leftMg >= works.rules.depots.capacityMg ? null : depot;
   }
 
-  /** The standing depot at (x, z), where a hauler has come with its load. */
+  /** The standing depot at (x, z), where a hauler has come with its load; null: gone, or spoiled. */
   at(x: number, z: number): Depot | null {
-    const { works } = this.#parts;
+    const { works, food } = this.#parts;
     for (const depot of works.depots) {
       const { ring } = depot;
       if (ring.done && Math.hypot(ring.x - x, ring.z - z) <= 2 * works.rules.depots.ringMm) {
-        return depot;
+        return food.byId(depotFoodId(depot.slot))?.spoiled ? null : depot;
       }
     }
     return null;
