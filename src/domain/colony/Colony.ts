@@ -14,9 +14,16 @@ import { Queen } from './Queen';
 import { Rationing } from './Rationing';
 import { Rearing } from './Rearing';
 import { Stores } from './Stores';
-import type { Succession } from './succession';
 import { Treasury } from './Treasury';
 import { Waste } from './Waste';
+
+/** A new queen being raised after the old one's death (M10-08, schema 67). */
+export interface Succession {
+  /** 0 … 1: how far the raising is. */
+  progress: number;
+  /** The chamber the new queen will live in (Zone.id): the old one's. */
+  chamber: number;
+}
 
 /**
  * The ledgers of dying (M2-03) and of its life (M2-06); a colony without them starts with
@@ -159,9 +166,7 @@ export class Colony implements Hashable {
 
   /** How many workers it has. */
   get workers(): number {
-    let n = 0;
-    for (const ant of this.population.agents) if (ant.caste === 'worker') n++;
-    return n;
+    return this.population.countBy('worker');
   }
 
   /** Null once she is gone (and before a founding queen arrives, M4). */

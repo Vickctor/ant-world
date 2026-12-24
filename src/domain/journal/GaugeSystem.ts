@@ -1,4 +1,4 @@
-import { NEED_KINDS, type NeedKind } from '../colony/NeedsEvaluator';
+import { NEED_KINDS, type NeedKind } from '../colony/needKinds';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';

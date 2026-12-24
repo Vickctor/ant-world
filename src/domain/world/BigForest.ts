@@ -66,11 +66,18 @@ export class BigForest {
   readonly halfMm: number;
   readonly innerHalfMm: number;
   readonly layout: BigForestLayout;
+  /** The relief's waves with their directions worked out: `heightAt` runs for every step. */
+  readonly #waves: readonly (ReliefWave & { readonly cos: number; readonly sin: number })[];
 
   constructor(blueprint: BigForestBlueprint) {
     this.blueprint = blueprint;
     this.halfMm = blueprint.sizeMm / 2;
     this.innerHalfMm = blueprint.innerMm / 2;
+    this.#waves = blueprint.relief.waves.map((wave) => ({
+      ...wave,
+      cos: Math.cos(wave.angle),
+      sin: Math.sin(wave.angle),
+    }));
     this.layout = layOut(blueprint, this.halfMm, this.innerHalfMm);
   }
 
@@ -82,14 +89,14 @@ export class BigForest {
 
   /** The ground's height at (x, z): flat at the fine forest's edge, rolling beyond it. */
   heightAt(x: number, z: number): number {
-    const { rampMm, waves } = this.blueprint.relief;
+    const { rampMm } = this.blueprint.relief;
     const out = Math.max(Math.abs(x), Math.abs(z)) - this.innerHalfMm;
     if (out <= 0) return 0;
     const t = Math.min(1, out / rampMm);
     const ramp = t * t * (3 - 2 * t);
     let height = 0;
-    for (const w of waves) {
-      const along = x * Math.cos(w.angle) + z * Math.sin(w.angle);
+    for (const w of this.#waves) {
+      const along = x * w.cos + z * w.sin;
       height += w.amplitudeMm * Math.sin((2 * Math.PI * along) / w.wavelengthMm + w.phase);
     }
     return height * ramp;

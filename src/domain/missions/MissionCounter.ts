@@ -1,4 +1,5 @@
-import type { DomainEvent, DomainEventOf, EventSink, EventTap } from '../core/DomainEvent';
+import type { DomainEvent, DomainEventOf, EventSink } from '../core/DomainEvent';
+import type { EventTap } from '../sim/EventTap';
 import type { SimState } from '../sim/SimState';
 import type { MissionTask } from './Mission';
 import type { MissionDealer } from './MissionDealer';

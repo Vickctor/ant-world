@@ -61,10 +61,6 @@ export interface MadeObservation {
   readonly worldMs: number;
 }
 
-export function isObservationId(value: unknown): value is ObservationId {
-  return typeof value === 'string' && (OBSERVATION_IDS as readonly string[]).includes(value);
-}
-
 /** Whether an ant doing `activity` is what `observation` asks for. */
 export function observationMatches(
   observation: ObservationDefinition,

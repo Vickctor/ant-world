@@ -94,6 +94,11 @@ export class Population implements Hashable, NameRegistry {
     return null;
   }
 
+  /** The workers, in the population's order. */
+  workers(): readonly Ant[] {
+    return this.#agents.filter(({ caste }) => caste === 'worker');
+  }
+
   countBy(caste: Caste): number {
     return this.#byCaste[caste];
   }

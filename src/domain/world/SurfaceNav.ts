@@ -1,5 +1,6 @@
-import { Adjacency } from '../nav/Adjacency';
-import { MAX_CELL_COST, type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
+import type { Adjacency } from '../nav/Adjacency';
+import { MAX_CELL_COST, type NavGraph } from '../nav/NavGraph';
+import { gridAdjacency, nearestFree, openWays } from '../nav/squareGrid';
 import type { MarkData } from './MarkRegistry';
 import type { SurfaceTerrain } from './SurfaceTerrain';
 
@@ -22,9 +23,6 @@ export interface TrailLine {
   readonly laid: boolean;
   readonly points: readonly number[];
 }
-
-// biome-ignore format: a table
-const OFFSETS = Int8Array.of(1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1);
 
 /**
  * The surface's navigation grid (docs/ARCHITECTURE.md "Navigáció"): square cells over the
@@ -67,7 +65,8 @@ export class SurfaceNav implements NavGraph {
     this.#trails = trails;
     this.#trail = new Uint8Array(this.cellCount);
     this.#markBlocked(obstacles, clearanceMm);
-    this.adjacency = this.#buildAdjacency();
+    this.adjacency = gridAdjacency(this.side);
+    openWays(this.adjacency, this.#blocked, this.side);
   }
 
   /** Blocks the patch edge and every cell whose centre is within an obstacle's reach. */
@@ -93,22 +92,6 @@ export class SurfaceNav implements NavGraph {
         }
       }
     }
-  }
-
-  /** The 8-neighbour adjacency with every walkable cell's open directions. */
-  #buildAdjacency(): Adjacency {
-    const side = this.side;
-    const deltas: number[] = [];
-    const costs: number[] = [];
-    for (let k = 0; k < 8; k++) {
-      deltas.push((OFFSETS[k * 2] ?? 0) + side * (OFFSETS[k * 2 + 1] ?? 0));
-      costs.push(k < 4 ? STEP_STRAIGHT : STEP_DIAGONAL);
-    }
-    const adjacency = new Adjacency(this.cellCount, deltas, costs);
-    for (let cell = 0; cell < this.cellCount; cell++) {
-      adjacency.masks[cell] = this.#blocked[cell] === 0 ? this.#mask(cell) : 0;
-    }
-    return adjacency;
   }
 
   get version(): number {
@@ -197,25 +180,7 @@ export class SurfaceNav implements NavGraph {
 
   /** The walkable cell nearest to (x, z) within `radius` cells, or −1. */
   nearestWalkable(x: number, z: number, radius: number): number {
-    const home = this.cellAt(x, z);
-    const hi = home % this.side;
-    const hj = Math.floor(home / this.side);
-    let best = -1;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (let dj = -radius; dj <= radius; dj++) {
-      for (let di = -radius; di <= radius; di++) {
-        const i = hi + di;
-        const j = hj + dj;
-        if (i < 0 || j < 0 || i >= this.side || j >= this.side) continue;
-        const cell = i + j * this.side;
-        const distance = di * di + dj * dj;
-        if (this.#blocked[cell] === 0 && distance < bestDistance) {
-          best = cell;
-          bestDistance = distance;
-        }
-      }
-    }
-    return best;
+    return nearestFree(this.#blocked, this.side, this.cellAt(x, z), radius);
   }
 
   isWalkable(cell: number): boolean {
@@ -224,26 +189,6 @@ export class SurfaceNav implements NavGraph {
 
   neighbors(cell: number, outCells: Int32Array, outCosts: Uint8Array): number {
     return this.adjacency.read(cell, outCells, outCosts);
-  }
-
-  /** Which of the 8 directions lead to a free neighbour, as bits. */
-  #mask(cell: number): number {
-    const side = this.side;
-    const i = cell % side;
-    const j = Math.floor(cell / side);
-    let mask = 0;
-    for (let k = 0; k < 8; k++) {
-      const ni = i + (OFFSETS[k * 2] ?? 0);
-      const nj = j + (OFFSETS[k * 2 + 1] ?? 0);
-      if (ni < 0 || nj < 0 || ni >= side || nj >= side) continue;
-      if (this.#blocked[ni + nj * side] !== 0) continue;
-      // Diagonals only where both straight cells are free: no squeezing past a corner.
-      if (k >= 4 && (this.#blocked[ni + j * side] !== 0 || this.#blocked[i + nj * side] !== 0)) {
-        continue;
-      }
-      mask |= 1 << k;
-    }
-    return mask;
   }
 
   anchor(cell: number, out: Float32Array, offset: number): void {

@@ -128,14 +128,13 @@ describe('LaborAllocator', () => {
   it('calls the youngest of those outside home at night', () => {
     const agents = new AntAgents(colony());
     const order = oldestFirst(agents);
-    const jobs = new JobBoard();
     const world = { food: new SurfaceFood(), aphids: null };
     const young = order[3] ?? 0;
-    expect(allocator.keeps(agents, young, 'forage', colony(), jobs, world)).toBe(true);
+    expect(allocator.keeps(agents, young, 'forage', colony(), world)).toBe(true);
     const night = { ...world, outsideShare: 0.5 };
     // Five by day, three at night (2.5, rounded): the fourth oldest stays in.
-    expect(allocator.keeps(agents, young, 'forage', colony(), jobs, night)).toBe(false);
-    expect(allocator.keeps(agents, order[0] ?? 0, 'forage', colony(), jobs, night)).toBe(true);
+    expect(allocator.keeps(agents, young, 'forage', colony(), night)).toBe(false);
+    expect(allocator.keeps(agents, order[0] ?? 0, 'forage', colony(), night)).toBe(true);
   });
 
   it('lets the oldest workers go out, never the queen', () => {
@@ -385,14 +384,14 @@ describe('LaborAllocator', () => {
       const hauler = s.order.find((i) => s.agents.task[i] === TASK_HAUL);
       if (hauler === undefined) throw new Error('a hauler');
       // Three haul: without it two, below the three its share allows.
-      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(true);
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.world)).toBe(true);
       s.world.shares.set(outside(8, 34));
-      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.world)).toBe(false);
       s.world.shares.set(outside(0, 42));
-      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, s.world)).toBe(false);
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.world)).toBe(false);
       // Without directives (the measurement scene) the default split's two gatherers.
       const free = { food: s.world.food, aphids: s.world.aphids };
-      expect(directed.keeps(s.agents, hauler, 'forage', s.c, s.jobs, free)).toBe(false);
+      expect(directed.keeps(s.agents, hauler, 'forage', s.c, free)).toBe(false);
     });
 
     it('sends the gatherers and tenders with nothing to do searching near the nest', () => {
@@ -450,7 +449,7 @@ describe('LaborAllocator', () => {
           directed.choose(s.agents, i, OUTSIDE, s.c, s.jobs, rain, LATER),
         );
       }
-      expect(directed.keeps(s.agents, s.order[1] ?? 0, 'forage', s.c, s.jobs, rain)).toBe(false);
+      expect(directed.keeps(s.agents, s.order[1] ?? 0, 'forage', s.c, rain)).toBe(false);
       // When it stops they go again.
       expect(fill(s).haul + fill(s).tend).toBeGreaterThan(0);
     });
@@ -473,9 +472,9 @@ describe('LaborAllocator', () => {
       fill(day);
       const haulers = day.order.filter((i) => day.agents.task[i] === TASK_HAUL);
       const last = haulers.at(-1) ?? 0;
-      expect(directed.keeps(day.agents, last, 'forage', day.c, day.jobs, day.world)).toBe(true);
+      expect(directed.keeps(day.agents, last, 'forage', day.c, day.world)).toBe(true);
       const dark = { ...day.world, outsideShare: 0.5 };
-      expect(directed.keeps(day.agents, last, 'forage', day.c, day.jobs, dark)).toBe(false);
+      expect(directed.keeps(day.agents, last, 'forage', day.c, dark)).toBe(false);
     });
 
     it('splits the workers out but the scout, and keeps a share with nothing to do (M1-10)', () => {

@@ -1,11 +1,9 @@
-import { Adjacency } from '../nav/Adjacency';
-import { type NavGraph, STEP_DIAGONAL, STEP_STRAIGHT } from '../nav/NavGraph';
+import type { Adjacency } from '../nav/Adjacency';
+import type { NavGraph } from '../nav/NavGraph';
+import { gridAdjacency, nearestFree, openWays } from '../nav/squareGrid';
 import type { BigForest } from './BigForest';
 import { forestNormal, forestObstacles } from './forestGround';
 import type { GroundObstacle } from './SurfaceNav';
-
-// biome-ignore format: a table
-const OFFSETS = Int8Array.of(1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1);
 
 /**
  * The 20 m forest's coarse navigation grid (M7-02c2, ADR-0095): square cells of
@@ -43,7 +41,8 @@ export class CoarseForestNav implements NavGraph {
     this.#blockInnerAndEdge();
     for (const o of forestObstacles(forest)) this.#blockCircle(o, clearanceMm);
     for (const exit of exits) this.#blocked[this.cellAt(exit.x, exit.z)] = 0;
-    this.adjacency = this.#buildAdjacency();
+    this.adjacency = gridAdjacency(this.side);
+    openWays(this.adjacency, this.#blocked, this.side);
   }
 
   /** The fine forest's cells and the outermost ring. */
@@ -76,39 +75,6 @@ export class CoarseForestNav implements NavGraph {
     }
   }
 
-  #buildAdjacency(): Adjacency {
-    const side = this.side;
-    const deltas: number[] = [];
-    const costs: number[] = [];
-    for (let k = 0; k < 8; k++) {
-      deltas.push((OFFSETS[k * 2] ?? 0) + side * (OFFSETS[k * 2 + 1] ?? 0));
-      costs.push(k < 4 ? STEP_STRAIGHT : STEP_DIAGONAL);
-    }
-    const adjacency = new Adjacency(this.cellCount, deltas, costs);
-    for (let cell = 0; cell < this.cellCount; cell++) {
-      adjacency.masks[cell] = this.#blocked[cell] === 0 ? this.#mask(cell) : 0;
-    }
-    return adjacency;
-  }
-
-  #mask(cell: number): number {
-    const side = this.side;
-    const i = cell % side;
-    const j = Math.floor(cell / side);
-    let mask = 0;
-    for (let k = 0; k < 8; k++) {
-      const ni = i + (OFFSETS[k * 2] ?? 0);
-      const nj = j + (OFFSETS[k * 2 + 1] ?? 0);
-      if (ni < 0 || nj < 0 || ni >= side || nj >= side) continue;
-      if (this.#blocked[ni + nj * side] !== 0) continue;
-      if (k >= 4 && (this.#blocked[ni + j * side] !== 0 || this.#blocked[i + nj * side] !== 0)) {
-        continue;
-      }
-      mask |= 1 << k;
-    }
-    return mask;
-  }
-
   /** The cell under (x, z), clamped to the forest. */
   cellAt(x: number, z: number): number {
     return this.#index(x) + this.#index(z) * this.side;
@@ -116,23 +82,7 @@ export class CoarseForestNav implements NavGraph {
 
   /** The walkable cell nearest to (x, z) within `radius` cells, or −1. */
   nearestWalkable(x: number, z: number, radius: number): number {
-    const hi = this.#index(x);
-    const hj = this.#index(z);
-    let best = -1;
-    let bestDistance = Number.POSITIVE_INFINITY;
-    for (let dj = -radius; dj <= radius; dj++) {
-      for (let di = -radius; di <= radius; di++) {
-        const i = hi + di;
-        const j = hj + dj;
-        if (i < 0 || j < 0 || i >= this.side || j >= this.side) continue;
-        const distance = di * di + dj * dj;
-        if (this.#blocked[i + j * this.side] === 0 && distance < bestDistance) {
-          best = i + j * this.side;
-          bestDistance = distance;
-        }
-      }
-    }
-    return best;
+    return nearestFree(this.#blocked, this.side, this.cellAt(x, z), radius);
   }
 
   isWalkable(cell: number): boolean {

@@ -1,5 +1,6 @@
 import type { WeatherKind } from '@domain/climate/Weather';
-import type { NeedKind, NeedLevel, NeedStatus } from '@domain/colony/NeedsEvaluator';
+import type { NeedLevel } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind, NeedStatus } from '@domain/colony/needKinds';
 import { MS_PER_DAY, MS_PER_MINUTE } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { GamePhase } from '@domain/time/GamePhase';

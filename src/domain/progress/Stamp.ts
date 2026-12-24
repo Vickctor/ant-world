@@ -77,7 +77,3 @@ export interface EarnedStamp {
   readonly id: StampId;
   readonly worldMs: number;
 }
-
-export function isStampId(value: unknown): value is StampId {
-  return typeof value === 'string' && (STAMP_IDS as readonly string[]).includes(value);
-}

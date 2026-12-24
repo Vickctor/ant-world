@@ -30,12 +30,6 @@ interface MutableContext {
   rescueTo: number;
 }
 
-/**
- * Runs the colony's rules once per economy period (1 s), in their fixed order, with the
- * biological time since the last run. Without a colony it waits. Where the game has weather
- * (M1-09), the rules see it and the moisture of the nest's chambers: where the young lie, the
- * store chamber, and every zone (M2-02).
- */
 /** How many of the colony's workers rest as the reserve now, and eat less (M2-07g). */
 export interface RestingCount {
   of(state: SimState): number;
@@ -49,6 +43,12 @@ export interface RuleWarmth {
   readonly winter?: WinterQuarters;
 }
 
+/**
+ * Runs the colony's rules once per economy period (1 s), in their fixed order, with the
+ * biological time since the last run. Without a colony it waits. Where the game has weather
+ * (M1-09), the rules see it and the moisture of the nest's chambers: where the young lie, the
+ * store chamber, and every zone (M2-02).
+ */
 export class RuleSystem implements SimSystem {
   readonly id = 'economy';
   readonly periodMs = ECONOMY_PERIOD_MS;

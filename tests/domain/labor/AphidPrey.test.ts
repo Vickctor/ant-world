@@ -1,5 +1,6 @@
 import type { Colony } from '@domain/colony/Colony';
-import type { NeedStatus, NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
+import type { NeedStatus } from '@domain/colony/needKinds';
 import { AphidPrey } from '@domain/labor/AphidPrey';
 import type { AphidColony } from '@domain/world/AphidColony';
 import { describe, expect, it } from 'vitest';

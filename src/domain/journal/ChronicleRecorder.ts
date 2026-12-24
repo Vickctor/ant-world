@@ -1,5 +1,6 @@
-import type { DomainEvent, DomainEventOf, EventSink, EventTap } from '../core/DomainEvent';
+import type { DomainEvent, DomainEventOf, EventSink } from '../core/DomainEvent';
 import { MS_PER_DAY } from '../core/units';
+import type { EventTap } from '../sim/EventTap';
 import type { SimState } from '../sim/SimState';
 import type { FoodKind } from '../world/FoodItem';
 import type { ChronicleScribe } from './ChronicleScribe';

@@ -1,4 +1,4 @@
-import { mg } from '../core/units';
+import { MS_PER_HOUR, mg } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -6,8 +6,6 @@ import type { SpeciesProfile } from '../species/SpeciesProfile';
 import { REGION_SURFACE } from '../world/Region';
 import type { Calendar } from './Calendar';
 import type { DayBalance } from './DayCycle';
-
-const MS_PER_HOUR = 3_600_000;
 
 /**
  * The garden's time of day (M1-12, ADR-0030), once a second after the weather: works the

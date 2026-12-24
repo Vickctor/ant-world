@@ -45,12 +45,14 @@ export class LoneAnts {
     for (let i = 0; i < agents.count; i++) {
       if (moves.region[i] !== REGION_SURFACE || agents.ants[i]?.caste !== 'worker') continue;
       moves.position(i, at, 0);
-      const [ax = 0, , az = 0] = at;
+      const ax = at[0] ?? 0;
+      const az = at[2] ?? 0;
       const gap = Math.hypot(ax - x, az - z);
-      if (gap >= best || !this.#exposed(i, ax, az, mouth)) continue;
-      if (squads?.isHurt(agents.ids[i] ?? 0)) continue;
+      if (gap >= best || squads?.isHurt(agents.ids[i] ?? 0)) continue;
       // Near a strong guard post it dares not (MS-10).
       if (squads?.guards?.covers(ax, az)) continue;
+      // Last, since it looks at everyone again.
+      if (!this.#exposed(i, ax, az, mouth)) continue;
       best = gap;
       found = i;
       this.x = ax;
@@ -71,8 +73,8 @@ export class LoneAnts {
     for (let i = 0; i < agents.count; i++) {
       if (i === ant || moves.region[i] !== REGION_SURFACE) continue;
       moves.position(i, this.#at, 0);
-      const [ax = 0, , az = 0] = this.#at;
-      if (Math.hypot(ax - x, az - z) <= radiusMm && ++others > ants) return false;
+      const gap = Math.hypot((this.#at[0] ?? 0) - x, (this.#at[2] ?? 0) - z);
+      if (gap <= radiusMm && ++others > ants) return false;
     }
     return true;
   }

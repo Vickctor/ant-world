@@ -1,5 +1,6 @@
 import type { Ant } from '../colony/Ant';
 import type { EventSink } from '../core/DomainEvent';
+import { drawRng } from '../core/drawRng';
 import { hashString } from '../core/hash';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Shelter } from '../labor/Shelter';
@@ -9,7 +10,7 @@ import { NPC_PERIOD_MS } from '../sim/timing';
 import type { SpiderBite } from '../spider/SpiderBite';
 import type { GardenDays } from '../spider/SpiderSystem';
 import { AntsAt } from '../squad/AntsAt';
-import { isWeak, storyRng } from '../story/storyDraws';
+import { isWeak } from '../story/storyDraws';
 import type { SeasonOf } from '../time/Season';
 import type { WebBalance } from './WebBalance';
 import { alongWay, type WebRoutes } from './WebRoutes';
@@ -100,7 +101,7 @@ export class WebSystem implements SimSystem {
   /** A drawn place on one of the ants' ways, clear of both its ends; null where there is none. */
   #place(state: SimState, { nextId }: WebWatch): { x: number; z: number } | null {
     const { seed, routes, balance, entrance } = this.#parts;
-    const rng = storyRng(PLACE_SALT, seed, nextId);
+    const rng = drawRng(PLACE_SALT, seed, nextId);
     const ways = routes.ways(state);
     const [from, to] = balance.along;
     for (let attempt = 0; attempt < ATTEMPTS && ways.length > 0; attempt++) {
@@ -131,7 +132,7 @@ export class WebSystem implements SimSystem {
   /** A whole number between the two, the same for web `nextId` whenever asked. */
   #draw({ nextId }: WebWatch, [from, to]: readonly [number, number]): number {
     const { seed } = this.#parts;
-    return from + Math.floor(storyRng(GAP_SALT ^ to, seed, nextId).float() * (to - from + 1));
+    return from + Math.floor(drawRng(GAP_SALT ^ to, seed, nextId).float() * (to - from + 1));
   }
 
   #end(state: SimState, webs: WebWatch, torn: boolean, events: EventSink): void {
@@ -158,8 +159,8 @@ export class WebSystem implements SimSystem {
     if (shelter.keepsIn(state) || state.day?.nightRest) return null;
     if (state.temporary?.seal.keepsIn) return null;
     if (state.marks?.covers('avoid', web.x, web.z)) return null;
-    const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
-    const roll = storyRng(PREY_SALT, seed, web.id * 16 + web.caught).float();
+    const workers = state.colony?.population.workers() ?? [];
+    const roll = drawRng(PREY_SALT, seed, web.id * 16 + web.caught).float();
     return workers[Math.floor(roll * workers.length)] ?? null;
   }
 }

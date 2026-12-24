@@ -8,7 +8,6 @@ import type { ObservationId } from '../progress/Observation';
 import type { StampId } from '../progress/Stamp';
 import type { UpgradeId } from '../projects/Upgrade';
 import type { RejectionCode } from '../sim/Command';
-import type { SimState } from '../sim/SimState';
 import type { SquadEndReason } from '../squad/Squads';
 import type { SpellKind } from '../story/WinterSpell';
 import type { GamePhase } from '../time/GamePhase';
@@ -226,10 +225,4 @@ export type DomainEventOf<K extends DomainEventType> = Extract<DomainEvent, { re
 /** Where the model writes its events: the live event bus, or the away journal during catch-up. */
 export interface EventSink {
   emit(event: DomainEvent): void;
-}
-
-/** Reads the model's events on their way to where they go (the chronicle, the missions). */
-export interface EventTap {
-  /** The sink for one step: `state`'s events, passed on to `inner`. */
-  through(state: SimState, inner: EventSink): EventSink;
 }

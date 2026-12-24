@@ -1,6 +1,6 @@
+import { drawRng } from '../core/drawRng';
 import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
-import { SeededRng } from '../core/SeededRng';
 import type { SeasonOf } from '../time/Season';
 import type { FarCells } from './ExploredBand';
 import type { FoodItem } from './FoodItem';
@@ -56,7 +56,7 @@ export class GroundFood {
     const { seed, spawner, balance, seasons, areas, insectsAfterRain } = this.#parts;
     const area = grounds.chosen;
     if (area === null || weather.raining) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ CHOSEN_SALT, seed), slot)));
+    const rng = drawRng(CHOSEN_SALT, seed, slot);
     const season = balance.seasons[seasons.seasonAt(slot * balance.slotMs)];
     const rate = grounds.balance.chosenChance * grounds.richness(area);
     if (!rng.chance(Math.min(1, balance.chancePerSlot * rate * season.chance))) return null;

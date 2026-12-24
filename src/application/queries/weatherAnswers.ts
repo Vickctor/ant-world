@@ -1,5 +1,6 @@
 import { WEATHER_KINDS, type Weather, type WeatherKind } from '@domain/climate/Weather';
 import type { WeatherChain } from '@domain/climate/WeatherChain';
+import { MS_PER_MINUTE } from '@domain/core/units';
 import type { DewForecast, StormInfo, WeatherInfo } from '../SimulationPort';
 
 /** When the dew lies, and how much each weather's night leaves (DayCycle, M5-02d). */
@@ -25,7 +26,6 @@ export interface DawnClock {
   readonly sunriseMin: number;
 }
 
-const MS_PER_MINUTE = 60_000;
 const MINUTES_PER_DAY = 24 * 60;
 /** The next dawn is at most a day away: the chain is asked this many hours ahead. */
 const DAWN_HOURS = 26;

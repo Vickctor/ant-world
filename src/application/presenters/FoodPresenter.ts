@@ -1,3 +1,4 @@
+import { MS_PER_HOUR } from '@domain/core/units';
 import { mainOf } from '@domain/labor/DemandPlanner';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { isMaterialKind } from '@domain/world/FoodItem';
@@ -47,7 +48,6 @@ export interface FoodViewModel {
 }
 
 const NONE: FoodViewModel = { card: null };
-const MS_PER_HOUR = 3_600_000;
 
 /**
  * The card of the piece of food the player clicked (M5-02e, ADR-0091): what is left of it, as

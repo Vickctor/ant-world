@@ -107,15 +107,15 @@ export class NpcSystem implements SimSystem {
   }
 }
 
-/**
- * Once a second the demand planner looks over the colony's jobs. The marked places dug out
- * are taken off first, so the next one is dug (M3-01).
- */
 /** What follows the dug chambers into the places the ants go (M3-02, `ZoneGrowth`). */
 export interface PlaceGrowth {
   update(): void;
 }
 
+/**
+ * Once a second the demand planner looks over the colony's jobs. The marked places dug out
+ * are taken off first, so the next one is dug (M3-01).
+ */
 export class LaborPlanSystem implements SimSystem {
   readonly id = 'labor';
   readonly periodMs = ECONOMY_PERIOD_MS;

@@ -1,4 +1,4 @@
-import { NEED_KINDS, type NeedKind } from '../colony/NeedsEvaluator';
+import { NEED_KINDS, type NeedKind } from '../colony/needKinds';
 import type { StateHasher } from '../core/StateHasher';
 import { finite, flag, list, oneOf, record } from '../sim/saveFields';
 

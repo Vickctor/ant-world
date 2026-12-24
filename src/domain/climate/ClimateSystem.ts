@@ -1,4 +1,5 @@
 import type { EventSink } from '../core/DomainEvent';
+import { MS_PER_HOUR } from '../core/units';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
@@ -101,7 +102,7 @@ export class ClimateSystem implements SimSystem {
   #snow(moisture: Moisture, kind: WeatherKind, midMs: number): void {
     const snow = this.#moisture.snow;
     if (!snow || (kind !== 'snow' && moisture.snowMm <= 0)) return;
-    const hours = this.#moisture.slotMs / 3_600_000;
+    const hours = this.#moisture.slotMs / MS_PER_HOUR;
     moisture.snowMm = snowAfter(moisture.snowMm, kind, this.#air.airAt(midMs, kind), hours, snow);
   }
 }

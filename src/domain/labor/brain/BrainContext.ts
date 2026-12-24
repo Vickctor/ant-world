@@ -51,9 +51,9 @@ export interface BrainBalance {
     readonly takeSoilMs: number;
     readonly placeSoilMs: number;
   };
-  /** Carrying the nest's waste out (M1-10). */
   /** Digging (M3-01). */
   readonly dig: { readonly digMs: number; readonly dropMs: number };
+  /** Carrying the nest's waste out (M1-10). */
   readonly clean: {
     readonly loadMg: number;
     readonly pickMs: number;

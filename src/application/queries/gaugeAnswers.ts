@@ -1,5 +1,5 @@
-import type { NeedKind } from '@domain/colony/NeedsEvaluator';
-import { NEED_KINDS } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind } from '@domain/colony/needKinds';
+import { NEED_KINDS } from '@domain/colony/needKinds';
 import type { GaugeLevel, GaugeWatch } from '@domain/journal/GaugeWatch';
 
 export type { GaugeLevel };

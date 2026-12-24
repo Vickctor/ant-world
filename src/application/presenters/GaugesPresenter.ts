@@ -1,5 +1,5 @@
 import { GAUGE_BALANCE } from '@content/balance/gauges';
-import type { NeedKind } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind } from '@domain/colony/needKinds';
 import { MS_PER_HOUR } from '@domain/core/units';
 import type { ShareKind } from '@domain/labor/WorkKind';
 import type { GaugeInfo, GaugeLevel } from '../queries/gaugeAnswers';

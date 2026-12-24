@@ -1,5 +1,6 @@
 import { newStorm, Storm } from '../climate/Storm';
 import type { EventSink } from '../core/DomainEvent';
+import { drawRng } from '../core/drawRng';
 import { hashString } from '../core/hash';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { SimState } from '../sim/SimState';
@@ -8,7 +9,7 @@ import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import type { GardenDays } from '../spider/SpiderSystem';
 import type { SeasonOf } from '../time/Season';
 import type { StoryBalance } from './StoryBalance';
-import { isWeak, storyRng } from './storyDraws';
+import { isWeak } from './storyDraws';
 import { SPELL_KINDS, type SpellKind } from './WinterSpell';
 
 const GAP_SALT = hashString('story-gap');
@@ -80,7 +81,7 @@ export class StorySystem implements SimSystem {
     if (seasons.seasonAt(now) !== 'winter') {
       return feast.fall(state, day, events) ? 'feast' : 'quiet';
     }
-    const roll = storyRng(SPELL_SALT, seed, day).float();
+    const roll = drawRng(SPELL_SALT, seed, day).float();
     const kind = SPELL_KINDS[Math.floor(roll * SPELL_KINDS.length)] ?? 'thaw';
     beginSpell(state, kind, balance.winter.hours * hourMs, events);
     return 'quiet';
@@ -110,7 +111,7 @@ export class StorySystem implements SimSystem {
   }
 
   #draw(salt: number, day: number): number {
-    return storyRng(salt, this.#parts.seed, day).float();
+    return drawRng(salt, this.#parts.seed, day).float();
   }
 }
 

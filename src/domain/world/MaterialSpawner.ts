@@ -1,6 +1,6 @@
-import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
+import { drawRng } from '../core/drawRng';
+import { hashString } from '../core/hash';
 import type { Rng } from '../core/Rng';
-import { SeededRng } from '../core/SeededRng';
 import { ALWAYS_SUMMER, type Season, type SeasonOf } from '../time/Season';
 import type { FoodItem, MaterialKind } from './FoodItem';
 import { type ForestLayout, saplingTrunkMm } from './ForestLayout';
@@ -76,7 +76,7 @@ export class MaterialSpawner {
   /** The material slot `slot` brings, or null; rain brings none. */
   draw(slot: number, weather: SlotWeather = DRY_SLOT): FoodItem | null {
     if (weather.raining || this.places.length === 0) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ MATERIAL_SALT, this.#seed), slot)));
+    const rng = drawRng(MATERIAL_SALT, this.#seed, slot);
     if (!rng.chance(this.#balance.chancePerSlot)) return null;
     const season = this.#seasons.seasonAt(slot * this.#slotMs);
     const kind = this.#kind(rng, season);

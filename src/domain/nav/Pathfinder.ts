@@ -148,7 +148,7 @@ export class Pathfinder {
         entry.lastUse = ++this.#uses;
         if (entry.field.navVersion !== graph.version && this.#rebuildBudget > 0) {
           this.#rebuildBudget--;
-          this.#build(region, graph, goal, entry.field);
+          this.#build(graph, goal, entry.field);
         }
         return entry.field;
       }
@@ -157,7 +157,7 @@ export class Pathfinder {
     if (!oldest) throw new Error('Empty field cache');
     oldest.goal = goal;
     oldest.lastUse = ++this.#uses;
-    this.#build(region, graph, goal, oldest.field);
+    this.#build(graph, goal, oldest.field);
     return oldest.field;
   }
 
@@ -307,7 +307,7 @@ export class Pathfinder {
     return farthest;
   }
 
-  #build(_region: RegionId, graph: NavGraph, goal: number, field: DistanceField): void {
+  #build(graph: NavGraph, goal: number, field: DistanceField): void {
     field.reset(graph, goal);
     this.#builds++;
   }

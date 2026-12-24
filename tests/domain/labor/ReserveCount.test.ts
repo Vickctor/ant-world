@@ -1,5 +1,5 @@
 import { LABOR_BALANCE } from '@content/balance/labor';
-import { NEED_KINDS } from '@domain/colony/NeedsEvaluator';
+import { NEED_KINDS } from '@domain/colony/needKinds';
 import { GaugeWatch } from '@domain/journal/GaugeWatch';
 import type { DirectiveView } from '@domain/labor/LaborSystems';
 import { ReserveCount } from '@domain/labor/ReserveCount';

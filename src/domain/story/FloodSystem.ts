@@ -1,7 +1,7 @@
 import type { Storm } from '../climate/Storm';
 import type { Ant } from '../colony/Ant';
-import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
-import { SeededRng } from '../core/SeededRng';
+import { drawRng } from '../core/drawRng';
+import { hashString } from '../core/hash';
 import { mg } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { SimState } from '../sim/SimState';
@@ -100,9 +100,7 @@ export class FloodSystem implements SimSystem {
     if (!colony || !difficulty.huntKills) return;
     const scale = difficulty.huntToll * (storm.mild ? balance.mildScale : 1);
     const expected = (colony.workers * balance.drownShare * scale) / slots;
-    const rng = new SeededRng(
-      mix32(fnvWord(fnvWord(FNV_START ^ FLOOD_SALT, this.#parts.seed >>> 0), slot >>> 0)),
-    );
+    const rng = drawRng(FLOOD_SALT, this.#parts.seed, slot);
     // The fraction is a chance, so on average as many drown as expected.
     const count = Math.floor(expected + rng.float());
     for (let k = 0; k < count && !difficulty.spares(colony.workers, colony.heldWorkers); k++) {
@@ -118,7 +116,7 @@ export class FloodSystem implements SimSystem {
 
 /** The workers in the nest now (all of them where nobody has a place). */
 function indoors({ colony, labor }: SimState): readonly Ant[] {
-  const workers = colony?.population.agents.filter(({ caste }) => caste === 'worker') ?? [];
+  const workers = colony?.population.workers() ?? [];
   if (!labor) return workers;
   const { agents, moves } = labor;
   const out = new Set<number>();

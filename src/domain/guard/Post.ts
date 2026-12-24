@@ -12,11 +12,6 @@ export function isWatch(squad: { readonly slot: number }): boolean {
   return squad.slot >= FIRST_WATCH;
 }
 
-/** The post the watch numbered `slot` keeps. */
-export function postOf(slot: number): number {
-  return slot - FIRST_WATCH;
-}
-
 /** A guard post as plain data: where it is, its watch, and what it has done about the spider. */
 export interface PostData {
   /** 1 … the most posts; `ENTRANCE_POST` for the one nobody marked. */

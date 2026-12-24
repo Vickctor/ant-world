@@ -1,10 +1,9 @@
 import type { Caste } from '@domain/colony/Ant';
 import type { Colony } from '@domain/colony/Colony';
 import type { DepartureCause } from '@domain/colony/Departed';
+import { MS_PER_DAY } from '@domain/core/units';
 import type { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import type { EarnedStamp } from '@domain/progress/Stamp';
-
-const MS_PER_DAY = 86_400_000;
 
 /** An ant the colony remembers (the queen, and the ones the player knew), for its closing page. */
 export interface RememberedAnt {

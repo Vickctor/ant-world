@@ -165,7 +165,7 @@ export class Cleaning implements Errand {
     if (
       job &&
       !this.#middenAvoided(ctx) &&
-      this.#allocator.keeps(agents, i, 'clean', ctx.colony, kit.jobs, ctx) &&
+      this.#allocator.keeps(agents, i, 'clean', ctx.colony, ctx) &&
       kit.jobs.claim(job)
     ) {
       agents.job[i] = job.id;

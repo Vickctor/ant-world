@@ -1,5 +1,6 @@
-import type { NeedKind } from '@domain/colony/NeedsEvaluator';
+import type { NeedKind } from '@domain/colony/needKinds';
 import type { Unsubscribe } from '@domain/core/EventBus';
+import { MS_PER_MINUTE } from '@domain/core/units';
 import type { GameLoop } from '../loop/GameLoop';
 import type { LoopSpeed } from '../loop/loopTiming';
 import type { SimulationPort } from '../SimulationPort';
@@ -38,8 +39,6 @@ export interface SlowDownSources {
 
 /** The part of the loop the player sets. */
 export type SpeedLoop = Pick<GameLoop, 'paused' | 'speed' | 'setPaused' | 'setSpeed'>;
-
-const MS_PER_MINUTE = 60_000;
 
 /**
  * The game's speed on the HUD (MS-01, ADR-0061): pause and three speeds. When something wants

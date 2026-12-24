@@ -1,6 +1,7 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import type { Ant } from '../colony/Ant';
 import { loseQueen, queenCanBeLost } from '../colony/succession';
+import { MS_PER_MINUTE } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Shelter } from '../labor/Shelter';
 import type { Prey } from '../prey/Prey';
@@ -14,8 +15,6 @@ import type { LoneAnts } from './LoneAnts';
 import type { SpiderBalance } from './SpiderBalance';
 import type { SpiderBite } from './SpiderBite';
 import type { SpiderVisits } from './SpiderVisits';
-
-const MS_PER_MINUTE = 60_000;
 
 /** The garden's clock, in the player's time zone. */
 export interface GardenDays {
@@ -130,7 +129,7 @@ export class SpiderSystem implements SimSystem {
       Math.ceil(balance.awayAppetite * difficulty.huntToll),
     );
     while (!shelter.keepsIn(state) && this.#hungry(state, prey, most)) {
-      const workers = state.colony?.population.agents.filter(({ caste }) => caste === 'worker');
+      const workers = state.colony?.population.workers();
       const ant = workers?.[visits.victim(prey.id, prey.meals, workers.length)];
       if (!ant) return;
       this.#take(context, prey, ant, this.#due(prey));

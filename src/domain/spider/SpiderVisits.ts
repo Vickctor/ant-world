@@ -1,5 +1,6 @@
 import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import { SeededRng } from '../core/SeededRng';
+import { MS_PER_MINUTE } from '../core/units';
 import type { PreyVisit } from '../prey/Prey';
 import { PREY_IDS_PER_SLOT, type PreyVisits } from '../prey/PreyVisits';
 import type { SpiderBalance } from './SpiderBalance';
@@ -7,7 +8,6 @@ import type { SpiderBalance } from './SpiderBalance';
 const DAY_SALT = hashString('spider-day');
 const APPETITE_SALT = hashString('spider-appetite');
 const PREY_SALT = hashString('spider-prey');
-const MINUTE_MS = 60_000;
 
 /** The spider takes the last id of the slot it comes in: no other insect of the garden has it. */
 const SPIDER_PLACE = PREY_IDS_PER_SLOT - 1;
@@ -39,7 +39,7 @@ export class SpiderVisits {
 
   /** The visit that begins at garden time `at`. */
   from(at: number): PreyVisit {
-    const arrivesAt = Math.floor(at / MINUTE_MS) * MINUTE_MS;
+    const arrivesAt = Math.floor(at / MS_PER_MINUTE) * MS_PER_MINUTE;
     const id = this.#visits.slotOf(arrivesAt) * PREY_IDS_PER_SLOT + SPIDER_PLACE;
     return this.#visits.call(id, 'spider', arrivesAt, []);
   }

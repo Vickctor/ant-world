@@ -1,6 +1,7 @@
-import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
+import { drawRng } from '../core/drawRng';
+import { hashString } from '../core/hash';
 import type { Rng } from '../core/Rng';
-import { SeededRng } from '../core/SeededRng';
+import { MS_PER_MINUTE } from '../core/units';
 import type { ExploredBand } from '../world/ExploredBand';
 import type { ForestArea } from '../world/ForestAreas';
 import type { ForestRegions } from '../world/ForestRegions';
@@ -37,7 +38,6 @@ const AREA_SALT = hashString('area-prey');
 const FAR_RARE_SALT = hashString('far-rare-prey-slot');
 /** How far (coarse cells) round a spot in the band a free cell may be. */
 const FAR_SEARCH_CELLS = 2;
-const MINUTE_MS = 60_000;
 /** How far (cells) round a drawn point a free cell may be. */
 const PLACE_SEARCH_CELLS = 6;
 
@@ -83,7 +83,7 @@ export class PreyVisits {
   /** The visit slot `slot` brings; `plants`: those with aphids, for a ladybird larva. */
   draw(slot: number, plants: readonly number[]): PreyVisit {
     const { slotMs } = this.#balance;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), slot)));
+    const rng = drawRng(SALT, this.#seed, slot);
     const usual = this.#pickKind(rng);
     const rare = this.#rare(slot, RARE_SALT, this.#balance.rare.chance);
     const arrivesAt = wholeMinute(slot * slotMs + rng.float() * slotMs);
@@ -100,7 +100,7 @@ export class PreyVisits {
     const far = this.#far;
     const strength = far ? far.band.strength(regions) : 0;
     if (!far || !regions || strength <= 0) return null;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ FAR_SALT, this.#seed), slot)));
+    const rng = drawRng(FAR_SALT, this.#seed, slot);
     if (!rng.chance(far.band.chance * strength)) return null;
     const usual = this.#pickKind(rng);
     const rare = this.#rare(slot, FAR_RARE_SALT, this.#balance.rare.farChance);
@@ -125,7 +125,7 @@ export class PreyVisits {
     const shares = this.#balance.areas?.[area];
     if (area === 'plain' || !shares || visit.kind === 'larva') return visit;
     const { kinds } = this.#balance;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ AREA_SALT, this.#seed), visit.id)));
+    const rng = drawRng(AREA_SALT, this.#seed, visit.id);
     const kind = pick(rng, (k) => (k === 'larva' ? 0 : kinds[k].weight * (shares[k] ?? 1)));
     return kind ? { ...visit, kind } : visit;
   }
@@ -149,7 +149,7 @@ export class PreyVisits {
     plants: readonly number[],
     withinMm = this.#halfMm,
   ): PreyVisit {
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ SALT, this.#seed), id)));
+    const rng = drawRng(SALT, this.#seed, id);
     const fromMm = withinMm < this.#halfMm ? this.#balance.ground.debugFromMm : undefined;
     return this.#visit(id, kind, wholeMinute(worldMs), plants, rng, withinMm, fromMm);
   }
@@ -202,7 +202,7 @@ export class PreyVisits {
    */
   #rare(slot: number, salt: number, chance: number): PreyKind | null {
     const { weights } = this.#balance.rare;
-    const rng = new SeededRng(mix32(fnvWord(fnvWord(FNV_START ^ salt, this.#seed), slot)));
+    const rng = drawRng(salt, this.#seed, slot);
     return rng.chance(chance) ? pick(rng, (kind) => weights[kind] ?? 0) : null;
   }
 
@@ -237,5 +237,5 @@ function pick(rng: Rng, weightOf: (kind: PreyKind) => number): PreyKind | null {
 }
 
 function wholeMinute(ms: number): number {
-  return Math.floor(ms / MINUTE_MS) * MINUTE_MS;
+  return Math.floor(ms / MS_PER_MINUTE) * MS_PER_MINUTE;
 }

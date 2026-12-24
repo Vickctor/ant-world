@@ -185,13 +185,6 @@ export class RouteFollower {
     this.generation[i] = ((this.generation[i] ?? 0) + 1) & 0xffff;
   }
 
-  /** Whether ant `i` is within its stop radius (in the goal region). */
-  withinStop(i: number): boolean {
-    const radius = this.stop[i * 3 + 2] ?? 0;
-    if (radius <= 0 || this.#moves.region[i] !== this.goalRegion[i]) return false;
-    return this.#stopDistance(i) <= radius;
-  }
-
   /** Picks ant `i`'s next target cell, or says why it stops. */
   #decide(i: number): RouteStatus {
     for (let attempt = 0; attempt < 2; attempt++) {
