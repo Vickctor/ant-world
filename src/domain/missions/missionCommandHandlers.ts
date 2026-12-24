@@ -2,7 +2,7 @@ import type { CommandHandlers } from '../sim/CommandHandler';
 import type { MissionBalance } from './Mission';
 import { MISSION_STREAM, type MissionDealer } from './MissionDealer';
 
-type MissionCommands = 'SwapMission' | 'SeeMissions' | 'DebugAddPoints';
+type MissionCommands = 'SwapMission' | 'SeeMissions' | 'SeeYear' | 'DebugAddPoints';
 
 /** The most points the debug panel may give at once. */
 const MAX_DEBUG_POINTS = 100;
@@ -33,6 +33,12 @@ export function missionCommandHandlers(
         if (id !== null) log.swap(slot, id, state.clock.worldMs);
       },
     },
+    SeeYear: {
+      validate: ({ year }) => (year && year.unseen > 0 ? null : 'no-change'),
+      apply(state) {
+        state.year?.see();
+      },
+    },
     SeeMissions: {
       validate({ missions }) {
         const unseen = missions ? missions.unseen + missions.chainUnseen : 0;
@@ -56,5 +62,6 @@ export function missionCommandHandlers(
 export const NO_MISSION_HANDLERS: Pick<CommandHandlers, MissionCommands> = {
   SwapMission: { validate: () => 'no-change', apply: () => {} },
   SeeMissions: { validate: () => 'no-change', apply: () => {} },
+  SeeYear: { validate: () => 'no-change', apply: () => {} },
   DebugAddPoints: { validate: () => 'not-found', apply: () => {} },
 };

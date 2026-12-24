@@ -69,6 +69,7 @@ function setup(phase: GamePhase, withColony = false) {
       progress: null,
       observations: null,
       missions: null,
+      year: null,
     },
     scheduler: new SystemScheduler(
       withColony ? [new RuleSystem([new Metabolism()], SPECIES, POLICIES.normal)] : [],

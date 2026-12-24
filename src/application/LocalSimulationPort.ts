@@ -41,6 +41,7 @@ import { SightAnswers } from './queries/sightAnswers';
 import { trailsInfo } from './queries/trailAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
 import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
+import { yearInfo } from './queries/yearAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type { Query, QueryResult, QueryResults, SimulationPort } from './SimulationPort';
@@ -232,11 +233,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Wilds':
       case 'Moisture':
         return this.#outdoorInfo(query.type);
-      case 'Stamps':
-        return sim.progress ? this.#stamps.info(sim.progress) : null;
       case 'Observations':
       case 'Missions':
         return this.#tasks.info(query.type, sim);
+      case 'Stamps':
+      case 'Year':
       case 'Absence':
       case 'Chronicle':
       case 'Gauges':
@@ -246,8 +247,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
-  #journalInfo(type: 'Absence' | 'Chronicle' | 'Gauges'): QueryResults[typeof type] {
-    const { chronicle } = this.#simulation;
+  #journalInfo(
+    type: 'Stamps' | 'Year' | 'Absence' | 'Chronicle' | 'Gauges',
+  ): QueryResults[typeof type] {
+    const { chronicle, progress, year, colony, config } = this.#simulation;
+    if (type === 'Stamps') return progress ? this.#stamps.info(progress) : null;
+    if (type === 'Year') return yearInfo(year, colony, config.difficulty);
     if (type === 'Absence') return this.#simulation.lastAbsence;
     if (type === 'Chronicle') return this.#chronicle.info(chronicle);
     return this.#gauges.info(chronicle.gauges);

@@ -329,8 +329,7 @@ function gameSystems(
     new MilestoneSystem(STAMP_BOOK), // Last (M2-07): it sees what the step has done.
     // The observations (M2-07b) and the missions (MS-22a) are dealt from what the step left.
     new ObservationSystem(inputs.dealer),
-    inputs.missions.system,
-    inputs.missions.chain,
+    ...inputs.missions.systems,
     chronicle,
     gauges,
   ];

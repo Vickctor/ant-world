@@ -27,6 +27,7 @@ import type { MarkRegistry } from '../world/MarkRegistry';
 import type { NestZones } from '../world/NestZones';
 import type { SurfaceFood } from '../world/SurfaceFood';
 import type { SurfaceRaise } from '../world/SurfaceRaise';
+import type { YearBook } from '../year/YearBook';
 import type { GameConfig } from './GameConfig';
 
 /**
@@ -101,4 +102,6 @@ export interface SimState {
   readonly observations: ObservationLog | null;
   /** The short missions (MS-22a); null without a colony. */
   readonly missions: MissionLog | null;
+  /** The colony's years (M10-10); null without a colony. */
+  readonly year: YearBook | null;
 }

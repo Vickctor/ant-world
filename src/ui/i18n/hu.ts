@@ -23,6 +23,7 @@ import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
 import { HU_WEB } from './huWeb';
 import { HU_WILDS } from './huWilds';
+import { HU_YEAR } from './huYear';
 
 /**
  * Hungarian UI text. Every visible string lives here; the model only sends codes.
@@ -845,6 +846,7 @@ export const hu = {
       tabs: 'A napló lapjai',
       stamps: 'Bélyegzők',
       missions: 'Küldetések',
+      year: 'Év',
       observations: 'Megfigyelések',
       chronicle: 'Krónika',
       queen: 'Királynő',
@@ -884,6 +886,7 @@ export const hu = {
   stamps: HU_STAMPS,
   upgrades: HU_UPGRADES,
   chain: HU_CHAIN,
+  year: HU_YEAR,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,
   chronicle: HU_CHRONICLE,

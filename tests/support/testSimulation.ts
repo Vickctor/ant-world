@@ -88,6 +88,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     progress: null,
     observations: null,
     missions: null,
+    year: null,
   };
 }
 

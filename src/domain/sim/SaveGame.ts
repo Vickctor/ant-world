@@ -41,6 +41,7 @@ import type { SavedSight } from '../world/GardenSight';
 import type { SavedMarks } from '../world/MarkRegistry';
 import type { SavedZone } from '../world/NestZones';
 import type { SavedRaise } from '../world/SurfaceRaise';
+import type { SavedYear } from '../year/YearBook';
 import type { GameConfig } from './GameConfig';
 import type { SystemTiming } from './SystemScheduler';
 
@@ -49,7 +50,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 67;
+export const SAVE_SCHEMA_VERSION = 68;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -85,6 +86,8 @@ export interface SavedProgress {
   readonly observations: SavedObservations;
   /** The short missions and the upgrade points (schema 35, MS-22a). */
   readonly missions: SavedMissions;
+  /** The colony's years (schema 68, M10-10). */
+  readonly year: SavedYear | null;
 }
 
 export interface SavedDirectives {

@@ -50,6 +50,7 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
           stamps: state.progress.data(),
           observations: state.observations?.data() ?? NO_OBSERVATIONS,
           missions: state.missions?.data() ?? NO_MISSIONS,
+          year: state.year?.data ?? null,
         }
       : null,
   };

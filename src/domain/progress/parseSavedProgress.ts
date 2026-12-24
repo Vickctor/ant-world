@@ -10,6 +10,7 @@ import {
   SaveFormatError,
 } from '../sim/saveFields';
 import { FOOD_KINDS } from '../world/FoodItem';
+import { parseYear } from '../year/parseSavedYear';
 import type { SavedStamps } from './MilestoneTracker';
 import { parseObservations } from './parseSavedObservations';
 import { STAMP_IDS } from './Stamp';
@@ -22,6 +23,7 @@ export function parseProgress(raw: unknown): SavedProgress | null {
     stamps: parseStamps(saved.stamps),
     observations: parseObservations(saved.observations),
     missions: parseMissions(saved.missions),
+    year: parseYear(saved.year),
   };
 }
 

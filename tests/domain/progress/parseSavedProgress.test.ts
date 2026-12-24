@@ -48,12 +48,13 @@ function refused(raw: unknown): string | null {
 
 describe('parseProgress', () => {
   it('reads the stamps, and none without a colony', () => {
-    const progress = { stamps: STAMPS, observations: OBSERVATIONS, missions: MISSIONS };
+    const progress = { stamps: STAMPS, observations: OBSERVATIONS, missions: MISSIONS, year: null };
     expect(parseProgress(progress)).toEqual(progress);
     const later = {
       stamps: { ...STAMPS, sinceWorldMs: null },
       observations: OBSERVATIONS,
       missions: MISSIONS,
+      year: null,
     };
     expect(parseProgress(later)?.stamps.sinceWorldMs).toBeNull();
     expect(parseProgress(null)).toBeNull();
@@ -64,6 +65,7 @@ describe('parseProgress', () => {
       stamps: { ...STAMPS, ...changes },
       observations: OBSERVATIONS,
       missions: MISSIONS,
+      year: null,
     });
     expect(refused({})).toBe('progress.stamps');
     expect(refused(stamps({ earned: [{ id: 'gold', worldMs: 0 }] }))).toBe(
@@ -89,6 +91,7 @@ describe('parseProgress', () => {
       stamps: STAMPS,
       observations: { ...OBSERVATIONS, ...changes },
       missions: MISSIONS,
+      year: null,
     });
     expect(parseProgress(observations({ swapDay: null }))?.observations.swapDay).toBeNull();
     expect(refused({ stamps: STAMPS })).toBe('progress.observations');
@@ -107,6 +110,7 @@ describe('parseProgress', () => {
       stamps: STAMPS,
       observations: OBSERVATIONS,
       missions: { ...MISSIONS, ...changes },
+      year: null,
     });
     expect(parseProgress(missions({ swappedAt: null }))?.missions.swappedAt).toBeNull();
     expect(refused(missions({ seen: 5 }))).toBe('progress.missions.seen');

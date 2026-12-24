@@ -26,6 +26,7 @@ import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { NestZones } from '../world/NestZones';
 import type { SurfaceFood } from '../world/SurfaceFood';
+import type { YearBook } from '../year/YearBook';
 import type { Command } from './Command';
 import type { CommandProcessor } from './CommandProcessor';
 import type { GameConfig } from './GameConfig';
@@ -116,6 +117,10 @@ export class Simulation {
   }
 
   /** The field journal's observations, for queries (M2-07b). */
+  get year(): YearBook | null {
+    return this.#state.year;
+  }
+
   get observations(): ObservationLog | null {
     return this.#state.observations;
   }
@@ -357,7 +362,8 @@ function hashSky(hasher: StateHasher, { weather, story, webs, wilds }: SimState)
 }
 
 /** The debug panel's date shift (M4-01), only where there is one: a game without hashes as before. */
-function hashSeason(hasher: StateHasher, { season }: SimState): void {
+function hashSeason(hasher: StateHasher, { season, year }: SimState): void {
+  if (year) hasher.add(year);
   if (season && season.shiftDays !== 0) hasher.add(season);
 }
 

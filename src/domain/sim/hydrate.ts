@@ -5,6 +5,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import { YEAR_BALANCE } from '@content/balance/yearGoals';
 import { FOREST } from '@content/blueprints/forest';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
@@ -57,6 +58,7 @@ import { NestZones } from '../world/NestZones';
 import { SurfaceFood } from '../world/SurfaceFood';
 import { SurfaceRaise } from '../world/SurfaceRaise';
 import { nestZones } from '../world/Zone';
+import { YearBook } from '../year/YearBook';
 import type { SavedColony, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
 
@@ -134,11 +136,12 @@ function restoreClocks(save: SaveGame): Pick<SimState, 'clock' | 'time' | 'rng'>
 
 /** The stamps, the observations and the missions; none without a colony. */
 function restoreProgress(saved: SaveGame['progress']) {
-  if (!saved) return { progress: null, observations: null, missions: null };
+  if (!saved) return { progress: null, observations: null, missions: null, year: null };
   return {
     progress: new MilestoneTracker(saved.stamps),
     observations: new ObservationLog(saved.observations, OBSERVATION_BALANCE.places),
     missions: new MissionLog(saved.missions, MISSION_BALANCE.remembered),
+    year: new YearBook(saved.year, YEAR_BALANCE.records),
   };
 }
 
