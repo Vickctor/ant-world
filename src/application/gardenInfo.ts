@@ -1,3 +1,4 @@
+import type { RationLevel } from '@domain/colony/Rationing';
 import type { HelpKind } from '@domain/labor/CrewPlan';
 import type { JobKind, ShareKind } from '@domain/labor/WorkKind';
 import type { NoteOption } from '@domain/notes/NoteOption';
@@ -156,6 +157,8 @@ export interface DirectivesInfo {
   readonly help: HelpKind | null;
   /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
   readonly eatAphids: boolean;
+  /** How sparingly the colony eats (M10-02). */
+  readonly ration: RationLevel;
 }
 
 /** One of the player's marks on the garden (M1-08): a circle (mm). */

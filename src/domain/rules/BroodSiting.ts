@@ -24,7 +24,8 @@ export interface SitingBalance {
  * brings them on. In a heat wave they leave it. Eggs and larvae are never sited there.
  *
  * While the young are rescued (MS-07b) every stage belongs in the rescue's chamber, whatever
- * its purpose; the rule only holds them there.
+ * its purpose; the rule only holds them there. So does a winter chamber the player picked or
+ * dug (M10-02) while the colony winters.
  *
  * The first time, every stage belongs where the queen lives. Without weather (the measurement
  * scene, older tests) the young stay where they are. A choice, not a rate: the same in any
@@ -52,10 +53,10 @@ export class BroodSiting implements Rule {
   apply(context: RuleContext): void {
     const { colony, climate, rescueTo = NO_SITE } = context;
     const brood = colony.brood;
-    if (rescueTo !== NO_SITE) {
-      for (let stage = 0; stage < BROOD_STAGES.length; stage++) {
-        if (brood.siteOf(stage) !== rescueTo) brood.setSite(stage, rescueTo);
-      }
+    // Rescued (MS-07b), or wintering in a chamber of its own (M10-02): all lie there.
+    const held = rescueTo !== NO_SITE ? rescueTo : colony.winterHome;
+    if (held !== NO_SITE && held >= 0) {
+      this.#hold(brood, held);
       return;
     }
     if (this.#zones.length === 0) return;
@@ -65,6 +66,13 @@ export class BroodSiting implements Rule {
       if (!climate || this.#zones.length < 2) continue;
       const better = this.#better(climate, stage === STAGE_PUPA, site);
       if (better !== site) brood.setSite(stage, better);
+    }
+  }
+
+  /** Every stage lies in chamber `zone` (rescued, or wintering). */
+  #hold(brood: Brood, zone: number): void {
+    for (let stage = 0; stage < BROOD_STAGES.length; stage++) {
+      if (brood.siteOf(stage) !== zone) brood.setSite(stage, zone);
     }
   }
 

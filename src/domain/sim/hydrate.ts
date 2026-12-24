@@ -19,6 +19,7 @@ import { Departed } from '../colony/Departed';
 import { Hardship } from '../colony/Hardship';
 import { Population } from '../colony/Population';
 import { Queen } from '../colony/Queen';
+import { Rationing } from '../colony/Rationing';
 import { Rearing } from '../colony/Rearing';
 import { Stores } from '../colony/Stores';
 import { Treasury } from '../colony/Treasury';
@@ -193,6 +194,8 @@ function restoreColony(saved: SavedColony): Colony {
       projects: new ColonyProjects(saved.projects),
       treasury: new Treasury(saved.treasury),
       rearing: new Rearing(saved.rearing),
+      rationing: new Rationing(saved.ration),
+      winterChoice: saved.winterChoice,
     },
   );
 }

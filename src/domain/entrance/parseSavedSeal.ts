@@ -29,6 +29,7 @@ export function parseSeal(raw: unknown): SavedSeal {
     autoOff: flag(seal.autoOff, `${path}.autoOff`),
     heldOff: flag(seal.heldOff, `${path}.heldOff`),
     rainSealed: flag(seal.rainSealed, `${path}.rainSealed`),
+    forWinter: flag(seal.forWinter, `${path}.forWinter`),
   };
 }
 

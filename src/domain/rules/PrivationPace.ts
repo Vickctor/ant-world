@@ -31,6 +31,6 @@ export class PrivationPace {
       h.level(LACK_HUNGER, hunger.graceBioDays * scale * colony.projects.skills.patience),
       h.level(LACK_THIRST, thirst.graceBioDays * scale),
     );
-    return 1 - slowdown * level;
+    return (1 - slowdown * level) * colony.rationing.pace;
   }
 }

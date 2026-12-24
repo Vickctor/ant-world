@@ -1,3 +1,4 @@
+import type { RationLevel } from '@domain/colony/Rationing';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import { MS_PER_MINUTE } from '@domain/core/units';
 import type { HelpKind } from '@domain/labor/CrewPlan';
@@ -76,6 +77,8 @@ export interface DirectivesViewModel {
   readonly filling: 'brood' | 'nest' | null;
   /** The tenders may take aphids home as protein (M5-02h, ADR-0102). */
   readonly eatAphids: boolean;
+  /** How sparingly the colony eats (M10-02). */
+  readonly ration: RationLevel;
   /** The store chambers are full of sugar: the tenders wait (M3-02c, M5-02h). */
   readonly sugarFull: boolean;
 }
@@ -96,6 +99,7 @@ export interface PanelLimits {
 const DIRECTIVE_COMMANDS: readonly string[] = [
   'AssignWorkers',
   'SetEatAphids',
+  'SetRation',
   'MarkSurface',
   'ClearMark',
 ];
@@ -185,6 +189,7 @@ export class DirectivesPresenter extends Presenter<DirectivesViewModel> {
       rejection,
       filling: filling(port, limits.fillingFrom),
       eatAphids: directives?.eatAphids ?? false,
+      ration: directives?.ration ?? 'full',
       sugarFull: port.query({ type: 'Chambers' })?.full.sugar ?? false,
     };
   }

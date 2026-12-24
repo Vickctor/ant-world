@@ -32,6 +32,10 @@ export interface ChamberInfo {
   readonly moisture: number | null;
   readonly tempC: number | null;
   readonly state: ChamberState;
+  /** The player picked it to winter in (M10-02). */
+  readonly chosen: boolean;
+  /** The player may pick it: a dug chamber, not a treasury (M10-02). */
+  readonly pickable: boolean;
   /** The colony winters here (M4-02b): its workers, and how many the chamber has room for. */
   readonly winter: { readonly ants: number; readonly room: number } | null;
 }

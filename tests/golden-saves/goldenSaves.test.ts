@@ -104,6 +104,9 @@ interface Expected {
     /** From schema 55 (M8-01a): the pace of laying; an older queen lays at the usual one. */
     /** The soldiers from schema 56 (M8-01b). */
     readonly rearing?: { readonly pace: string; readonly soldiers?: string };
+    /** From schema 62 (M10-02). */
+    readonly ration?: string;
+    readonly winterChoice?: number | null;
     readonly soldierIds?: readonly number[];
   };
   /** From schema 4 (M1-05); older saves have none and get an empty garden. */
@@ -505,6 +508,12 @@ describe('golden saves', () => {
         { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },
       );
       // Before schema 56 (M8-01b) no soldiers were raised.
+      // Before schema 62 (M10-02) every colony ate its fill and picked no winter chamber.
+      expect([colony?.ration, colony?.winterChoice]).toEqual(
+        expected.colony
+          ? [expected.colony.ration ?? 'full', expected.colony.winterChoice ?? null]
+          : [],
+      );
       expect(colony?.rearing).toEqual({
         ...{ pace: 'usual', soldiers: 'workers', soldierCredit: 0 },
         ...expected.colony.rearing,
@@ -630,6 +639,8 @@ describe('golden saves', () => {
             seal: {
               ...{ phase: 'open', sinceMs: 0, fillFromMs: null },
               ...{ byColony: false, autoOff: false, heldOff: false, rainSealed: false },
+              // Before schema 62 (M10-02) it was never closed for the winter.
+              forWinter: false,
               ...expected.directives.seal,
             },
             // Before schema 40 (MS-07b) no young were rescued.

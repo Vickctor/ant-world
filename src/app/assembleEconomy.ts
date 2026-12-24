@@ -106,5 +106,6 @@ export function surplusLedger(world: RestoredWorld): SurplusLedger {
     world.species,
     UPGRADE_BALANCE.keepBioDays,
     world.difficulty.consumptionScale,
+    COLD_BALANCE.stores.keepFactor,
   );
 }

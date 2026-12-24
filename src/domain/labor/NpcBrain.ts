@@ -41,7 +41,7 @@ import type { Errand } from './brain/Errand';
 import { Farewell } from './brain/Farewell';
 import { Foraging } from './brain/Foraging';
 import { Hunting } from './brain/Hunting';
-import type { LaborPlaces, SurfaceCells } from './brain/LaborPlaces';
+import { type LaborPlaces, queenFloor, type SurfaceCells } from './brain/LaborPlaces';
 import { Lounging } from './brain/Lounging';
 import { Nursing } from './brain/Nursing';
 import type { Pantry } from './brain/Pantry';
@@ -258,7 +258,7 @@ export class NpcBrain {
     const kit = this.#kit;
     const agents = kit.agents;
     if (agents.caste(i) === 'queen') {
-      kit.wander(i, kit.places.queen);
+      kit.wander(i, queenFloor(kit.places, ctx.colony.winterHome));
       return;
     }
     // The player left it with a load (M9-02), or the game was loaded then: home with it.

@@ -10,6 +10,7 @@ import { Departed, type DepartureCause } from './Departed';
 import { Hardship } from './Hardship';
 import type { Population } from './Population';
 import { Queen } from './Queen';
+import { Rationing } from './Rationing';
 import { Rearing } from './Rearing';
 import { Stores } from './Stores';
 import { Treasury } from './Treasury';
@@ -30,6 +31,9 @@ export interface ColonyLosses {
   readonly treasury?: Treasury;
   /** The player's direction for its young (M8-01a). */
   readonly rearing?: Rearing;
+  /** How sparingly it eats (M10-02), and the winter chamber the player picked. */
+  readonly rationing?: Rationing;
+  readonly winterChoice?: number | null;
 }
 
 /**
@@ -77,6 +81,17 @@ export class Colony implements Hashable {
    */
   winterZone = -1;
   winterRoom = 0;
+  /**
+   * The winter chamber the queen and the young move to, or −1 (M10-02): the colony's winter
+   * chamber when the player picked it or dug it for wintering; not saved.
+   */
+  winterHome = -1;
+  /** The chamber the player picked to winter in (M10-02), or null: the warmest one. */
+  winterChoice: number | null = null;
+  /** The autumn's and the winter's food is kept back from the surplus (M10-02); not saved. */
+  hoarding = false;
+  /** How sparingly it eats (M10-02). */
+  readonly rationing: Rationing;
 
   constructor(
     population: Population,
@@ -85,16 +100,7 @@ export class Colony implements Hashable {
     brood: Brood = new Brood(),
     losses: ColonyLosses = {},
   ) {
-    let queens = 0;
-    for (const ant of population.agents) {
-      if (ant.caste === 'queen') {
-        if (!(ant instanceof Queen)) {
-          throw new TypeError(`Ant ${ant.id} is a queen without a Queen`);
-        }
-        queens++;
-      }
-    }
-    if (queens > 1) throw new RangeError('A colony has one queen at most');
+    requireOneQueen(population);
     this.population = population;
     this.stores = stores;
     this.waste = waste;
@@ -107,6 +113,8 @@ export class Colony implements Hashable {
     this.projects = losses.projects ?? new ColonyProjects();
     this.treasury = losses.treasury ?? new Treasury();
     this.rearing = losses.rearing ?? new Rearing();
+    this.rationing = losses.rationing ?? new Rationing();
+    this.winterChoice = losses.winterChoice ?? null;
   }
 
   /**
@@ -197,5 +205,19 @@ export class Colony implements Hashable {
     if (this.treasury.totalMg > 0) hasher.add(this.treasury);
     // With nothing asked it hashes as before there was a choice (M8-01).
     if (!this.rearing.asBefore) hasher.add(this.rearing);
+    // …and as before the winter's directives (M10-02).
+    if (this.rationing.level !== 'full') hasher.add(this.rationing);
+    if (this.winterChoice !== null) hasher.uint32(this.winterChoice);
   }
+}
+
+/** A queen ant is a `Queen`, and a colony has one of them at most. */
+function requireOneQueen(population: Population): void {
+  let queens = 0;
+  for (const ant of population.agents) {
+    if (ant.caste !== 'queen') continue;
+    if (!(ant instanceof Queen)) throw new TypeError(`Ant ${ant.id} is a queen without a Queen`);
+    queens++;
+  }
+  if (queens > 1) throw new RangeError('A colony has one queen at most');
 }

@@ -975,6 +975,13 @@ export const hu = {
       label: 'Fehérjehiányban tetvet is ehetnek',
       hint: 'Ha gondot okoz a fehérje, a fejők a 40-nél nagyobb telepekből egy-egy tetvet hazavisznek a lárváknak. A telep idővel újra gyarapszik.',
     },
+    ration: {
+      label: 'Adagolás:',
+      full: 'teljes',
+      thrifty: 'takarékos',
+      lean: 'szűk',
+      hint: 'Kisebb adaggal tovább tart a készlet, de a királynő kevesebbet petézik, és a hangyák lassabban járnak.',
+    },
     less: '{work}: kevesebb hangya (Shift: tízzel)',
     more: '{work}: több hangya (Shift: tízzel)',
     count: '{work}: hangyák száma (kattints rá, és írd be)',

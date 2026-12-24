@@ -164,7 +164,8 @@ export class NeedsEvaluator {
       colony.restingWorkers,
     );
     // What it burns in the cold now (M4-02): the stores last longer.
-    const dailyMg = use * this.#useScale * colony.appetite;
+    const ration = kind === 'water' ? 1 : colony.rationing.food;
+    const dailyMg = use * this.#useScale * colony.appetite * ration;
     const storeMg = colony.stores.amount(kind);
     const bioDaysLeft = dailyMg > 0 ? storeMg / dailyMg : Number.POSITIVE_INFINITY;
     const fullMg =

@@ -62,6 +62,12 @@ export class ChamberController {
     this.#set(chamber?.id ?? null, chamber ? null : (this.markAt(x, y)?.id ?? null));
   }
 
+  /** Has the colony winter in the open chamber, or in the warmest one again (M10-02). */
+  pickWinter(on: boolean): void {
+    if (this.#opened === null) return;
+    this.#port.send({ type: 'SetWinterChamber', zone: on ? this.#opened : null });
+  }
+
   /** Takes the open mark away: nobody digs there any more. */
   removeMark(): void {
     if (this.#openedMark === null) return;

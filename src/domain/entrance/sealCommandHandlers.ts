@@ -14,14 +14,17 @@ export const SEAL_HANDLERS: Pick<CommandHandlers, 'SealEntrance'> = {
       if (sealed) return phase === 'open' || phase === 'opening' ? null : 'no-change';
       return phase === 'closing' || phase === 'sealed' ? null : 'no-change';
     },
-    apply({ temporary, clock }, { sealed }) {
+    apply({ temporary, clock, season }, { sealed }) {
       const seal = temporary?.seal;
       if (!seal) return;
       const now = clock.worldMs;
       if (sealed) {
+        const at = season?.seasonAt(now);
+        seal.forWinter = at === 'autumn' || at === 'winter';
         seal.enter('closing', now);
         return;
       }
+      seal.forWinter = false;
       seal.enter(seal.phase === 'closing' ? 'open' : 'opening', now);
       // Opened by the player: the self-closing entrance waits until the danger is over (MS-07b).
       seal.heldOff = true;

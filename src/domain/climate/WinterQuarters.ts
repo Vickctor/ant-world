@@ -43,10 +43,15 @@ export class WinterQuarters {
    */
   update(colony: Colony, events: EventSink): void {
     const warmth = this.#warmth;
-    const zone = warmth.winterC < this.#balance.belowC ? warmth.winterZone : -1;
+    const wintering = warmth.winterC < this.#balance.belowC;
+    // The player's pick (M10-02), else the chamber the season keeps warmest.
+    const picked = colony.winterChoice !== null && this.#zones[colony.winterChoice] !== undefined;
+    const zone = !wintering ? -1 : picked ? (colony.winterChoice ?? -1) : warmth.winterZone;
     const chamber = zone < 0 ? undefined : this.#zones[zone];
     colony.winterZone = chamber ? zone : -1;
     colony.winterRoom = chamber ? this.roomOf(chamber) : 0;
+    const home = chamber && (picked || chamber.purpose === 'wintering');
+    colony.winterHome = home ? zone : -1;
     const was = this.#zone;
     this.#zone = colony.winterZone;
     if (!this.#known) {

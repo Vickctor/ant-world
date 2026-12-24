@@ -1116,7 +1116,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - Ősszel a fejők behordják a levéltetvek tojásait a fészekbe, egy kamrába (valósághű viselkedés a *Lasius niger*-nél), télen ott gondozzák őket, tavasszal kihordják, és a növényre teszik a kikelő tetveket.
   - Elfogadás: élőben és távollétben ugyanannyi tojás jut be és ki; a behordott tojásból több tetű kel, mint a kint telelőből.
   - Kipróbálás: ősszel a fejők apró tojásokat cipelnek a bejárat felé, tavasszal vissza a pitypangra.
-- [ ] **M10-02 Téli tennivalók** · `m10-02-winter-directives` (korábban M4-03)
+- [x] **M10-02 Téli tennivalók** · `m10-02-winter-directives` (korábban M4-03; [ADR-0133](adr/0133-teli-tennivalok.md))
   - Telelőkamra-jelölés, a királynő és a fiókák átköltöztetése; a bejárat lezárása télre (az MS-07 `SealEntrance` parancsával); `Rationing` és `SetRation`; a tartalék ősszel a teleléshez szükséges részt zárolja.
   - Kipróbálás: ősszel kijelölöd a telelőkamrát, lezáratod a bejáratot, és beállítod az adagolást.
 - [ ] **M10-03 Téli események és penész** · `m10-03-winter-events` (korábban M4-04)

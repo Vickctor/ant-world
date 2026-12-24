@@ -1,6 +1,7 @@
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { DirectivesViewModel, ShiftRow } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import type { RationLevel } from '@domain/colony/Rationing';
 import { useEffect } from 'react';
 import { REJECTION_SHOW_MS, useBriefly } from '../hooks/useBriefly';
 import { useViewModel } from '../hooks/useViewModel';
@@ -66,6 +67,7 @@ export function ColonyDetails({
         </p>
       )}
       <EatAphids on={model.eatAphids} controller={controller} />
+      <Ration level={model.ration} controller={controller} />
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <MarkList model={model} controller={controller} />
     </section>
@@ -121,6 +123,26 @@ function EatAphids({ on, controller }: { on: boolean; controller: ColonyControll
         onChange={(event) => controller.setEatAphids(event.target.checked)}
       />{' '}
       {t('directives.eatAphids.label')}
+    </label>
+  );
+}
+
+/** How sparingly the colony eats (M10-02, ADR-0133). */
+function Ration({ level, controller }: { level: RationLevel; controller: ColonyController }) {
+  return (
+    <label className={styles.choice} title={t('directives.ration.hint')}>
+      {t('directives.ration.label')}{' '}
+      <select
+        value={level}
+        data-testid="crew-ration"
+        onChange={(event) => controller.setRation(event.target.value)}
+      >
+        {controller.rations.map((option) => (
+          <option key={option} value={option}>
+            {t(`directives.ration.${option}`)}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }

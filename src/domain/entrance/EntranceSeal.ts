@@ -22,6 +22,8 @@ export interface SavedSeal {
   readonly heldOff: boolean;
   /** It was once sealed against rain: that opens the self-closing upgrade (MS-07b). */
   readonly rainSealed: boolean;
+  /** Closed in the autumn or winter (M10-02, schema 62): it is dug open in the spring. */
+  readonly forWinter: boolean;
 }
 
 export const OPEN_SEAL: SavedSeal = {
@@ -32,6 +34,7 @@ export const OPEN_SEAL: SavedSeal = {
   autoOff: false,
   heldOff: false,
   rainSealed: false,
+  forWinter: false,
 };
 
 /**
@@ -48,6 +51,8 @@ export class EntranceSeal implements Hashable {
   /** The player opened it in a danger: the colony does not close it again until it is over. */
   heldOff: boolean;
   #rainSealed: boolean;
+  /** Closed for the winter (M10-02): it is dug open when the spring comes. */
+  forWinter: boolean;
 
   constructor(saved: SavedSeal = OPEN_SEAL) {
     this.#phase = saved.phase;
@@ -57,6 +62,7 @@ export class EntranceSeal implements Hashable {
     this.autoOff = saved.autoOff;
     this.heldOff = saved.heldOff;
     this.#rainSealed = saved.rainSealed;
+    this.forWinter = saved.forWinter;
   }
 
   get phase(): SealPhase {
@@ -93,7 +99,7 @@ export class EntranceSeal implements Hashable {
 
   /** Whether anything differs from a new game's open entrance: then it is hashed. */
   get stirred(): boolean {
-    return this.keepsIn || this.autoOff || this.heldOff || this.#rainSealed;
+    return this.keepsIn || this.autoOff || this.heldOff || this.#rainSealed || this.forWinter;
   }
 
   /** Into `phase` at garden time `atMs`; `byColony`: the colony's own doing (MS-07b). */
@@ -128,6 +134,7 @@ export class EntranceSeal implements Hashable {
       autoOff: this.autoOff,
       heldOff: this.heldOff,
       rainSealed: this.#rainSealed,
+      forWinter: this.forWinter,
     };
   }
 
@@ -135,5 +142,7 @@ export class EntranceSeal implements Hashable {
     hasher.uint32(SEAL_PHASES.indexOf(this.#phase)).float64(this.#sinceMs);
     hasher.float64(this.#fillFromMs ?? -1);
     hasher.bool(this.#byColony).bool(this.autoOff).bool(this.heldOff).bool(this.#rainSealed);
+    // Only when set (M10-02): older games hash as they did.
+    if (this.forWinter) hasher.bool(true);
   }
 }

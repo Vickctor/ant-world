@@ -7,6 +7,7 @@ import type { SavedRecord } from '../colony/ColonyRecord';
 import type { CorpseData } from '../colony/Corpses';
 import type { DepartedAnt } from '../colony/Departed';
 import type { SavedHardship } from '../colony/Hardship';
+import type { RationLevel } from '../colony/Rationing';
 import type { SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
@@ -48,7 +49,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 61;
+export const SAVE_SCHEMA_VERSION = 62;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -240,6 +241,9 @@ export interface SavedColony {
   readonly treasury: MaterialAmounts;
   /** The player's direction for its young (schema 55, M8-01a; soldiers schema 56, M8-01b). */
   readonly rearing: SavedRearing;
+  /** How sparingly it eats and the winter chamber picked (schema 62, M10-02). */
+  readonly ration: RationLevel;
+  readonly winterChoice: number | null;
 }
 
 /** The stores in mg; `water` is null in a save from before M1-09 (schema 8), which gets the

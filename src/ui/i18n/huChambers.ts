@@ -26,6 +26,8 @@ export const HU_CHAMBERS = {
   winter: 'Itt telel a kolónia.',
   // "Telelők: 60 / 45"
   wintering: 'Telelők',
+  pickWinter: 'Itt teleljünk',
+  unpickWinter: 'Vissza a legmelegebb kamrába',
   winterCrowded:
     'Túl sokan vannak: a zsúfolt kamrában a hangyák kevésbé spórolnak a hideggel, többet esznek, és gyorsabban öregszenek. Ássatok nagyobb, mély telelőkamrát.',
   // "Fiókák: 42 / 95 (12 pete, 20 lárva, 10 báb)"

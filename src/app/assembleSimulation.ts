@@ -24,6 +24,7 @@ import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { NestRoom } from '@domain/colony/NestRoom';
+import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
@@ -378,6 +379,7 @@ function commandHandlers(
     ...DAY_COMMAND_HANDLERS,
     ...WORK_SHARE_COMMAND_HANDLERS,
     ...SEAL_HANDLERS,
+    ...WINTER_COMMAND_HANDLERS,
     ...rescueCommandHandlers(rescueDepth()),
     ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),

@@ -111,6 +111,8 @@ function saveColony(colony: Colony): SavedColony {
     projects: colony.projects.data(),
     treasury: colony.treasury.toData(),
     rearing: colony.rearing.data(),
+    ration: colony.rationing.level,
+    winterChoice: colony.winterChoice,
     ants: population.agents.map((ant) => ({
       id: ant.id,
       caste: ant.caste,

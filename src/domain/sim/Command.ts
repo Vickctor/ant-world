@@ -1,5 +1,6 @@
 import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
+import type { RationLevel } from '../colony/Rationing';
 import type { LayingPace, RearingDirection } from '../colony/Rearing';
 import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
@@ -120,6 +121,10 @@ export type Command =
    * (MS-07, ADR-0073).
    */
   | { readonly type: 'SealEntrance'; readonly sealed: boolean }
+  /** The chamber the colony is to winter in (M10-02), or null: the warmest one. */
+  | { readonly type: 'SetWinterChamber'; readonly zone: number | null }
+  /** How sparingly the colony eats (M10-02). */
+  | { readonly type: 'SetRation'; readonly level: RationLevel }
   /**
    * Has the young carried down to the deepest safe chamber, the nest's workers leaving their
    * other work meanwhile, or back where they belong (MS-07b).

@@ -68,6 +68,8 @@ export interface LayingFactors {
   favour: number;
   /** The player's pace (M8-01a): 1 at the usual one; above it, as far as she is fed for it. */
   pace: number;
+  /** The colony's ration (M10-02): 1 when it eats its fill. */
+  ration: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -88,6 +90,7 @@ export function emptyLayingFactors(): LayingFactors {
     health: 0,
     favour: 1,
     pace: 1,
+    ration: 1,
     perDay: 0,
   };
 }
@@ -171,6 +174,7 @@ export class QueenLaying implements Rule {
     const boost = atLevel(UPGRADE_BALANCE.upgrades.queenCare.layBoost, care, 0);
     out.favour = 1 + boost * colony.projects.queenFed;
     out.pace = b.pace[colony.rearing.pace];
+    out.ration = colony.rationing.laying;
     out.perDay = queen ? product(out) : 0;
     return out;
   }
@@ -230,5 +234,5 @@ export function ageFactor(days: number, lay: LayingData, old: QueenAgeing = lay)
 function product(f: LayingFactors): number {
   const body = f.size * f.health * f.age * f.warmth;
   const stores = f.protein * f.sugar * f.water * f.humidity;
-  return body * stores * f.load * f.care * f.room * f.crowding * f.favour * f.pace;
+  return body * stores * f.load * f.care * f.room * f.crowding * f.favour * f.pace * f.ration;
 }

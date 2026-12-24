@@ -1,3 +1,4 @@
+import { isRationLevel, RATION_LEVELS, type RationLevel } from '@domain/colony/Rationing';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { ShareKind } from '@domain/labor/WorkKind';
 import type { ShareTable } from '@domain/labor/WorkShares';
@@ -51,6 +52,16 @@ export class ColonyController {
   /** Lets the tenders take aphids home as protein in a shortage, or not (M5-02h). */
   setEatAphids(on: boolean): void {
     this.#port.send({ type: 'SetEatAphids', on });
+  }
+
+  /** The rations there are, the usual one first (M10-02). */
+  get rations(): readonly RationLevel[] {
+    return RATION_LEVELS;
+  }
+
+  /** Has the colony eat its usual food, or less of it (M10-02); anything else is ignored. */
+  setRation(level: string): void {
+    if (isRationLevel(level)) this.#port.send({ type: 'SetRation', level });
   }
 
   /**

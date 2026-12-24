@@ -15,6 +15,7 @@ import { Locomotion } from '@domain/agents/Locomotion';
 import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
 import { NO_WEATHER_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
+import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
@@ -200,7 +201,7 @@ export class SpikeWorld {
       commands: new CommandProcessor({
         ...TIME_COMMAND_HANDLERS,
         ...soilCommandHandlers(this.materials),
-        ...COLONY_COMMAND_HANDLERS,
+        ...{ ...COLONY_COMMAND_HANDLERS, ...WINTER_COMMAND_HANDLERS },
         ...JOURNAL_COMMAND_HANDLERS,
         ...NO_GARDEN_FOOD_HANDLERS,
         ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
