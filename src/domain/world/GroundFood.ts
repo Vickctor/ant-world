@@ -1,7 +1,7 @@
 import { drawRng } from '../core/drawRng';
 import { FNV_START, fnvWord, hashString, mix32 } from '../core/hash';
 import type { Rng } from '../core/Rng';
-import type { SeasonOf } from '../time/Season';
+import type { Season, SeasonOf } from '../time/Season';
 import type { FarCells } from './ExploredBand';
 import type { FoodItem } from './FoodItem';
 import type { FoodBalance, FoodSpawner } from './FoodSpawner';
@@ -9,8 +9,10 @@ import type { ForageGrounds } from './ForageGrounds';
 import type { ForestAreas } from './ForestAreas';
 import { pickKind, pickSize } from './foodPick';
 import { FOOD_IDS_PER_SLOT, SLOT_IDS, type SlotWeather } from './foodSlots';
+import type { FruitKind } from './forestSpecies';
 
 const CHOSEN_SALT = hashString('chosen-food-slot');
+const CHOSEN_FRUIT_SALT = hashString('chosen-fruit-slot');
 const KEEP_SALT = hashString('ground-keep');
 const UINT32 = 2 ** 32;
 
@@ -67,6 +69,27 @@ export class GroundFood {
     const shares = balance.areas?.[areas?.at(spot.x, spot.z) ?? 'plain'];
     const kind = pickKind(rng, balance, insects, season, shares);
     const id = slot * FOOD_IDS_PER_SLOT + SLOT_IDS.chosen;
+    const share = size ** 3 * grounds.plenty;
+    return spawner.leave(kind, id, spot, (slot + 1) * balance.slotMs, share);
+  }
+
+  /**
+   * The fruit slot `slot` brings a big colony on its chosen area (M8-05), or null: one in season,
+   * from a stream of its own, so the rest stays what it was.
+   */
+  drawFruit(slot: number, grounds: ForageGrounds, weather: SlotWeather): FoodItem | null {
+    const { seed, spawner, balance, seasons } = this.#parts;
+    const area = grounds.chosen;
+    if (area === null || weather.raining || !balance.fruit || grounds.fruitChance <= 0) return null;
+    const rng = drawRng(CHOSEN_FRUIT_SALT, seed, slot);
+    const season = seasons.seasonAt(slot * balance.slotMs);
+    const chance = grounds.fruitChance * grounds.richness(area) * balance.seasons[season].chance;
+    if (!rng.chance(Math.min(1, chance))) return null;
+    const kind = fruitInSeason(rng, balance.fruit.seasons, season);
+    const size = pickSize(rng, balance);
+    const spot = kind && this.#place(rng, area, grounds);
+    if (!kind || !spot) return null;
+    const id = slot * FOOD_IDS_PER_SLOT + SLOT_IDS.chosenFruit;
     return spawner.leave(kind, id, spot, (slot + 1) * balance.slotMs, size ** 3);
   }
 
@@ -87,4 +110,21 @@ export class GroundFood {
     }
     return null;
   }
+}
+
+/** One of the fruits, by its share in `season`; null when none is in season. */
+function fruitInSeason(
+  rng: Rng,
+  seasons: Readonly<Record<FruitKind, Readonly<Record<Season, number>>>>,
+  season: Season,
+): FruitKind | null {
+  const kinds = Object.keys(seasons) as FruitKind[];
+  let total = 0;
+  for (const kind of kinds) total += seasons[kind][season];
+  let roll = rng.float() * total;
+  for (const kind of kinds) {
+    roll -= seasons[kind][season];
+    if (roll < 0) return kind;
+  }
+  return null;
 }

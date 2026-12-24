@@ -15,7 +15,7 @@ export const CHRONICLE_BALANCE = {
    * New peaks of workers worth a line. The stamps already mark 25, 50, 100 and 200, so these
    * fall between them.
    */
-  peakMarks: [10, 40, 75, 150, 250, 300],
+  peakMarks: [10, 40, 75, 150, 250, 300, 500, 750, 1_000],
   /** Carrying one of these home whole is a feast; the forest's big fruit since M5-02f. */
   feastFoods: ['wildApple', 'wildPear', 'biscuit', 'apple'],
   /** A loss this big has a line, with why it happened (M5-03b): ants in a hunt, aphids eaten. */

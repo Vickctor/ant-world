@@ -20,6 +20,8 @@ import { expect, type Page, test } from '@playwright/test';
 const OUT_DIR = 'perf-results';
 const TIERS = ['low', 'medium', 'high'] as const;
 const BACKEND = process.env.HV_BACKEND === 'webgl2' ? 'webgl2' : 'webgpu';
+/** `HV_ANTS=1000` measures the biggest colony (M8-05). */
+const ANTS = Number(process.env.HV_ANTS ?? 300);
 const SETTLE_MS = 1_200;
 const MEASURE_MS = 1_500;
 /** The camera's way between the garden and the nest. */
@@ -183,7 +185,7 @@ for (const tier of TIERS) {
     const readings: Reading[][] = [];
     for (const repeat of [1, SATURATION_REPEAT]) {
       const page = await browser.newPage();
-      await openGame(page, tier, `ants=300&repeat=${repeat}`);
+      await openGame(page, tier, `ants=${ANTS}&repeat=${repeat}`);
       const views: Reading[] = [];
       for (const view of VIEWS) {
         if ('eye' in view) {

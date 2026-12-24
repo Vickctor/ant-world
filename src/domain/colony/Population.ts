@@ -8,7 +8,7 @@ export interface NameRegistry {
 
 /**
  * The colony's ants that live in the world as individuals (docs/ARCHITECTURE.md "Kolónia"):
- * the MVP keeps up to about 300. Ids grow and are never reused, so a dead ant's id never
+ * the game keeps up to 1,000 (M8-05). Ids grow and are never reused, so a dead ant's id never
  * points at another one.
  */
 export class Population implements Hashable, NameRegistry {

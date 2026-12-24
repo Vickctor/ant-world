@@ -35,9 +35,10 @@ describe('the pace of laying', () => {
   });
 
   it('counts while the player is away too: more young at a higher pace', () => {
+    // Before the brood chamber fills up: then every pace gives as many.
     const youngAfter = (pace: LayingPace) => {
       const { game, frames } = boot(pace);
-      game.debug?.away.controller.jump(8 * 60);
+      game.debug?.away.controller.jump(4 * 60);
       frames.frame();
       const count = young(game);
       game.dispose();

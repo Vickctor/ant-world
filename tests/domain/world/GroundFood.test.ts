@@ -64,6 +64,28 @@ describe('GroundFood', () => {
     expect(drawn(g).map((item) => item.data())).toEqual(drawn(g).map((item) => item.data()));
   });
 
+  it('brings a big colony fruit on its chosen area too, and a smaller one none (M8-05)', () => {
+    const g = grounds();
+    const area = g.home + 2;
+    g.choose(area);
+    const fruit = () =>
+      Array.from({ length: SLOTS }, (_, k) => food.drawFruit(SLOT + k, g, DRY)).filter(
+        (item) => item !== null,
+      );
+    expect(fruit()).toEqual([]);
+    const { aboveLevel, fruitChance } = GROUNDS_BALANCE.bigColony;
+    g.grow(aboveLevel + 4);
+    const come = fruit();
+    const expected = SLOTS * fruitChance * 4 * g.richness(area);
+    expect(come.length).toBeGreaterThan(expected * 0.7);
+    expect(come.length).toBeLessThan(expected * 1.3);
+    const kinds = Object.keys(FOOD_BALANCE.fruit?.seasons ?? {});
+    for (const { x, z, kind } of come) {
+      expect(g.areaAt(x, z)).toBe(area);
+      expect(kinds).toContain(kind);
+    }
+  });
+
   it('keeps none of it away where nothing wears the grounds, whatever their luck', () => {
     const g = new ForageGrounds(GROUNDS_BALANCE, DIFFICULTIES.kid.foraging, SEED);
     const poor = Array.from({ length: g.count }, (_, area) => area).find(

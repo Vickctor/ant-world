@@ -49,7 +49,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | M7 Nagyobb világ | M7-01 – M7-08 (az M7-02 hat, az M7-03 három részben) | a nagy erdő (mérés, 20 × 20 m, részletességi szintek, pásztázás, modellek, élet, láthatóság; az M5-03 előtt, [ADR-0088](adr/0088-nagy-erdo.md), [ADR-0090](adr/0090-harmat-fejlesztesi-fa-es-20-meteres-erdo.md)), hálószövő pók, erdőrészek |
 | M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
 | MJ Játékosabb kolónia | MJ-01 – MJ-03 | kimerülő területek és valódi tét, növekedési szintek, döntések belépéskor |
-| M8 Építkezés | M8-01 – M8-04 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat |
+| M8 Építkezés | M8-01 – M8-05 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat, ezer hangya |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
@@ -1057,6 +1057,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - A szeletből a felszínre ásott új kijárat a kert egy másik pontján; a navigáció és a kupac mindkettőt kezeli.
   - Kockázat: a szelet vékony (12 mm), ezért a bejárat csak a szelet vonalában lehet; ha ez túl szűk, a lépés elején újratervezzük.
   - Kipróbálás: második bejáratot jelölsz, és a hangyák a közelebbin járnak ki.
+- [x] **M8-05 Ezer hangya** · `m8-05-bigger-colony` ([ADR-0149](adr/0149-ezer-hangya.md))
+  - Legfeljebb 1000 hangya, négy új növekedési szint, több élelem a kijelölt területen; a pihenők a kamrákban állnak.
+  - Kipróbálás: `/?debug&ants=700&nest=ready`, és a szeleten a kamrákban állnak a tétlenek.
 
 ## M9 – Hangya-mód
 

@@ -36,6 +36,7 @@ import {
   STEP_FIGHT,
   STEP_FILL,
   STEP_PICK_BROOD,
+  STEP_SETTLE,
   STEP_TAKE,
   STEP_TEND,
   STEP_UNLOAD,
@@ -305,7 +306,7 @@ export class AgentLabor implements LaborModel {
     const agents = this.#labor.agents;
     if (simMs < this.#layUntilMs && agents.caste(i) === 'queen') return ANT_CLIP_LAY;
     const step = agents.step[i];
-    if (step === STEP_DOZE) return ANT_CLIP_REST;
+    if (atRest(step)) return ANT_CLIP_REST;
     if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
     // Handing food over, and the nurses' work (M2-02): feeding by mouth, drawing food from
     // the stores, picking the young up and putting them down, biting an insect (MS-09), all with the head down.
@@ -328,6 +329,11 @@ export class AgentLabor implements LaborModel {
     }
     return ANT_CLIP_IDLE;
   }
+}
+
+/** Whether an ant on `step` stands resting in the nest (M1-12, M8-05). */
+function atRest(step: number | undefined): boolean {
+  return step === STEP_DOZE || step === STEP_SETTLE;
 }
 
 /**

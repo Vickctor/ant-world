@@ -154,6 +154,31 @@ export class RouteFollower {
     return ROUTE_WALKING;
   }
 
+  /** Whether ant `i` has its cell to itself (M8-05); without crowding, always. */
+  alone(i: number): boolean {
+    const occupancy = this.#crowding?.occupancy;
+    const region = (this.#moves.region[i] ?? REGION_NEST) as RegionId;
+    return !occupancy || occupancy.count(region, this.#moves.cell[i] ?? -1) <= 1;
+  }
+
+  /** Turns ant `i` to the emptiest cell beside it, of equals by `draw` (0 … 1). */
+  sidestep(i: number, draw: number): void {
+    const region = (this.#moves.region[i] ?? REGION_NEST) as RegionId;
+    const n = this.#paths
+      .graph(region)
+      .neighbors(this.#moves.cell[i] ?? 0, this.#neighbours, this.#costs);
+    let best = -1;
+    let fewest = Number.POSITIVE_INFINITY;
+    for (let k = 0; k < n; k++) {
+      const cell = this.#neighbours[(k + Math.floor(draw * n)) % n] ?? -1;
+      const there = this.#crowding?.occupancy.count(region, cell) ?? 0;
+      if (there >= fewest) continue;
+      best = cell;
+      fewest = there;
+    }
+    if (best >= 0) this.#moves.setTarget(i, best);
+  }
+
   /** An ant whose cell was filled in moves to the nearest free spot, or to the entrance. */
   keepOnGround(i: number): void {
     const moves = this.#moves;

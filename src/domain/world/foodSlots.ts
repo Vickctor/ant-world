@@ -11,7 +11,8 @@ export const FOOD_IDS_PER_SLOT = 8;
 
 /**
  * A slot's ids (ADR-0023): the clearing's piece, the forest's, a fruit, the 20 m forest's, then a
- * rare material (M5-05a), then the chosen foraging area's (MJ-01); rain's drops and puddle take
+ * rare material (M5-05a), then the chosen foraging area's (MJ-01) and
+ * its fruit for a big colony (M8-05); rain's drops and puddle take
  * the last ones, in the slots of rain, when nothing else comes.
  */
 export const SLOT_IDS = {
@@ -21,4 +22,5 @@ export const SLOT_IDS = {
   far: 3,
   material: 4,
   chosen: 5,
+  chosenFruit: 6,
 } as const;

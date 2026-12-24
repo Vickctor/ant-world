@@ -32,6 +32,7 @@ export function growthCommandHandlers(
         if (!level || !state.colony) return;
         state.missions?.spend(level.points);
         state.colony.growth.rise();
+        state.grounds?.grow(state.colony.growth.level);
       },
     },
     DebugGrowUp: {
@@ -39,8 +40,9 @@ export function growthCommandHandlers(
         if (!colony) return 'not-found';
         return colony.growth.next(balance) ? null : 'no-change';
       },
-      apply({ colony }) {
+      apply({ colony, grounds }) {
         while (colony?.growth.next(balance)) colony.growth.rise();
+        if (colony) grounds?.grow(colony.growth.level);
       },
     },
   };
