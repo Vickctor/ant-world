@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /**
  * Schema 51 (M7-02c2c2): the work keeps which of the 20 m forest's regions are lent a fine

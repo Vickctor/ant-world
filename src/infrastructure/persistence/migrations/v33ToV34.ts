@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject, type Raw } from './raw';
 
 /**
  * Schema 34 (MS-11, ADR-0067): the wandering spider and the alarm. In a version 33 save no

@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /**
  * Schema 36 (MS-04, ADR-0069): what the colony has seen of the garden. A version 35 save did

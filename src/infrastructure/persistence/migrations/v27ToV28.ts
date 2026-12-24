@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /**
  * Schema 28 (M3-02b, ADR-0057): the aphid barn and the sun chamber upgrades. A version 27 colony

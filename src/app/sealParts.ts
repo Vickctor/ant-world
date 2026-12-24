@@ -10,7 +10,7 @@ import { SealSystem } from '@domain/entrance/SealSystem';
 import type { PreyMotion } from '@domain/prey/PreyMotion';
 import type { SimSystem } from '@domain/sim/SimSystem';
 import { REGION_SURFACE } from '@domain/world/Region';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
 /** How deep the rain running in reaches, for the rescue of the young (MS-07b). */

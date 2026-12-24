@@ -25,13 +25,11 @@ import { type SeasonDebugModel, seasonDebug } from './seasonDebug';
 
 export type {
   AphidsDebugModel,
-  BroodChamberDebugModel,
   BroodDebugModel,
   ClimateDebugModel,
   ColonyDebugModel,
   DayDebugModel,
   LaborDebugModel,
-  LayingFactorKey,
   SaveViewModel,
   StartInfo,
 } from './debugModels';

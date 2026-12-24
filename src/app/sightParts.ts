@@ -3,7 +3,7 @@ import { LABOR_BALANCE } from '@content/balance/labor';
 import { PREY_BALANCE } from '@content/balance/prey';
 import { ColonyAntsNear } from '@domain/prey/AntsNear';
 import { SightSystem } from '@domain/world/SightSystem';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
 /** Follows what the colony's ants see of the garden (MS-04). */

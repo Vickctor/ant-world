@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /** Schema 30 (MS-05, ADR-0063): the player's rally. None runs in a version 29 save. */
 export const V29_TO_V30: Migration = {

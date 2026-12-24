@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject, type Raw } from './raw';
 
 /** `list` with `change` on each of its objects; anything else as it is. */
 const each = (list: unknown, change: (item: Raw) => Raw): unknown =>

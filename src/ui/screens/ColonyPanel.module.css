@@ -109,13 +109,6 @@ section.panel {
   color: var(--ink-soft);
 }
 
-.rejected {
-  margin: var(--space-1) 0;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  color: var(--stamp);
-}
-
 .marks {
   margin: var(--space-1) 0 0;
   padding: 0;
@@ -146,10 +139,8 @@ section.panel {
   color: var(--ink);
 }
 
-.open:focus-visible,
 .tool:focus-visible,
-.link:focus-visible,
-.close:focus-visible {
+.link:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
 }

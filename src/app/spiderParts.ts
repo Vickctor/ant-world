@@ -10,7 +10,7 @@ import { LoneAnts } from '@domain/spider/LoneAnts';
 import { SpiderBite } from '@domain/spider/SpiderBite';
 import { type GardenDays, SpiderSystem } from '@domain/spider/SpiderSystem';
 import { SpiderVisits } from '@domain/spider/SpiderVisits';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
 /** The wandering spider's hunt for the ants (MS-11), by this game's mode. */

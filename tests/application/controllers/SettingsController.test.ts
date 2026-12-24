@@ -12,10 +12,9 @@ const SOUND = {
   calmMotion: false,
   sparing: true,
   forestNewsRead: false,
-  minimapOpen: true,
 } as const;
 /** What of it the settings page shows. */
-const { forestNewsRead: _, minimapOpen: __, ...SHOWN } = SOUND;
+const { forestNewsRead: _, ...SHOWN } = SOUND;
 
 /** The colony's name and mode, shown with the settings (M2-03). */
 const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
@@ -165,16 +164,5 @@ describe('SettingsController', () => {
     controller.readForestNews();
     expect(store.saved).toHaveLength(1);
     expect(store.saved[0]).toMatchObject({ forestNewsRead: true });
-  });
-
-  it('remembers on the device whether the minimap is open (M7-02d)', () => {
-    const { fake } = port({ follow: true });
-    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
-    const controller = new SettingsController(fake, store);
-    expect(controller.minimapOpen).toBe(true);
-    controller.setMinimapOpen(false);
-    controller.setMinimapOpen(false);
-    expect(store.saved).toHaveLength(1);
-    expect(controller.minimapOpen).toBe(false);
   });
 });

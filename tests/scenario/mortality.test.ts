@@ -1,38 +1,12 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import type { DomainEventOf } from '@domain/core/DomainEvent';
-import type { EpochMs } from '@domain/core/units';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { resumeAt, stateHash } from '../support/resumeGame';
-
-/**
- * Dying, end to end (M2-03, ADR-0035): the whole game, headless. An old worker dies where it
- * stands and a cleaner carries the body out to the midden; the colony remembers an ant the
- * player knew, and tells of it; where nobody dies, the old ant walks out of the garden; a long
- * famine kills in normal mode and nobody in kid mode, and ends the colony only in realistic
- * mode; and a save taken in the middle of it all goes on exactly like the unbroken run.
- */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 const FPS = 60;
 const SLOW_MS = 180_000;

@@ -7,6 +7,7 @@ import { PREY_BALANCE } from '@content/balance/prey';
 import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { ColonyLabor } from '@domain/labor/ColonyLabor';
+import type { LaborGraphs } from '@domain/labor/places/laborGraphs';
 import { NestWalk } from '@domain/player/NestWalk';
 import { PlayerFight } from '@domain/player/PlayerFight';
 import { PlayerGround } from '@domain/player/PlayerGround';
@@ -17,8 +18,7 @@ import type { SimState } from '@domain/sim/SimState';
 import { forestObstacles } from '@domain/world/forestGround';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { GroundObstacle } from '@domain/world/SurfaceNav';
-import type { ColonyLaborInput } from './colonyLabor';
-import type { LaborGraphs } from './laborGraphs';
+import type { ColonyLaborInput } from './colonyWork';
 import { solidGround } from './solid/solidGround';
 
 /** Where the player's ant walks: the ground, up its plants, and the nest. */

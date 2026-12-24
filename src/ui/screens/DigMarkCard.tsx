@@ -1,7 +1,8 @@
 import type { DigMarkCardModel } from '@application/presenters/ChamberPresenter';
+import { Fact, InfoCard } from '../components/InfoCard';
+import styles from '../components/InfoCard.module.css';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
-import styles from './ChamberCard.module.css';
 
 export interface DigMarkCardProps {
   readonly mark: DigMarkCardModel;
@@ -18,41 +19,27 @@ export function DigMarkCard({ mark, onRemove, onClose }: DigMarkCardProps) {
   const { purpose, upgrade, order, marks, percentDug, idle } = mark;
   const percent = t('chamber.percent', { percent: formatInteger(percentDug) });
   return (
-    <section
-      className={styles.card}
-      aria-label={t('chamber.label')}
-      data-testid="dig-mark-card"
-      data-mark={mark.id}
-      data-order={order}
+    <InfoCard
+      label={t('chamber.label')}
+      testId="dig-mark-card"
+      data={{ 'data-mark': mark.id, 'data-order': order }}
+      title={t(`directives.digMarks.place.${upgrade ?? purpose ?? 'plain'}`)}
+      onClose={onClose}
     >
-      <button
-        type="button"
-        className={styles.close}
-        aria-label={t('chamber.close')}
-        title={t('chamber.close')}
-        onClick={onClose}
-      >
-        ×
-      </button>
-      <h2 className={styles.name}>
-        {t(`directives.digMarks.place.${upgrade ?? purpose ?? 'plain'}`)}
-      </h2>
       <p className={styles.about}>
         {t(order === 1 ? 'chamber.mark.now' : 'chamber.mark.waiting')}
         {purpose && ` ${t(`directives.digMarks.about.${purpose}`)}`}
       </p>
       <dl className={styles.facts}>
-        <div className={styles.fact}>
-          <dt>{t('chamber.mark.dug')}</dt>
-          <dd data-testid="dig-mark-percent">{percent}</dd>
-          <span className={styles.bar} aria-hidden="true">
-            <span style={{ width: percent }} />
-          </span>
-        </div>
-        <div className={styles.fact}>
-          <dt>{t('chamber.mark.turn')}</dt>
-          <dd>{t('chamber.used', { used: formatInteger(order), room: formatInteger(marks) })}</dd>
-        </div>
+        <Fact
+          name={t('chamber.mark.dug')}
+          value={<span data-testid="dig-mark-percent">{percent}</span>}
+          share={percentDug / 100}
+        />
+        <Fact
+          name={t('chamber.mark.turn')}
+          value={t('chamber.used', { used: formatInteger(order), room: formatInteger(marks) })}
+        />
       </dl>
       {idle && <p className={styles.state}>{t('directives.digMarks.noShare')}</p>}
       {upgrade === null && (
@@ -69,6 +56,6 @@ export function DigMarkCard({ mark, onRemove, onClose }: DigMarkCardProps) {
           {t('directives.clearHint')}
         </button>
       )}
-    </section>
+    </InfoCard>
   );
 }

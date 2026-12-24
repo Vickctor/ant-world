@@ -10,7 +10,7 @@ import { JOURNAL_BALANCE } from '@content/balance/journal';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import type { Simulation } from '@domain/sim/Simulation';
 import { BASE_STEP_MS } from '@domain/sim/timing';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 
 export interface CatchUpInput {
   readonly simulation: Simulation;

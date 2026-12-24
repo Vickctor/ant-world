@@ -9,7 +9,6 @@ import { HU_WILD_UPGRADES } from './huWilds';
 export const HU_UPGRADES = {
   title: 'Fejlesztések',
   label: 'A kolónia fejlesztései',
-  openHint: 'Mire fordítsa a kolónia a többletét',
   surplus: 'Többlet: {sugar} mg cukor, {protein} mg fehérje',
   surplusHint:
     'A készletnek az a része, ami a kolónia kb. tíz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',

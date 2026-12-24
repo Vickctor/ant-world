@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject } from './raw';
 
 /** Schema 69 (M10-11): the colony's rules, and those that fired while away; an older game has none. */
 export const V68_TO_V69: Migration = {

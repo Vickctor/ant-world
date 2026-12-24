@@ -11,9 +11,7 @@ import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
 import { project } from './project';
 import type { ScanMaps } from './ScanMaps';
 
-/** Loam dug out of the nest, over the dark scan. */
-export const DUG_SOIL = vec3(2.55, 2.5, 2.4);
-/** The same loam where the scan gives only its detail: the mound's colour (terrainMesh.ts). */
+/** Loam dug out of the nest, where the scan gives only its detail: the mound's colour (terrainMesh.ts). */
 const LOAM = vec3(0.46, 0.36, 0.235);
 
 /** Loose crumbs and pebbles: `tint` per instance over a mottled surface. */

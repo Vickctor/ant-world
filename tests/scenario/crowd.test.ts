@@ -1,33 +1,11 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { NAVIGATION } from '@content/balance/navigation';
-import type { EpochMs } from '@domain/core/units';
 import { STATE_MOVING } from '@domain/labor/AntAgents';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import type { FoodKind } from '@domain/world/FoodItem';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
-
-/**
- * A crowd, end to end (M1-11, ADR-0029): a new game with 300 workers, headless, for ten
- * minutes of food coming and going. The ants share the cells (two to a cell at most), step
- * aside and keep right, and a blocked one pushes through on its turn: nobody stays stuck, at
- * the entrance either.
- */
-class MemoryRepository implements SaveRepository {
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(_game: SaveGame, _savedAt: EpochMs): Promise<SaveWriteReport> {
-    return Promise.resolve({ bytes: 1 });
-  }
-}
+import { MemoryRepository } from '../support/memorySaves';
 
 const FPS = 60;
 const WORKERS = 300;

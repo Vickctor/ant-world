@@ -111,17 +111,6 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
-  /** Whether the minimap is open (M7-02d); kept on the device. */
-  get minimapOpen(): boolean {
-    return this.#settings.minimapOpen;
-  }
-
-  setMinimapOpen(open: boolean): void {
-    if (open === this.#settings.minimapOpen) return;
-    this.#settings = { ...this.#settings, minimapOpen: open };
-    this.#store?.save(this.#settings);
-  }
-
   setQuality(quality: QualityTier): void {
     if (quality === this.#settings.quality) return;
     this.#settings = { ...this.#settings, quality };

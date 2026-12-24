@@ -1,8 +1,5 @@
 import type { Migration } from './Migration';
-
-type Raw = Record<string, unknown>;
-
-const isObject = (value: unknown): value is Raw => typeof value === 'object' && value !== null;
+import { isObject, type Raw } from './raw';
 
 /** An older colony's nest has no mould and no quarantine. */
 const colonyOf = (colony: Raw): Raw => ({

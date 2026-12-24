@@ -1,35 +1,10 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
 import { LABOR_BALANCE } from '@content/balance/labor';
-import type { EpochMs } from '@domain/core/units';
 import { CARRY_WASTE_CODE, STEP_TO_MIDDEN } from '@domain/labor/AntAgents';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { assignSplit, outsideSplit } from '../support/shares';
-
-/**
- * Cleaning the nest, end to end (M1-10, ADR-0028): the whole game, headless. Waste in the nest
- * posts the cleaning job; workers pick it up in the store chamber and carry it out onto the
- * midden, and the cleanliness meter fills again. At 0% nobody cleans; the rain sends a
- * cleaner back with its load; a save taken mid-trip goes on exactly like the unbroken run.
- */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 const FPS = 60;
 const MINUTE = 60 * FPS;

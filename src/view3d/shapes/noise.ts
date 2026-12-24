@@ -19,21 +19,6 @@ export function noise2(x: number, y: number, seed = 0): number {
   return (top * (1 - sy) + bottom * sy) * 2 - 1;
 }
 
-/** Octaves of `noise2`, each half as strong and twice as fine; about −1 … 1. */
-export function fbm2(x: number, y: number, octaves: number, seed = 0): number {
-  let sum = 0;
-  let total = 0;
-  let amplitude = 1;
-  let scale = 1;
-  for (let octave = 0; octave < octaves; octave++) {
-    sum += amplitude * noise2(x * scale, y * scale, seed + octave * 17);
-    total += amplitude;
-    amplitude *= 0.5;
-    scale *= 2;
-  }
-  return sum / total;
-}
-
 /** A stream of numbers in [0, 1) for scattering things. */
 export function randomStream(seed: number): () => number {
   let i = 0;

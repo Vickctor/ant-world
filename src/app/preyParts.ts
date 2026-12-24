@@ -20,7 +20,7 @@ import { ExploredBand } from '@domain/world/ExploredBand';
 import { isShown } from '@domain/world/GardenSight';
 import { REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
 import type { SurfaceNav } from '@domain/world/SurfaceNav';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import { huntSystem } from './huntParts';
 import type { RestoredWorld } from './restoreWorld';
 import { spiderSystem } from './spiderParts';

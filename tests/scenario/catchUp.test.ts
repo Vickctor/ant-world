@@ -1,33 +1,10 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
-import type {
-  LoadResult,
-  SaveRepository,
-  SaveWriteReport,
-} from '@application/ports/SaveRepository';
-import type { EpochMs } from '@domain/core/units';
-import type { SaveGame } from '@domain/sim/SaveGame';
 import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
+import { MemoryRepository } from '../support/memorySaves';
 import { resumeAt, stateHash } from '../support/resumeGame';
-
-/**
- * An absence, end to end (M2-05, ADR-0037): the whole game, headless, coming back hours later
- * through the debug panel's jump or a save loaded later.
- */
-class MemoryRepository implements SaveRepository {
-  readonly saved: { game: SaveGame; savedAt: EpochMs }[] = [];
-
-  load(): Promise<LoadResult> {
-    return Promise.resolve({ kind: 'empty' });
-  }
-
-  save(game: SaveGame, savedAt: EpochMs): Promise<SaveWriteReport> {
-    this.saved.push({ game, savedAt });
-    return Promise.resolve({ bytes: 1 });
-  }
-}
 
 const HOUR = 3_600_000;
 const FPS = 60;

@@ -11,7 +11,7 @@ import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { WebRoutes } from '@domain/web/WebRoutes';
 import { WebSystem } from '@domain/web/WebSystem';
 import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region';
-import type { ColonyWork } from './colonyLabor';
+import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
 /** The web spider across the ants' ways (M7-06), by this game's mode. */

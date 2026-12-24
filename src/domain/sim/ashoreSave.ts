@@ -1,9 +1,9 @@
 import { FOOD_BALANCE } from '@content/balance/food';
 import { NAVIGATION } from '@content/balance/navigation';
-import type { SavedDirectives, SaveGame } from '@domain/sim/SaveGame';
-import type { GardenGround } from '@domain/world/GardenGround';
-import { ashore, inWater } from '@domain/world/Pools';
-import { REGION_SURFACE } from '@domain/world/Region';
+import type { GardenGround } from '../world/GardenGround';
+import { ashore, inWater } from '../world/Pools';
+import { REGION_SURFACE } from '../world/Region';
+import type { SavedDirectives, SaveGame } from './SaveGame';
 
 /** Clear of the water by this much (mm), a cell and an ant's half width: always walkable. */
 const CELL_ROOM_MM = NAVIGATION.surfaceCellMm + NAVIGATION.antClearanceMm;

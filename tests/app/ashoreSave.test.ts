@@ -1,7 +1,7 @@
-import { ashoreSave } from '@app/ashoreSave';
 import { GameContainer, type GameOptions } from '@app/GameContainer';
 import type { SaveRepository } from '@application/ports/SaveRepository';
 import { FOREST } from '@content/blueprints/forest';
+import { ashoreSave } from '@domain/sim/ashoreSave';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { GardenGround } from '@domain/world/GardenGround';
 import { inWater } from '@domain/world/Pools';

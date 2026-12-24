@@ -2,7 +2,6 @@
 export const HU_SQUADS = {
   label: 'Osztagok',
   name: '{slot}. osztag',
-  open: 'Új osztag',
   openHint:
     'Szabad hangyákból és őrökből osztagot alakítasz, és egy helyre küldöd az erdőben (G). Élelemre közvetlenül is kattinthatsz.',
   full: 'Már három osztagod van. Újhoz oszlass fel egyet.',
@@ -13,7 +12,6 @@ export const HU_SQUADS = {
     led: 'Sikeres utak a vezetővel: {count}',
   },
   armed: 'Kattints az erdőben egy élelemre vagy egy helyre.',
-  cancel: 'Mégse',
   target: 'Új osztag: {target}',
   food: {
     honeydew: 'mézharmatcsepp',
