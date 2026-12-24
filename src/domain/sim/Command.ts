@@ -256,6 +256,8 @@ export type Command =
   /** The player read the journal's missions (MS-22a): the done ones are not new any more. */
   | { readonly type: 'SeeMissions' }
   /** The colony's „if … then …” rules anew, in their order (M10-11). */
+  /** The gatherers go to this area of the grounds from now on (MJ-01); null: round the nest. */
+  | { readonly type: 'ChooseGrounds'; readonly area: number | null }
   | { readonly type: 'SetRules'; readonly rules: readonly ColonyRule[] }
   /** The player read the latest season's card (M10-10). */
   | { readonly type: 'SeeYear' };

@@ -179,6 +179,8 @@ interface Expected {
     readonly eatAphids?: boolean;
     readonly aphidEating?: readonly number[];
   };
+  /** From schema 70 (MJ-01): the foraging grounds. */
+  readonly grounds?: unknown;
   readonly marks?: {
     readonly nextId: number;
     readonly marks: readonly { id: number; kind: string; x: number; z: number; radiusMm: number }[];
@@ -687,6 +689,9 @@ describe('golden saves', () => {
         : null,
     );
     expect(game.world.marks).toEqual(expected.marks ?? null);
+    // Before schema 70 (MJ-01) the foraging grounds are all rested, none chosen.
+    const rested = expected.marks ? { chosen: null, tired: [] } : null;
+    expect(game.world.grounds).toEqual(expected.grounds ?? rested);
     // Before schema 57 (M5-03a) no cloudburst came, and there was no storyteller.
     expect(game.world.weather ?? null).toEqual(
       expected.weather ? { storm: null, ...expected.weather } : null,

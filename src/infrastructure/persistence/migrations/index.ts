@@ -67,6 +67,7 @@ import { V65_TO_V66 } from './v65ToV66';
 import { V66_TO_V67 } from './v66ToV67';
 import { V67_TO_V68 } from './v67ToV68';
 import { V68_TO_V69 } from './v68ToV69';
+import { V69_TO_V70 } from './v69ToV70';
 
 /**
  * Every migration, oldest first.
@@ -145,4 +146,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V66_TO_V67,
   V67_TO_V68,
   V68_TO_V69,
+  V69_TO_V70,
 ];

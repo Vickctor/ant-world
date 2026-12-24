@@ -105,7 +105,7 @@ export class FloodSystem implements SimSystem {
     );
     // The fraction is a chance, so on average as many drown as expected.
     const count = Math.floor(expected + rng.float());
-    for (let k = 0; k < count && !difficulty.spares(colony.workers); k++) {
+    for (let k = 0; k < count && !difficulty.spares(colony.workers, colony.heldWorkers); k++) {
       const inside = indoors(state);
       const ant = inside[Math.floor(rng.float() * inside.length)];
       if (!ant) return;

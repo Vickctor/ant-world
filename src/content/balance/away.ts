@@ -20,7 +20,7 @@ export const AWAY_BALANCE = {
    * The debug panel's jumps forward in time (minutes): a short absence replayed live, and long
    * ones up to the normal mode's cap.
    */
-  debugJumpMinutes: [2, 60, 480, 1_440, 4_320],
+  debugJumpMinutes: [2, 60, 480, 1_440, 4_320, 7_200],
   run: {
     /** A catch-up works this long at a time, then lets a frame be drawn. */
     sliceMs: 8,

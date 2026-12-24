@@ -234,6 +234,7 @@ describe('parseSaveGame', () => {
       sight: null,
       aphids: null,
       marks: null,
+      grounds: null,
       digging: null,
       mound: null,
       zones: null,

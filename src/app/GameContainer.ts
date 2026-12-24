@@ -259,7 +259,7 @@ function colonyWork(
     saved: resume?.game.world.labor ?? null,
     snapshots,
     shares: world.shares,
-    marks: world.marks,
+    ...{ marks: world.marks, grounds: world.grounds },
     digging: world.digging,
     materials: world.materials,
     capacity: world.capacity,

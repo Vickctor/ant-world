@@ -20,6 +20,7 @@ import { parseTrails } from '../trail/parseSavedTrails';
 import { parseWebs } from '../web/parseSavedWeb';
 import { parseWilds } from '../wilds/parseSavedWilds';
 import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistry';
+import { parseGrounds } from '../world/parseGrounds';
 import { parseRaise } from '../world/parseRaise';
 import { parseSight } from '../world/parseSight';
 import { parseZones } from '../world/parseZones';
@@ -76,6 +77,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       labor: parseLabor(world.labor),
       aphids: parseAphids(world.aphids),
       marks: parseMarks(world.marks),
+      grounds: parseGrounds(world.grounds ?? null),
       digging: parseDigging(world.digging),
       mound: parseRaise(world.mound ?? null),
       zones: parseZones(world.zones ?? null),

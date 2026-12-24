@@ -114,10 +114,9 @@ export class Scouting implements Errand {
     const near = this.#nearOf(i, ctx);
     const cells = near?.cells.length ? near.cells : kit.places.patrol;
     // The player's gather mark draws the searching gatherers too, however far it is.
-    let cell = first && marks ? this.#inGatherMark(marks) : -1;
-    if (cell >= 0 && marks && this.#avoided(cell, marks)) cell = -1;
-    if (cell < 0 && near === null && this.#outFar(i, ctx)) return;
-    kit.goTo(i, STEP_PATROL, REGION_SURFACE, cell >= 0 ? cell : this.#drawn(cells, marks));
+    if (first && marks && this.#toGatherPlace(i, marks)) return;
+    if (near === null && this.#outFar(i, ctx)) return;
+    kit.goTo(i, STEP_PATROL, REGION_SURFACE, this.#drawn(cells, marks));
   }
 
   /** One of `cells`, drawn again while it lies in an avoid mark. */
@@ -148,12 +147,7 @@ export class Scouting implements Errand {
       const r = reach * kit.rng.float();
       const x = near.x + Math.cos(angle) * r;
       const z = near.z + Math.sin(angle) * r;
-      const inner = Math.max(Math.abs(x), Math.abs(z)) < far.innerHalfMm;
-      const cells = inner ? this.#surface : far.cells;
-      const cell = cells.nearestWalkable(x, z, inner ? FINE_SEARCH : COARSE_SEARCH);
-      if (cell < 0 || (inner && ctx.marks && this.#avoided(cell, ctx.marks))) continue;
-      kit.goTo(i, STEP_PATROL, inner ? REGION_SURFACE : far.region, cell);
-      return true;
+      if (this.#goNear(i, x, z, FINE_SEARCH, ctx.marks)) return true;
     }
     return false;
   }
@@ -175,18 +169,34 @@ export class Scouting implements Errand {
     return marks.covers('avoid', this.#anchor[0] ?? 0, this.#anchor[2] ?? 0);
   }
 
-  /** A walkable cell at a random point in one of the gather marks, or −1 without one. */
-  #inGatherMark(marks: MarkRegistry): number {
-    const count = marks.count('gather');
-    if (count === 0) return -1;
-    const rng = this.#kit.rng;
-    const mark = marks.nth('gather', rng.int(count));
-    if (!mark) return -1;
+  /**
+   * Off to a random point in one of the places to gather, the chosen foraging area too (MJ-01),
+   * in the 20 m forest where it lies there; false without one, or when it is to be avoided.
+   */
+  #toGatherPlace(i: number, marks: MarkRegistry): boolean {
+    const count = marks.gatherPlaces;
+    if (count === 0) return false;
+    const { rng, balance } = this.#kit;
+    const place = marks.gatherPlace(rng.int(count));
+    if (!place) return false;
     const angle = rng.float() * 2 * Math.PI;
-    const r = mark.radiusMm * this.#kit.balance.scout.markSpread * Math.sqrt(rng.float());
-    const x = mark.x + Math.cos(angle) * r;
-    const z = mark.z + Math.sin(angle) * r;
-    return this.#surface.nearestWalkable(x, z, Math.ceil(mark.radiusMm / this.#surface.cellMm));
+    const r = place.radiusMm * balance.scout.markSpread * Math.sqrt(rng.float());
+    const x = place.x + Math.cos(angle) * r;
+    const z = place.z + Math.sin(angle) * r;
+    return this.#goNear(i, x, z, Math.ceil(place.radiusMm / this.#surface.cellMm), marks);
+  }
+
+  /** Off to the free ground nearest (x, z), `reach` fine cells away at most; false without. */
+  #goNear(i: number, x: number, z: number, reach: number, marks: MarkRegistry | null): boolean {
+    const kit = this.#kit;
+    const far = kit.places.far;
+    const inner = !far || Math.max(Math.abs(x), Math.abs(z)) < far.innerHalfMm;
+    const cell = inner
+      ? this.#surface.nearestWalkable(x, z, reach)
+      : far.cells.nearestWalkable(x, z, COARSE_SEARCH);
+    if (cell < 0 || (inner && marks && this.#avoided(cell, marks))) return false;
+    kit.goTo(i, STEP_PATROL, inner ? REGION_SURFACE : far.region, cell);
+    return true;
   }
 
   /**

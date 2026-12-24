@@ -1,3 +1,4 @@
+import type { GroundsInfo } from '@application/groundsInfo';
 import type { MinimapViewModel } from '@application/presenters/MinimapPresenter';
 
 /** The map's colours: the forest by how well it is known, and what moves on it. */
@@ -13,6 +14,8 @@ const LOOK = {
   post: '#f2e04a',
   camera: '#fffaf0',
   passage: '#8fd08a',
+  rich: '#6f9f35',
+  poor: '#5a2f1b',
   squads: ['#3f8cf2', '#d957d9', '#fa8c1f'],
 } as const;
 const LEVEL_COLOURS = [LOOK.unseen, LOOK.past, LOOK.now] as const;
@@ -35,6 +38,7 @@ export function drawMinimap(
 ): void {
   const { u, v, scale } = frame(vm, sizePx);
   drawRegions(ctx, vm, sizePx);
+  if (vm.grounds) drawGrounds(ctx, vm.grounds, { u, v, scale });
   ctx.strokeStyle = LOOK.edge;
   ctx.lineWidth = 1;
   const inner = vm.innerHalfMm * 2 * scale;
@@ -67,6 +71,26 @@ function drawRegions(ctx: CanvasRenderingContext2D, vm: MinimapViewModel, sizePx
       // A little over, so no seam shows between them.
       ctx.fillRect(col * cell, row * cell, cell + 0.5, cell + 0.5);
     }
+  }
+}
+
+/** The known foraging areas (MJ-01): greener where rich, brown where exhausted; the chosen framed. */
+function drawGrounds(
+  ctx: CanvasRenderingContext2D,
+  { areas, areaMm, chosen, home }: GroundsInfo,
+  { u, v, scale }: ReturnType<typeof frame>,
+): void {
+  const size = areaMm * scale;
+  for (const { area, x, z, known, richness } of areas) {
+    if (!known) continue;
+    ctx.fillStyle = richness < 0.5 ? LOOK.poor : LOOK.rich;
+    ctx.globalAlpha = Math.min(0.6, Math.abs(richness - 0.5));
+    ctx.fillRect(u(x) - size / 2, v(z) - size / 2, size, size);
+    ctx.globalAlpha = 1;
+    if (area !== chosen || area === home) continue;
+    ctx.strokeStyle = LOOK.food;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(u(x) - size / 2, v(z) - size / 2, size, size);
   }
 }
 

@@ -115,7 +115,7 @@ export class HuntEnding {
     const now = state.clock.worldMs;
     const luck = mix32(id ^ mix32(Math.floor(now / MINUTE_MS))) / WORDS;
     const carried = squads !== null && luck < colony.projects.skills.saved;
-    if (carried || !difficulty.huntKills || difficulty.spares(colony.workers)) {
+    if (carried || !difficulty.huntKills || difficulty.spares(colony.workers, colony.heldWorkers)) {
       squads?.hurt(id, now + balance.healMs);
       return;
     }

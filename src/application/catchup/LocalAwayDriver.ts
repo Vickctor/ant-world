@@ -1,5 +1,6 @@
 import type { EventSink } from '@domain/core/DomainEvent';
 import type { EpochMs } from '@domain/core/units';
+import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import type { AgentLabor } from '@domain/labor/AgentLabor';
 import type { AgentReseater } from '@domain/labor/away/AgentReseater';
 import type { ThroughputLabor } from '@domain/labor/away/ThroughputLabor';
@@ -11,7 +12,7 @@ import type { AwayDriver } from './AwayDriver';
 export interface LocalAwayParts {
   readonly simulation: Simulation;
   readonly live: SimulationDriver;
-  readonly difficulty: { readonly maxAwayMs: number | null };
+  readonly difficulty: Pick<DifficultyPolicy, 'maxAwayMs' | 'heldThroughAbsence'>;
   /** The colony's work, where it has one (from M1-06). */
   readonly work: {
     readonly away: ThroughputLabor;
@@ -46,6 +47,8 @@ export class LocalAwayDriver implements AwayDriver {
   begin(): void {
     const work = this.#parts.work;
     if (!work) return;
+    const colony = this.#parts.simulation.colony;
+    if (colony) colony.heldWorkers = this.#parts.difficulty.heldThroughAbsence(colony.workers);
     work.away.begin();
     work.tending.use(work.away);
   }
@@ -63,6 +66,7 @@ export class LocalAwayDriver implements AwayDriver {
     if (!work) return;
     work.tending.use(null);
     const { colony, food, clock } = simulation;
+    if (colony) colony.heldWorkers = 0;
     if (!colony || !food) return;
     work.reseater.reseat(colony, food, work.away);
     // Both snapshots: the view does not blend the ants from where they stood before.

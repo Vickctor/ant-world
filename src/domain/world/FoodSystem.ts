@@ -1,10 +1,12 @@
 import type { Weather } from '../climate/Weather';
 import type { EventSink } from '../core/DomainEvent';
 import { MS_PER_HOUR } from '../core/units';
+import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { ECONOMY_PERIOD_MS } from '../sim/timing';
 import { FOOD_KINDS, type FoodItem, type FoodKind } from './FoodItem';
 import type { FoodBalance, FoodSpawner } from './FoodSpawner';
+import type { GroundFood } from './GroundFood';
 import type { MaterialSpawner } from './MaterialSpawner';
 import type { SurfaceFood } from './SurfaceFood';
 
@@ -54,13 +56,17 @@ export class FoodSystem implements SimSystem {
   readonly #kinds: FoodBalance['kinds'];
   /** The forest's rare materials (M5-05a); none without. */
   readonly #materials: MaterialSpawner | null;
+  /** What the foraging grounds bring and keep back (MJ-01); none without. */
+  readonly #ground: GroundFood | null;
 
   constructor(
     spawner: FoodSpawner,
     balance: FoodBalance,
     rain: FoodRainBalance | null = null,
     materials: MaterialSpawner | null = null,
+    ground: GroundFood | null = null,
   ) {
+    this.#ground = ground;
     this.#spawner = spawner;
     this.#materials = materials;
     this.#kinds = balance.kinds;
@@ -85,6 +91,7 @@ export class FoodSystem implements SimSystem {
       const first = Math.max(last + 1, closed - this.#backlogSlots + 1);
       for (let slot = first; slot <= closed; slot++) this.#drawSlot(food, weather, slot, context);
       food.drawnUpTo(closed);
+      context.state.grounds?.recover((closed - last) * this.#slotMs);
     }
     this.#settle(food, weather, now, context.events);
   }
@@ -102,13 +109,16 @@ export class FoodSystem implements SimSystem {
     const now = state.clock.worldMs;
     const conditions = this.#slotWeather(weather, slot);
     const item = this.#spawner.draw(slot, conditions);
-    if (item) this.#add(food, item, now, events);
+    if (item && this.#comes(item, state, 1)) this.#add(food, item, now, events);
+    const scattered = state.grounds?.rules.scattered ?? 1;
     const wild = this.#spawner.drawForest(slot, conditions);
-    if (wild) this.#add(food, wild, now, events);
+    if (wild && this.#comes(wild, state, scattered)) this.#add(food, wild, now, events);
     const fruit = this.#spawner.drawFruit(slot, conditions);
-    if (fruit) this.#add(food, fruit, now, events);
+    if (fruit && this.#comes(fruit, state, 1)) this.#add(food, fruit, now, events);
     const far = this.#spawner.drawFar(slot, state.sight?.far ?? null, conditions);
-    if (far) this.#add(food, far, now, events);
+    if (far && this.#comes(far, state, scattered)) this.#add(food, far, now, events);
+    const chosen = state.grounds && this.#ground?.draw(slot, state.grounds, conditions);
+    if (chosen) this.#add(food, chosen, now, events);
     const material = this.#materials?.draw(slot, conditions);
     if (material) this.#add(food, material, now, events);
     if (!conditions.raining) return;
@@ -116,6 +126,11 @@ export class FoodSystem implements SimSystem {
     drops.length = 0;
     this.#spawner.drops(slot, drops);
     for (const drop of drops) this.#add(food, drop, now, events);
+  }
+
+  /** Whether the scattered piece `item` comes, by how rich its ground is (MJ-01). */
+  #comes(item: FoodItem, { grounds }: SimState, share: number): boolean {
+    return !grounds || !this.#ground || this.#ground.comes(item, grounds, share);
   }
 
   /** A debug drop or a kill may have taken the piece's id (the slot's spare ones): it stays away. */

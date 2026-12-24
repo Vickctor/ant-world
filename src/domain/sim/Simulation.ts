@@ -161,6 +161,10 @@ export class Simulation {
   }
 
   /** The forest's special areas, for queries (M7-07). */
+  get grounds(): SimState['grounds'] {
+    return this.#state.grounds;
+  }
+
   get wilds(): Wilds | null {
     return this.#state.wilds;
   }
@@ -368,7 +372,8 @@ function hashSeason(hasher: StateHasher, { season, year }: SimState): void {
 }
 
 /** The squads and the trails, only where there are any: a game without hashes as before. */
-function hashOrders(hasher: StateHasher, { squads, trails }: SimState): void {
+function hashOrders(hasher: StateHasher, { squads, trails, grounds }: SimState): void {
+  if (grounds) hasher.add(grounds);
   if (squads && squads.list.length + squads.resting > 0) hasher.add(squads);
   const guards = squads?.guards;
   if (guards && guards.posts.length + guards.called > 0) hasher.add(guards);

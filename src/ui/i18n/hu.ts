@@ -7,6 +7,7 @@ import { HU_CONSOLE } from './huConsole';
 import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
 import { HU_FEAST } from './huFeast';
 import { HU_GAUGES } from './huGauges';
+import { HU_GROUNDS } from './huGrounds';
 import { HU_GUARDS } from './huGuards';
 import { HU_LOSSES } from './huLosses';
 import { HU_MISSIONS } from './huMissions';
@@ -890,6 +891,7 @@ export const hu = {
   chain: HU_CHAIN,
   year: HU_YEAR,
   rules: HU_RULES,
+  grounds: HU_GROUNDS,
   reasons: HU_REASONS,
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,

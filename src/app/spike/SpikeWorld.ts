@@ -51,6 +51,7 @@ import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
 import { NO_WEB_HANDLERS } from '@domain/web/webCommandHandlers';
 import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
+import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
@@ -186,7 +187,7 @@ export class SpikeWorld {
         ...{ squads: null, trails: null },
         prey: null,
         sight: null,
-        marks: null,
+        ...{ marks: null, grounds: null },
         digging: null,
         mound: null,
         zones: null,
@@ -211,7 +212,7 @@ export class SpikeWorld {
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },
         ...{ ...NO_PREY_HANDLERS, ...NO_PLAYER_HANDLERS },
-        ...SIGHT_COMMAND_HANDLERS,
+        ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS },
         ...NO_DIG_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...{ ...DIRECTIVE_HANDLERS, ...rescueCommandHandlers(rescueDepth()) },

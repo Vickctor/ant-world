@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**140 lépés kész a 154-ből, 14 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**141 lépés kész a 154-ből, 13 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -34,8 +34,8 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | **most ez következik** |
 | [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
-| [M10 Mélység](#m10--mélység) | 11 | 0 | kész, átvételre vár |
-| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 0 | 3 | az M10 után ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
+| [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
+| [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 1 | 2 | folyamatban ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -1164,7 +1164,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
 
 Hogy a kolónia ne magától menjen: legyen szűkösség, tét és döntés minden belépéskor ([ADR-0123](adr/0123-jatekosabb-kolonia.md)). A számok kiinduló javaslatok; minden lépés elején, méréssel véglegesítjük őket. A gyerekmód békés marad, minden szabálynak távolléti párja van, és a régi mentések hangya elvesztése nélkül töltődnek be.
 
-- [ ] **MJ-01 Szűkösség és tét** · `mj-01-scarcity`
+- [x] **MJ-01 Szűkösség és tét** · `mj-01-scarcity` ([ADR-0143](adr/0143-szukosseg-es-tet.md))
   - Kimerülő területek: ahol sokat gyűjtöttek, ott pár napig kevesebb élelem terem. A térképen látszik, melyik terület gazdag és melyik kimerült; a játékos jelöli ki a következőt.
   - A munkaerő szorít: aki gyűjt, az nem ás és nem őriz.
   - Magára hagyva a kolónia normál módban 2–3 valós napig tartja magát, utána fogy; egy távollét alatt legfeljebb a dolgozók hatoda vész el, nagyjából az 5. napra. A távolléti plafon (72 óra) ehhez igazodik.

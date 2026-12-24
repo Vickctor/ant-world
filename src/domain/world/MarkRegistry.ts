@@ -34,6 +34,11 @@ export interface WholePlace {
   readonly radiusMm: number;
 }
 
+/** Where the player sends the gatherers (MJ-01, `ForageGrounds`): as if a gather mark lay there. */
+export interface Focusing {
+  readonly focus: WholePlace | null;
+}
+
 /**
  * The garden's marks (M1-08, ADR-0026), in the order they were made. Asked on the tick path
  * whether a point lies in one (`covers`); allocates nothing there.
@@ -43,9 +48,15 @@ export class MarkRegistry implements Hashable {
   #nextId: number;
   #version = 0;
   readonly #whole: readonly WholePlace[];
+  readonly #grounds: Focusing | null;
 
-  constructor(saved: SavedMarks | null, whole: readonly WholePlace[] = []) {
+  constructor(
+    saved: SavedMarks | null,
+    whole: readonly WholePlace[] = [],
+    grounds: Focusing | null = null,
+  ) {
     this.#whole = whole;
+    this.#grounds = grounds;
     this.#nextId = saved?.nextId ?? 1;
     for (const mark of saved?.marks ?? []) {
       if (!Number.isInteger(mark.id) || mark.id < 1 || mark.id >= this.#nextId) {
@@ -97,7 +108,10 @@ export class MarkRegistry implements Hashable {
    */
   covers(kind: MarkKind, x: number, z: number): boolean {
     for (const mark of this.#marks) if (mark.kind === kind && within(mark, x, z)) return true;
-    if (kind !== 'avoid') return false;
+    if (kind === 'gather') {
+      const focus = this.#grounds?.focus ?? null;
+      return focus !== null && within(focus, x, z);
+    }
     for (const place of this.#whole) {
       if (within(place, x, z) && this.#closed(place)) return true;
     }
@@ -109,6 +123,16 @@ export class MarkRegistry implements Hashable {
       if (kind === 'avoid' && within(place, x, z)) return true;
     }
     return false;
+  }
+
+  /** The places to gather: the marks and the chosen foraging area, in this order. */
+  get gatherPlaces(): number {
+    return this.count('gather') + (this.#grounds?.focus ? 1 : 0);
+  }
+
+  /** The `n`th place to gather, or null. */
+  gatherPlace(n: number): WholePlace | null {
+    return this.nth('gather', n) ?? (n < this.gatherPlaces ? (this.#grounds?.focus ?? null) : null);
   }
 
   /** How many marks of `kind` there are. */

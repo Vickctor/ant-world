@@ -19,7 +19,8 @@ export class SpiderBite {
   strike({ state, events, bioMs }: SystemContext, ant: Ant): void {
     const { colony, squads, clock } = state;
     if (!colony) return;
-    const kills = this.#difficulty.huntKills && !this.#difficulty.spares(colony.workers);
+    const spared = this.#difficulty.spares(colony.workers, colony.heldWorkers);
+    const kills = this.#difficulty.huntKills && !spared;
     if (kills) {
       squads?.lose(ant.id);
       colony.lose(ant, 'spider', bioMs, 0, events);

@@ -14,6 +14,7 @@ import type { Simulation } from '@domain/sim/Simulation';
 import { Passages } from '@domain/wilds/passages';
 import { gardenGuest } from './alarmInfo';
 import { feastInfo } from './feastInfo';
+import { groundsInfo } from './groundsInfo';
 import type { PlayerAnswers } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { BarnShells } from './queries/barnShells';
@@ -236,6 +237,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Feast':
       case 'Web':
       case 'Wilds':
+      case 'Grounds':
       case 'Moisture':
         return this.#outdoorInfo(query.type);
       case 'Observations':
@@ -265,11 +267,12 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   /** The weather, the moisture it brings, the feast in the forest (M5-03b), the web, the areas (M7). */
   #outdoorInfo(
-    type: 'Weather' | 'Feast' | 'Web' | 'Wilds' | 'Moisture',
+    type: 'Weather' | 'Feast' | 'Web' | 'Wilds' | 'Grounds' | 'Moisture',
   ): QueryResults[typeof type] {
     if (type === 'Feast') return feastInfo(this.#simulation);
     if (type === 'Web') return webInfo(this.#simulation);
     if (type === 'Wilds') return wildsInfo(this.#simulation);
+    if (type === 'Grounds') return groundsInfo(this.#simulation);
     return type === 'Weather' ? this.#weatherInfo() : this.#moisture.info();
   }
 

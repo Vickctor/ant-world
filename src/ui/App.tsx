@@ -44,6 +44,7 @@ import { ColonyDetails, type ColonyPanelProps } from './screens/ColonyPanel';
 import { GameConsole } from './screens/console/GameConsole';
 import type { FeastSectionProps } from './screens/FeastSection';
 import type { FoodCardProps } from './screens/FoodCard';
+import type { GroundsProps } from './screens/GroundsSection';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
 import { MissionsCard } from './screens/MissionsCard';
@@ -149,6 +150,8 @@ export interface AppProps {
     readonly web?: WebSectionProps['web'];
     /** The forest's special areas (M7-07). */
     readonly wilds?: WildsProps['wilds'];
+    /** The foraging grounds (MJ-01). */
+    readonly grounds?: GroundsProps['grounds'];
     /** The decision notes (M2-06b), among the news under the colony's card. */
     readonly notes?: ViewModelSource<DecisionNoteViewModel>;
     readonly onChooseNote?: (option: NoteOption) => void;
@@ -259,7 +262,9 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
   const close = () => ui.setPage(null);
   return (
     <>
-      {directives && ui.details && <ColonyDetails {...directives} onClose={ui.toggleDetails} />}
+      {directives && ui.details && (
+        <ColonyDetails {...directives} grounds={journal?.grounds} onClose={ui.toggleDetails} />
+      )}
       {ui.page === 'buildings' && (
         <BuildingsSheet
           dig={directives?.dig}

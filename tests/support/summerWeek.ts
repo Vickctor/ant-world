@@ -6,6 +6,7 @@ import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { UpgradeId } from '@domain/projects/Upgrade';
 import type { Calendar } from '@domain/time/Calendar';
 import { FakeClock, ManualFrames } from './fakePlatform';
+import { chooseGrounds } from './foragingPlayer';
 import { withLevel } from './soldierSaves';
 
 type GameOptions = ConstructorParameters<typeof GameContainer>[0];
@@ -64,7 +65,7 @@ export interface SummerWeek {
 
 /**
  * A summer week of a new game (M2-09): the player visits every morning for a quarter of an
- * hour and leaves the colony with its default split; the rest of the day is caught up as an
+ * hour, sends the gatherers to the richest ground it knows (MJ-01) and leaves the default split; the rest of the day is caught up as an
  * absence, looked at every four hours. `build` asks for these upgrades every morning; a
  * `hunter` hunts all through the visits, whenever enough ants are free (MS-09). `pace`: the
  * laying asked of the queen all week (M8-01a); `soldiers`: the larvae asked to grow into
@@ -103,6 +104,7 @@ export function summerWeek(
   });
   const days: WeekDay[] = [];
   for (let day = 1; day <= 7; day++) {
+    chooseGrounds(game.port);
     for (const upgrade of build) game.port.send({ type: 'StartProject', upgrade });
     for (let quarter = 0; quarter < 3; quarter++) {
       for (let part = 0; part < VISIT_PARTS; part++) {

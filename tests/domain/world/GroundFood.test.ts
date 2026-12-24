@@ -1,0 +1,79 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
+import { FOOD_BALANCE } from '@content/balance/food';
+import { GROUNDS_BALANCE } from '@content/balance/grounds';
+import { BIG_FOREST } from '@content/blueprints/bigForest';
+import { FOREST } from '@content/blueprints/forest';
+import { ALWAYS_SUMMER } from '@domain/time/Season';
+import { BigForest } from '@domain/world/BigForest';
+import { CoarseForestNav } from '@domain/world/CoarseForestNav';
+import type { FoodItem } from '@domain/world/FoodItem';
+import { FoodSpawner } from '@domain/world/FoodSpawner';
+import { ForageGrounds } from '@domain/world/ForageGrounds';
+import { GardenGround } from '@domain/world/GardenGround';
+import { GroundFood } from '@domain/world/GroundFood';
+import { describe, expect, it } from 'vitest';
+
+const SEED = 42;
+const SLOT = 2_995_000;
+const SLOTS = 2_000;
+const ground = new GardenGround(FOREST);
+const spawner = new FoodSpawner(SEED, ground, FOOD_BALANCE);
+const forest = new BigForest(BIG_FOREST);
+const far = { cells: new CoarseForestNav(forest, 1.5), innerHalfMm: forest.innerHalfMm };
+const food = new GroundFood({
+  ...{ seed: SEED, spawner, balance: FOOD_BALANCE, seasons: ALWAYS_SUMMER, far },
+  areas: ground.areas,
+  insectsAfterRain: 2,
+});
+const DRY = { raining: false, afterRain: false };
+
+function grounds(): ForageGrounds {
+  return new ForageGrounds(GROUNDS_BALANCE, DIFFICULTIES.normal.foraging, SEED);
+}
+
+function drawn(g: ForageGrounds): FoodItem[] {
+  const out: FoodItem[] = [];
+  for (let k = 0; k < SLOTS; k++) {
+    const item = food.draw(SLOT + k, g, DRY);
+    if (item) out.push(item);
+  }
+  return out;
+}
+
+describe('GroundFood', () => {
+  it('brings the chosen area food of its own, inside it, by how rich it is', () => {
+    const g = grounds();
+    expect(drawn(g)).toEqual([]);
+    // Two metres to the east: in the 20 m forest.
+    const area = g.home + 2;
+    g.choose(area);
+    const fresh = drawn(g);
+    const expected =
+      SLOTS * FOOD_BALANCE.chancePerSlot * GROUNDS_BALANCE.chosenChance * g.richness(area);
+    expect(fresh.length).toBeGreaterThan(expected * 0.8);
+    expect(fresh.length).toBeLessThan(expected * 1.1);
+    for (const { x, z } of fresh) expect(g.areaAt(x, z)).toBe(area);
+    g.harvest(2_000, 0, 0, GROUNDS_BALANCE.capacityMg.protein * 2);
+    expect(drawn(g)).toEqual([]);
+  });
+
+  it('brings nothing in a slot of rain, and the same in every game of the seed', () => {
+    const g = grounds();
+    g.choose(g.home + 1);
+    expect(food.draw(SLOT, g, { raining: true, afterRain: false })).toBeNull();
+    expect(drawn(g).map((item) => item.data())).toEqual(drawn(g).map((item) => item.data()));
+  });
+
+  it('keeps scattered food away from an exhausted area, the more the poorer it is', () => {
+    const g = grounds();
+    const items: FoodItem[] = [];
+    for (let k = 0; k < 4 * SLOTS; k++) {
+      const item = spawner.draw(SLOT + k, DRY);
+      if (item) items.push(item);
+    }
+    const coming = () => items.filter((item) => food.comes(item, g, 1)).length / items.length;
+    expect(coming()).toBe(1);
+    g.harvest(0, 0, 0, GROUNDS_BALANCE.capacityMg.protein * 0.6);
+    expect(coming()).toBeCloseTo(0.4, 1);
+  });
+});
