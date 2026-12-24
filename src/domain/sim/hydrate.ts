@@ -1,6 +1,8 @@
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { DAY_BALANCE } from '@content/balance/day';
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { GROUNDS_BALANCE } from '@content/balance/grounds';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { SIGHT_BALANCE } from '@content/balance/sight';
@@ -53,6 +55,7 @@ import { WILD_SITES } from '../wilds/passages';
 import { Wilds } from '../wilds/Wilds';
 import { AphidColonies } from '../world/AphidColony';
 import { FoodItem } from '../world/FoodItem';
+import { ForageGrounds, type SavedGrounds } from '../world/ForageGrounds';
 import { GardenSight } from '../world/GardenSight';
 import { MarkRegistry } from '../world/MarkRegistry';
 import { NestZones } from '../world/NestZones';
@@ -71,6 +74,7 @@ import type { SimState } from './SimState';
  */
 export function hydrate(save: SaveGame): SimState {
   const nest = save.world.nest;
+  const grounds = save.world.grounds ? forageGrounds(save.config, save.world.grounds) : null;
   return {
     config: { ...save.config },
     ...restoreClocks(save),
@@ -92,7 +96,8 @@ export function hydrate(save: SaveGame): SimState {
       ? new GardenSight(FOREST.sizeMm / 2, SIGHT_BALANCE, save.world.sight, FOREST.outer ?? null)
       : null,
     ...restoreDirectives(save.directives),
-    marks: save.world.marks ? new MarkRegistry(save.world.marks, WILD_SITES) : null,
+    grounds,
+    marks: save.world.marks ? new MarkRegistry(save.world.marks, WILD_SITES, grounds) : null,
     digging: save.world.digging ? new NestDigging(save.world.digging) : null,
     mound: save.world.mound
       ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
@@ -112,6 +117,14 @@ export function hydrate(save: SaveGame): SimState {
     chronicle: new Chronicle(save.chronicle, CHRONICLE_BALANCE.perDay),
     ...restoreProgress(save.progress),
   };
+}
+
+/** The foraging grounds of a game as `config` sets it up (MJ-01): fresh ones without `saved`. */
+export function forageGrounds(
+  { difficulty, seed }: SaveGame['config'],
+  saved?: SavedGrounds,
+): ForageGrounds {
+  return new ForageGrounds(GROUNDS_BALANCE, DIFFICULTIES[difficulty].foraging, seed, saved);
 }
 
 /** The great events, the webs and the special areas; none in older saves: a garden gets new ones. */

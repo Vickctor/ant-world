@@ -38,6 +38,7 @@ import type { SavedWebWatch } from '../web/WebWatch';
 import type { SavedWild } from '../wilds/Wilds';
 import type { SavedAphids } from '../world/AphidColony';
 import type { FoodItemData } from '../world/FoodItem';
+import type { SavedGrounds } from '../world/ForageGrounds';
 import type { SavedSight } from '../world/GardenSight';
 import type { SavedMarks } from '../world/MarkRegistry';
 import type { SavedZone } from '../world/NestZones';
@@ -51,7 +52,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 69;
+export const SAVE_SCHEMA_VERSION = 70;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -160,6 +161,8 @@ export interface SavedWorld {
    * saves, which have none.
    */
   readonly marks: SavedMarks | null;
+  /** The foraging grounds (MJ-01, schema 70); null without a garden. */
+  readonly grounds: SavedGrounds | null;
   /**
    * The player's marked digging, the voxels begun and the soil carried out (M3-01, schema
    * 25); null without a colony. Older saves have none begun and no mound.

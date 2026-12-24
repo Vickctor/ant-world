@@ -204,7 +204,7 @@ export class WildSystem implements SimSystem {
     const { colony, squads, clock } = state;
     const { difficulty, balance } = this.#parts;
     if (!colony) return;
-    const killed = difficulty.huntKills && !difficulty.spares(colony.workers);
+    const killed = difficulty.huntKills && !difficulty.spares(colony.workers, colony.heldWorkers);
     if (killed) {
       squads?.lose(ant.id);
       colony.lose(ant, 'wild', bioMs, 0, events);

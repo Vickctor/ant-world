@@ -20,6 +20,7 @@ import {
   type MaterialKind,
 } from '../world/FoodItem';
 import type { CarryMode, FoodKindBalance } from '../world/FoodSpawner';
+import type { ForageGrounds } from '../world/ForageGrounds';
 import type { SurfaceFood } from '../world/SurfaceFood';
 
 /**
@@ -155,6 +156,8 @@ export class ColonyWorldOps implements WorldOps {
   readonly #room: StoreRoom | null;
   /** The rare materials' treasury (M5-05a). */
   readonly #treasury: Treasury | null;
+  /** The foraging grounds the food taken exhausts (MJ-01). */
+  readonly #grounds: ForageGrounds | null;
 
   constructor(
     food: SurfaceFood,
@@ -167,7 +170,9 @@ export class ColonyWorldOps implements WorldOps {
     soil: DigSoil | null = null,
     room: StoreRoom | null = null,
     treasury: Treasury | null = null,
+    grounds: ForageGrounds | null = null,
   ) {
+    this.#grounds = grounds;
     this.#treasury = treasury;
     this.#food = food;
     this.#aphids = aphids;
@@ -200,6 +205,7 @@ export class ColonyWorldOps implements WorldOps {
     }
     const taken = piece.take(freshMg * this.#natures[piece.kind].density, load);
     if (taken > 0 && !isMaterialKind(piece.kind)) this.#tasting?.taste(piece.kind);
+    this.#grounds?.harvest(piece.x, piece.z, load.sugarMg, load.proteinMg);
     if (piece.eaten) {
       this.#food.removeById(item);
       events.emit({ type: 'FoodEaten', id: piece.id, kind: piece.kind });

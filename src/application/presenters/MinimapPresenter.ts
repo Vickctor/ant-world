@@ -7,6 +7,7 @@ import {
 import { REGION_SURFACE } from '@domain/world/Region';
 import type { CameraController } from '../controllers/CameraController';
 import type { SightInfo } from '../gardenInfo';
+import type { GroundsInfo } from '../groundsInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SnapshotBuffer } from '../SnapshotBuffer';
 import { Presenter } from './Presenter';
@@ -42,6 +43,8 @@ export interface MinimapViewModel extends MinimapLayout {
   readonly web: { readonly x: number; readonly z: number } | null;
   /** The known passages of the special areas (M7-07). */
   readonly passages: readonly { readonly x: number; readonly z: number }[];
+  /** The known foraging areas (MJ-01): their middles, side and richness, and the chosen one. */
+  readonly grounds: GroundsInfo | null;
   readonly squads: readonly MinimapSquad[];
   readonly posts: readonly { readonly x: number; readonly z: number }[];
   /** Where the camera looks, or null without a 3D view. */
@@ -100,6 +103,7 @@ export class MinimapPresenter extends Presenter<MinimapViewModel> {
       spider,
       web: web && { x: web.x, z: web.z },
       passages: (port.query({ type: 'Wilds' }) ?? []).flatMap((w) => (w.found ? [w.passage] : [])),
+      grounds: port.query({ type: 'Grounds' }),
       squads: squads.squads.map(({ slot, x, z }) => ({ slot, x, z })),
       posts: squads.posts.map(({ x, z }) => ({ x, z })),
       camera: focus ? { x: focus.focusX, z: focus.focusZ } : null,
@@ -141,6 +145,7 @@ const EMPTY = {
   spider: null,
   web: null,
   passages: [],
+  grounds: null,
   squads: [],
   posts: [],
   camera: null,

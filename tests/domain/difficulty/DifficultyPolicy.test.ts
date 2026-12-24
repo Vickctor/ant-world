@@ -53,9 +53,9 @@ describe('the game’s three modes (content/balance/difficulty.ts)', () => {
     expect(realistic.lastWorkers).toBe(0);
   });
 
-  it('caps an absence the colony lives through: a day for kids, three days, none (M2-05)', () => {
+  it('caps an absence the colony lives through: a day for kids, five days (MJ-01), none (M2-05)', () => {
     expect(POLICIES.kid.maxAwayMs).toBe(24 * 3_600_000);
-    expect(POLICIES.normal.maxAwayMs).toBe(72 * 3_600_000);
+    expect(POLICIES.normal.maxAwayMs).toBe(5 * 24 * 3_600_000);
     expect(POLICIES.realistic.maxAwayMs).toBeNull();
   });
 });
@@ -109,5 +109,13 @@ describe('DifficultyPolicy', () => {
     for (const other of ['hard', '', 'Normal', 1, null, undefined]) {
       expect(isDifficultyId(other)).toBe(false);
     }
+  });
+
+  it('holds five sixths of the workers through an absence, none in realistic mode (MJ-01)', () => {
+    expect(normal.heldThroughAbsence(300)).toBe(250);
+    expect(normal.spares(250, 250)).toBe(true);
+    expect(normal.spares(251, 250)).toBe(false);
+    expect(normal.spares(normal.lastWorkers)).toBe(true);
+    expect(realistic.heldThroughAbsence(300)).toBe(0);
   });
 });

@@ -58,7 +58,7 @@ describe('scouting the 20 m forest (M7-02c2)', () => {
 
   // What falls by itself is rare and far apart: whether a scout meets it within a test's time is
   // luck (over 12 seeds, 2–5 colonies in 90 minutes). So the test lays its own for the scouts.
-  it('food falls round the known regions, and the scouts find what lies there and the colony fetches it (M7-02c2b)', () => {
+  it('food falls on the chosen ground, and the scouts find what lies there and the colony fetches it (M7-02c2b)', () => {
     const run = boot(300, 40);
     // A colony that knows the forest a metre round its own: food falls there at full strength.
     const known = new ForestRegions(BIG_FOREST);
@@ -81,6 +81,9 @@ describe('scouting the 20 m forest (M7-02c2)', () => {
       },
       run.clock,
     );
+    // The player sends the gatherers two metres to the east (MJ-01): food comes there.
+    const home = back.game.port.query({ type: 'Grounds' })?.home ?? 0;
+    back.game.port.send({ type: 'ChooseGrounds', area: home + 2 });
     let fell = false;
     let fetched = false;
     for (let m = 0; m < 90 && !(fell && fetched); m++) {

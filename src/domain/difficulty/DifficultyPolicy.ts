@@ -1,3 +1,5 @@
+import type { ForagingRules } from '../world/ForageGrounds';
+
 export const DIFFICULTY_IDS = ['kid', 'normal', 'realistic'] as const;
 /** The three modes a game is played in (docs/PLAN.md "Nehézségi módok"), chosen at its start. */
 export type DifficultyId = (typeof DIFFICULTY_IDS)[number];
@@ -54,6 +56,10 @@ export interface DifficultyData {
    * modes; null keeps the species' sourced curve (realistic mode).
    */
   readonly queenAgeing: QueenAgeing | null;
+  /** How gathering exhausts the forest, and how much comes by itself (MJ-01). */
+  readonly foraging: ForagingRules;
+  /** The share of its workers an absence may cost the colony at most (MJ-01); null: all. */
+  readonly maxAwayLoss: number | null;
 }
 
 /**
@@ -78,6 +84,8 @@ export class DifficultyPolicy implements DifficultyData {
   readonly lastWorkers: number;
   readonly maxAwayHours: number | null;
   readonly queenAgeing: QueenAgeing | null;
+  readonly foraging: ForagingRules;
+  readonly maxAwayLoss: number | null;
 
   constructor(data: DifficultyData) {
     if (!(data.consumptionScale > 0)) throw new RangeError(`${data.id}: bad consumption scale`);
@@ -93,6 +101,11 @@ export class DifficultyPolicy implements DifficultyData {
     if (data.queenDies && !data.queenWeakens) {
       throw new RangeError(`${data.id}: a queen that can die weakens first`);
     }
+    if (!(data.foraging.wear >= 0 && data.foraging.scattered >= 0)) {
+      throw new RangeError(`${data.id}: bad foraging`);
+    }
+    this.foraging = data.foraging;
+    this.maxAwayLoss = data.maxAwayLoss;
     this.id = data.id;
     this.consumptionScale = data.consumptionScale;
     this.oldAge = data.oldAge;
@@ -115,9 +128,17 @@ export class DifficultyPolicy implements DifficultyData {
     return this.maxAwayHours === null ? null : this.maxAwayHours * 3_600_000;
   }
 
-  /** Whether the last workers are spared: with only `workers` left, none of them dies or leaves. */
-  spares(workers: number): boolean {
-    return workers <= this.lastWorkers;
+  /**
+   * Whether the last workers are spared: with only `workers` left, none of them dies or leaves.
+   * `held`: how many hold on through this absence (`Colony.heldWorkers`).
+   */
+  spares(workers: number, held = 0): boolean {
+    return workers <= Math.max(this.lastWorkers, held);
+  }
+
+  /** How many of `workers` hold on through an absence that begins now (MJ-01). */
+  heldThroughAbsence(workers: number): number {
+    return this.maxAwayLoss === null ? 0 : Math.ceil(workers * (1 - this.maxAwayLoss));
   }
 }
 

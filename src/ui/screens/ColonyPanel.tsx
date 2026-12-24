@@ -11,6 +11,7 @@ import { reasonSentence } from '../reasonSentence';
 import styles from './ColonyPanel.module.css';
 import { PromptCard } from './console/PromptCard';
 import type { DigSectionProps } from './DigSection';
+import { type GroundsProps, GroundsSection } from './GroundsSection';
 import { RulesSection } from './RulesSection';
 
 export interface ColonyPanelProps {
@@ -32,8 +33,12 @@ export interface ColonyPanelProps {
 export function ColonyDetails({
   panel: source,
   controller,
+  grounds,
   onClose,
-}: ColonyPanelProps & { readonly onClose: () => void }) {
+}: ColonyPanelProps & {
+  readonly grounds?: GroundsProps['grounds'] | undefined;
+  readonly onClose: () => void;
+}) {
   const model = useViewModel(source);
   if (!model.available) return null;
   return (
@@ -79,6 +84,7 @@ export function ColonyDetails({
         />{' '}
         {t('directives.quarantine.label')}
       </label>
+      {grounds && <GroundsSection grounds={grounds} />}
       <RulesSection model={model} controller={controller} />
       <h2 className={styles.heading}>{t('directives.marks')}</h2>
       <MarkList model={model} controller={controller} />

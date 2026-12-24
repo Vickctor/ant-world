@@ -146,6 +146,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0140](0140-a-hangyaev.md) | A hangyaév: évszakcélok, évszakzáró kártya, évkönyv | Javaslat |
 | [0141](0141-a-koloniaszabalyok.md) | A kolóniaszabályok: feltételek, tettek, sorrend, türelmi idő | Javaslat |
 | [0142](0142-lathato-okok.md) | Látható okok: egy mondat a hangyakártyán és a munkamegosztásnál | Javaslat |
+| [0143](0143-szukosseg-es-tet.md) | Szűkösség és tét: kimerülő gyűjtőterületek, hatodos veszteséghatár, ötnapos plafon | Javaslat |
 
 ## Sablon
 

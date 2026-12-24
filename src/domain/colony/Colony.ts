@@ -74,6 +74,11 @@ export class Colony implements Hashable {
    */
   restingWorkers = 0;
   /**
+   * Workers that hold on whatever happens in the absence under way (MJ-01), 0 while the player is
+   * here: at most a part of the colony is lost in one absence. Not saved: a save has none under way.
+   */
+  heldWorkers = 0;
+  /**
    * The share of a summer's food the colony burns now, and the pace its ants age at (M4-02):
    * the rules set it each run for the warmest chamber's temperature; not saved.
    */

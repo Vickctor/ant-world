@@ -374,4 +374,17 @@ describe('Aging in realistic mode', () => {
     const spared = cold.colony.population.agents[1]?.life.chillMs ?? 0;
     expect(spared).toBeCloseTo(bioDays(days) * 0.75, 3);
   });
+
+  it('holds workers past their time through an absence, and lets them go one by one after', () => {
+    const { colony, context } = hatchedNow(60);
+    colony.heldWorkers = 50;
+    lookAt(context, WORKERS_GONE);
+    expect(workers(colony)).toHaveLength(50);
+    // The player is back: they do not all go at once.
+    colony.heldWorkers = 0;
+    lookAt(context, WORKERS_GONE + 1);
+    expect(workers(colony).length).toBeGreaterThan(40);
+    lookAt(context, WORKERS_GONE + MORTALITY_BALANCE.heldDays + 1);
+    expect(workers(colony)).toHaveLength(3);
+  });
 });

@@ -67,6 +67,8 @@ export const MORTALITY_BALANCE = {
    * she lays (a simplification; the numbers are estimates).
    */
   succession: { proteinMg: 5, raiseBioDays: BIO_DAYS_A_REAL_DAY },
+  /** Workers held through an absence past their time (MJ-01) go within two real days of it. */
+  heldDays: 2 * BIO_DAYS_A_REAL_DAY,
   corpses: {
     /** Fresh mass (mg): what a body weighs on the cleanliness meter and on the midden. */
     massMg: { worker: 1.2, queen: 25 },

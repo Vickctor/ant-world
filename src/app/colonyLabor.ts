@@ -48,6 +48,7 @@ import type { VoxelGrid } from '@domain/soil/VoxelGrid';
 import type { SpeciesProfile } from '@domain/species/SpeciesProfile';
 import type { AphidColonies } from '@domain/world/AphidColony';
 import { EntranceMound } from '@domain/world/EntranceMound';
+import type { ForageGrounds } from '@domain/world/ForageGrounds';
 import type { GardenGround } from '@domain/world/GardenGround';
 import type { MarkRegistry } from '@domain/world/MarkRegistry';
 import type { NestZones } from '@domain/world/NestZones';
@@ -88,6 +89,7 @@ export interface ColonyLaborInput {
   /** The player's split of the outside work and marks on the garden (M1-08). */
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  readonly grounds?: ForageGrounds | null;
   /** The player's marked digging (M3-01), and the soil's materials it digs. */
   readonly digging: NestDigging;
   readonly materials: SoilMaterialTable;
@@ -294,6 +296,7 @@ function worldOps(input: ColonyLaborInput, mound: EntranceMound): ColonyWorldOps
     },
     input.rooms?.store ?? null,
     colony.treasury,
+    input.grounds ?? null,
   );
 }
 

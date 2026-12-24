@@ -22,6 +22,7 @@ import type { Trails } from '../trail/Trails';
 import type { WebWatch } from '../web/WebWatch';
 import type { Wilds } from '../wilds/Wilds';
 import type { AphidColonies } from '../world/AphidColony';
+import type { ForageGrounds } from '../world/ForageGrounds';
 import type { GardenSight } from '../world/GardenSight';
 import type { MarkRegistry } from '../world/MarkRegistry';
 import type { NestZones } from '../world/NestZones';
@@ -71,6 +72,8 @@ export interface SimState {
   readonly trails: Trails | null;
   /** The player's marks on the garden (M1-08); null where there is no garden. */
   readonly marks: MarkRegistry | null;
+  /** The foraging grounds (MJ-01): how rich each area is, and the chosen one; null without a garden. */
+  readonly grounds: ForageGrounds | null;
   /** The player's marked digging and the soil carried out (M3-01); null without a colony. */
   readonly digging: NestDigging | null;
   /** The garden's ground raised by the mound (M3-01b); null before the world is restored. */

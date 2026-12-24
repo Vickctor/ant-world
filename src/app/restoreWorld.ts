@@ -39,7 +39,7 @@ import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
 import { roomFactor } from '@domain/projects/upgradeEffects';
-import { hydrate } from '@domain/sim/hydrate';
+import { forageGrounds, hydrate } from '@domain/sim/hydrate';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
 import { buildNestGrid, depthToY, type NestBlueprint } from '@domain/soil/NestBlueprint';
@@ -59,6 +59,7 @@ import { WebWatch } from '@domain/web/WebWatch';
 import { WILD_SITES } from '@domain/wilds/passages';
 import { Wilds } from '@domain/wilds/Wilds';
 import { AphidColonies } from '@domain/world/AphidColony';
+import type { ForageGrounds } from '@domain/world/ForageGrounds';
 import { GardenGround } from '@domain/world/GardenGround';
 import { GardenSight } from '@domain/world/GardenSight';
 import { MarkRegistry } from '@domain/world/MarkRegistry';
@@ -88,6 +89,8 @@ export interface RestoredWorld {
   readonly aphids: AphidColonies;
   readonly shares: WorkShares;
   readonly marks: MarkRegistry;
+  /** The foraging grounds (MJ-01). */
+  readonly grounds: ForageGrounds;
   /** The player's marked digging (M3-01). */
   readonly digging: NestDigging;
   /** The colony's stamps (M2-07). */
@@ -230,7 +233,9 @@ function startShares(start: NestStart) {
 
 /** The garden's food, aphids and the player's directives. */
 function restoreGarden(loaded: SimState) {
+  const grounds = loaded.grounds ?? forageGrounds(loaded.config);
   return {
+    grounds,
     // Before M1-05 no garden food: an empty garden, drawing from the slot it is in.
     food: loaded.food ?? new SurfaceFood(),
     // …before M1-07 no aphids: every plant gets a new colony (ADR-0025).
@@ -251,7 +256,7 @@ function restoreGarden(loaded: SimState) {
     // …before MS-22a no missions: the first three are dealt at the first step (ADR-0068).
     missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
     year: loaded.year ?? new YearBook(null, YEAR_BALANCE.records),
-    marks: loaded.marks ?? new MarkRegistry(null, WILD_SITES),
+    marks: loaded.marks ?? new MarkRegistry(null, WILD_SITES, grounds),
     // …before M3-01 no digging: nothing marked, nothing begun, no mound.
     digging: loaded.digging ?? newDigging(loaded.config.nest),
   };
@@ -352,6 +357,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     prey: null,
     sight: null,
     marks: null,
+    grounds: null,
     digging: null,
     mound: null,
     zones: null,

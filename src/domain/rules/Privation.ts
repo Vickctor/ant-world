@@ -160,7 +160,7 @@ export class Privation implements Rule {
     let credit = (hardship.deaths[kind] ?? 0) + workers * (1 - Math.exp(-rate * over));
     while (credit >= 1) {
       const victim = population.oldest('worker');
-      if (!victim || difficulty.spares(population.countBy('worker'))) {
+      if (!victim || difficulty.spares(population.countBy('worker'), colony.heldWorkers)) {
         credit = 0;
         break;
       }

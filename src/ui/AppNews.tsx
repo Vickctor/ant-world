@@ -12,6 +12,7 @@ import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
 import { FeastSection } from './screens/FeastSection';
 import { ForestNotice } from './screens/ForestNotice';
+import { GroundsNews } from './screens/GroundsSection';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { StormSection } from './screens/StormSection';
@@ -36,6 +37,7 @@ export function AppNews(props: {
       {journal?.storm && <StormSection storm={journal.storm} />}
       {journal?.feast && <FeastSection feast={journal.feast} />}
       {journal?.web && <WebSection web={journal.web} />}
+      {journal?.grounds && <GroundsNews grounds={journal.grounds} />}
       {journal?.wilds && <WildsNews wilds={journal.wilds} />}
       {journal?.notes && (
         <DecisionNoteCard

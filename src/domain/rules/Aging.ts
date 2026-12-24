@@ -6,10 +6,13 @@ import type { Rule, RuleContext } from './Rule';
 /** What a body weighs (content/balance/mortality.ts). */
 export interface AgingBalance {
   readonly corpses: { readonly massMg: Readonly<Record<Caste, number>> };
+  /** Those held through an absence past their time live up to this many biological days more. */
+  readonly heldDays: number;
 }
 
 /** Keeps the lifespan draws apart from every other use of the seed. */
 const LIFESPAN_SALT = 0x6c696665;
+const HOLD_SALT = 0x686f6c64;
 
 /**
  * An ant's own draw for its lifespan, 0 … 1: fixed by the game's seed and its id, so it needs
@@ -57,7 +60,10 @@ export class Aging implements Rule {
       if (!ant || ant.leaving) continue;
       ant.life.chillMs += spared;
       if (!this.#worn(context, ant)) continue;
-      if (ant.caste === 'worker' && difficulty.spares(staying(ants))) continue;
+      if (ant.caste === 'worker' && difficulty.spares(staying(ants), colony.heldWorkers)) {
+        this.#hold(context, ant);
+        continue;
+      }
       if (difficulty.oldAge === 'farewell') ant.takeLeave();
       else
         colony.lose(
@@ -70,13 +76,28 @@ export class Aging implements Rule {
     }
   }
 
+  /**
+   * A worker past its time that holds on through an absence (MJ-01) lives a little longer, each
+   * by its own luck, so those held do not all go at once when the player is back.
+   */
+  #hold(context: RuleContext, ant: Ant): void {
+    if (context.colony.heldWorkers === 0) return;
+    const overMs = this.#wearOf(context, ant) - this.lifespanOf(context, ant) * MS_PER_DAY;
+    const luck = lifespanLuck(this.#seed ^ HOLD_SALT, ant.id);
+    ant.life.chillMs += overMs + luck * this.#balance.heldDays * MS_PER_DAY;
+  }
+
   /** Whether `ant` has worn its lifespan out (the queen only where she can die of it). */
   #worn(context: RuleContext, ant: Ant): boolean {
     if (ant.caste === 'queen' && !context.difficulty.queenDies) return false;
+    return this.#wearOf(context, ant) / MS_PER_DAY >= this.lifespanOf(context, ant);
+  }
+
+  /** Its worn age (ms). */
+  #wearOf(context: RuleContext, ant: Ant): number {
     const { outsideMs, chillMs } = ant.life;
     const wear = context.species.outsideWear * context.colony.projects.skills.wear;
-    const wornMs = ant.ageAt(context.bioMs) + wear * outsideMs - chillMs;
-    return wornMs / MS_PER_DAY >= this.lifespanOf(context, ant);
+    return ant.ageAt(context.bioMs) + wear * outsideMs - chillMs;
   }
 }
 

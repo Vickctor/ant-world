@@ -38,6 +38,8 @@ export const DIFFICULTIES = {
     lastWorkers: 3,
     maxAwayHours: 24,
     queenAgeing: VISIBLE_QUEEN_AGEING,
+    foraging: { wear: 0, scattered: 1 },
+    maxAwayLoss: 1 / 6,
   },
   normal: {
     id: 'normal',
@@ -53,8 +55,10 @@ export const DIFFICULTIES = {
     coldKillsBrood: false,
     huntToll: 1,
     lastWorkers: 3,
-    maxAwayHours: 72,
+    maxAwayHours: 120,
     queenAgeing: VISIBLE_QUEEN_AGEING,
+    foraging: { wear: 1, scattered: 0.1 },
+    maxAwayLoss: 1 / 6,
   },
   realistic: {
     id: 'realistic',
@@ -72,6 +76,8 @@ export const DIFFICULTIES = {
     lastWorkers: 0,
     maxAwayHours: null,
     queenAgeing: null,
+    foraging: { wear: 1.25, scattered: 0.1 },
+    maxAwayLoss: null,
   },
 } as const;
 

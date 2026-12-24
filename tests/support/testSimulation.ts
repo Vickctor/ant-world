@@ -38,6 +38,7 @@ import { NO_TRAIL_HANDLERS } from '@domain/trail/trailCommandHandlers';
 import { NO_WEB_HANDLERS } from '@domain/web/webCommandHandlers';
 import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
 import { NO_GARDEN_FOOD_HANDLERS } from '@domain/world/foodCommandHandlers';
+import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { NO_GARDEN_MARK_HANDLERS } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { MATERIALS } from './soilFixtures';
@@ -75,6 +76,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     prey: null,
     sight: null,
     marks: null,
+    grounds: null,
     digging: null,
     mound: null,
     zones: null,
@@ -135,7 +137,7 @@ export function testCommandHandlers() {
     ...NO_GUARD_HANDLERS,
     ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,
-    ...SIGHT_COMMAND_HANDLERS,
+    ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS },
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,
     ...NO_STORY_HANDLERS,
