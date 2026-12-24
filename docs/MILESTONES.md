@@ -1138,7 +1138,7 @@ Az apró rendszerek és finomítások: a tél részletei, csapatvezetők, tetűf
   - A királynő ragadozótól, beázástól vagy ínségtől is elveszhet. Normál módban a kolónia új királynőt nevelhet, ha van elég fiókája és készlete („egyszerűsítés” jelöléssel és a valós tényállással); valósághű módban a lezáró oldal jön; gyerekmódban a királynő nem veszhet el.
   - Ha a kolónia már repült, a valósághű lezáró oldal az M15 utódlásától kezdve felkínálja, hogy egy leánykirálynővel új kolónia induljon ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
   - Kipróbálás: a debug panelen elveszted a királynőt, és a kolónia utódot nevel.
-- [ ] **M10-09 Kezdés a dátum szerint** · `m10-09-start` (korábban M4-05)
+- [x] **M10-09 Kezdés a dátum szerint** · `m10-09-start` (korábban M4-05; [ADR-0139](adr/0139-kezdes-a-datum-szerint.md); a `dealate` animáció hátravan)
   - `landing` fázis (a szárnyas királynő leszáll, lehullatja a szárnyait, beássa magát; `dealate` klip), `founding` fázis kb. ×200 `bioScale`-lel és befagyasztott távolléttel, „gyorsítva” jelölés; ősszel és télen telelő kis kolónia (királynő, 5–8 dolgozó, néhány lárva), tavasszal ugyanez ébredéskor.
   - Elfogadás: a nyár végi alapítás 15–20 perc alatt eljut az első dolgozókig (forgatókönyvteszt); mindhárom kezdés érvényes, mentett állapotot ad.
   - Kerti évben a játék nyáron indul; hogy az alapítással a nyár végén vagy egy kis kolóniával a nyár elején, azt ez a lépés dönti el.
