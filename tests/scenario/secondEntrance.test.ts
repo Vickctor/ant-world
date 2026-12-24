@@ -129,4 +129,28 @@ describe('the second entrance', () => {
     },
     SLOW_MS,
   );
+
+  it(
+    'lets the player’s ant in and out',
+    () => {
+      const { game } = opened();
+      const door = second(game);
+      if (!door) throw new Error('open');
+      const { walk } = game.work;
+      const frame = Float32Array.of(door.x + 12, 0, door.z, 0, 1, 0);
+      const step = (region: number, dir: readonly number[]) =>
+        walk.step(region, frame, Float32Array.from(dir), 0.5);
+      let region: number = REGION_SURFACE;
+      for (let k = 0; k < 60 && region === REGION_SURFACE; k++) region = step(region, [-1, 0, 0]);
+      expect(region).toBe(REGION_NEST);
+      const column = () => Math.floor((frame[0] ?? 0) / game.world.nest.voxelMm);
+      expect(Math.abs(column() - COLUMN)).toBeLessThanOrEqual(2);
+      for (let k = 0; k < 20; k++) region = step(region, [0, -1, 0]);
+      expect(region).toBe(REGION_NEST);
+      for (let k = 0; k < 60 && region === REGION_NEST; k++) region = step(region, [0, 1, 0]);
+      expect(region).toBe(REGION_SURFACE);
+      expect(Math.hypot((frame[0] ?? 0) - door.x, (frame[2] ?? 0) - door.z)).toBeLessThan(20);
+    },
+    SLOW_MS,
+  );
 });
