@@ -9,6 +9,8 @@ import type { SimState } from '@domain/sim/SimState';
 import { describe, expect, it } from 'vitest';
 
 function setup(stamps: string[], upgrades: Partial<Record<string, number>> = {}) {
+  const space = { mg: 100 };
+  const room = { roomFor: () => space.mg };
   const log = new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered);
   const stored: [string, number][] = [];
   const state = {
@@ -20,9 +22,9 @@ function setup(stamps: string[], upgrades: Partial<Record<string, number>> = {})
       stores: { deposit: (resource: string, amount: number) => stored.push([resource, amount]) },
     },
   } as unknown as SimState;
-  const system = new ChainSystem({ book: CHAIN_BOOK, open: CHAIN_OPEN });
+  const system = new ChainSystem({ book: CHAIN_BOOK, open: CHAIN_OPEN, room });
   const look = () => system.update({ state } as never);
-  return { log, stored, look };
+  return { log, stored, look, space };
 }
 
 describe('the great missions (M10-07)', () => {
@@ -50,6 +52,16 @@ describe('the great missions (M10-07)', () => {
     expect(log.chainUnseen).toBe(2);
     log.see();
     expect(log.chainUnseen).toBe(0);
+  });
+
+  it('waits with a food reward while the stores have no room for it', () => {
+    const { log, stored, look, space } = setup(['firstWorker']);
+    space.mg = 1;
+    look();
+    expect([log.chain, stored]).toEqual([[], []]);
+    space.mg = 2;
+    look();
+    expect(log.chain).toEqual(['firstWorker']);
   });
 
   it('leaves a goal beyond the open ones until its turn', () => {

@@ -24,7 +24,9 @@ export const TARGETS = {
   // (seeds 11/23/37: 115/80/79 on day 7, 106/90/80 without it), so from 75.
   normal: { antsOnDay7: [75, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
   // More showers since M5-02d (ADR-0092) keep the realistic colony in longer: day 7 from 75.
-  realistic: { antsOnDay7: [75, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
+  // Since M10-08 (ADR-0138) a flooded chamber weakens the queen, who then lays less (seed 23:
+  // 74 on day 7), so from 73.
+  realistic: { antsOnDay7: [73, 210], emptyProtein: 26, emptySugar: 12, surplusSugarMg: 220 },
 } as const;
 
 export type WeekMode = keyof typeof TARGETS;
