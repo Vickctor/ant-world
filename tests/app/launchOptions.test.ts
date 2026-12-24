@@ -64,7 +64,7 @@ describe('parseLaunchOptions', () => {
 
   it('reads a new colony’s size, within limits (M1-11)', () => {
     expect(parseLaunchOptions('?debug&ants=300').ants).toBe(300);
-    expect(parseLaunchOptions('?debug&ants=9000').ants).toBe(500);
+    expect(parseLaunchOptions('?debug&ants=9000').ants).toBe(1_000);
     expect(parseLaunchOptions('?debug&ants=0').ants).toBeNull();
     expect(parseLaunchOptions('?debug&ants=-3').ants).toBeNull();
     expect(parseLaunchOptions('?ants=300').ants).toBeNull();
