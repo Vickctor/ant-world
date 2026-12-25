@@ -21,7 +21,8 @@ env:
 jobs:
   e2e:
     name: Smoke test (${{ matrix.shard }}/4)
-    runs-on: ubuntu-latest
+    # The Linux runners have no graphics card, and the processor draws the scenes too slowly.
+    runs-on: macos-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -38,6 +39,20 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
+      - name: Tell what draws
+        run: |
+          node -e "
+          const { chromium } = require('@playwright/test');
+          (async () => {
+            const browser = await chromium.launch();
+            const page = await browser.newPage();
+            console.log('drawn by', await page.evaluate(() => {
+              const gl = document.createElement('canvas').getContext('webgl2');
+              const info = gl?.getExtension('WEBGL_debug_renderer_info');
+              return gl && info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'nothing';
+            }));
+            await browser.close();
+          })();"
       - name: Smoke test
         run: pnpm test:e2e --shard=${{ matrix.shard }}/4
       - name: Upload report
