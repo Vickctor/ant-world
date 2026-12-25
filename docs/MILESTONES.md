@@ -1066,7 +1066,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-06 Mért minőség és töltőképernyő** · `opt-01-weak-machines` ([ADR-0150](adr/0150-gyenge-gepek.md))
   - Az első indulás megméri a gépet, és ahhoz választ szintet; képpontkeret, gyorsabb egyszerűsödés, töltőképernyő, figyelmeztetés videokártya nélküli rajzolásra.
 - [x] **M8-07 Olcsóbb alacsony szint** · `opt-02-cheaper-low-tier` ([ADR-0151](adr/0151-olcsobb-alacsony-szint.md))
-  - Kevesebb munka képpontonként és háromszögenként: egyszerűbb anyagok, csempékre vágott talaj és aljnövényzet, a konzol mögötti rész kihagyása.
+  - Kevesebb munka képpontonként és háromszögenként: egyszerűbb anyagok, csempékre vágott talaj és aljnövényzet, ritkább lomb, a konzol mögötti rész kihagyása.
 
 ## M9 – Hangya-mód
 

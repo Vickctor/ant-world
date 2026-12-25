@@ -91,7 +91,7 @@ export class ForestLayer {
     this.#motes = this.canopy && new SunMotes(this.canopy);
     this.#things = new ThingPicker(thingSpots(ground), this.critters);
     const homes = noHomes();
-    const near = buildForestMesh(ground, homes);
+    const near = buildForestMesh(ground, homes, grass === 'low');
     this.critters.settle(NEAR, homes);
     this.#near = near && undergrowth(near);
     this.#wood = this.#models && new NearWoodView(ground, this.#models);
