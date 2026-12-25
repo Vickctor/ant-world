@@ -30,18 +30,6 @@ describe('DrawPace (ADR-0120)', () => {
     expect(pace.still).toBe(true);
   });
 
-  it('rests between two drawings where the tests ask for it (ADR-0156)', () => {
-    const pace = new DrawPace({
-      ...{ sparing: () => false, halved: () => false, paused: () => false },
-      restMs: 250,
-    });
-    let drawn = 0;
-    for (let now = 0; now < 2_000; now += 10) if (pace.due(now)) drawn++;
-    expect(drawn).toBe(8);
-    // The machine is not judged by it.
-    expect(pace.still).toBe(true);
-  });
-
   it('is live again at the player’s first gesture, for as long as the camera glides', () => {
     const { pace, run } = display({ sparing: true, paused: true });
     run(2);

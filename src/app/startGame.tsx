@@ -95,7 +95,7 @@ async function sceneOf(
 ): Promise<{ view: GameView | null; scene: ReactNode }> {
   if (!scene3d) return { view: null, scene: null };
   const { gameView, GameCanvas, surfaces } = await scene3d;
-  const view = gameView(game, surfaces, launch.backend, launch);
+  const view = gameView(game, surfaces, launch.backend, launch.repeat);
   const scene = <GameCanvas view={view} onFrame={(listener) => game.loop.onFrame(listener)} />;
   return { view, scene };
 }

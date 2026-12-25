@@ -1076,7 +1076,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-11 Kisebb modellfájlok** · `opt-06-smaller-files` ([ADR-0155](adr/0155-kisebb-modellfajlok.md))
   - A modellek letöltése 38%-kal kisebb, a képük nem változik.
 - [x] **M8-12 Visszajelzés gomb és darabolt füstteszt** · `m8-12-feedback` ([ADR-0156](adr/0156-visszajelzes-es-fustteszt.md))
-  - A hiba leírása a gép és a képkockák adataival a vágólapra másolható; a GitHub füsttesztje négy részben fut, ritkább rajzolással.
+  - A hiba leírása a gép és a képkockák adataival a vágólapra másolható; a GitHub füsttesztje négy részben, videokártyás gépeken fut.
 
 ## M9 – Hangya-mód
 

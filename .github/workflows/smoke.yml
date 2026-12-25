@@ -1,7 +1,7 @@
 name: Smoke
 
-# The Playwright smoke test, apart from CI (ADR-0058): without a GPU its scenes run slowly on
-# the runners, and it must not hold back the publishing, which waits for CI only. Locally,
+# The Playwright smoke test, apart from CI (ADR-0058, ADR-0156): it may wait long for a macOS
+# runner, and must not hold back the publishing, which waits for CI only. Locally,
 # `pnpm test:e2e` decides.
 on:
   pull_request:
@@ -27,7 +27,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # In one job the scenes drawn by the processor ran out of the time limit (ADR-0156).
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
@@ -39,20 +38,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
-      - name: Tell what draws
-        run: |
-          node -e "
-          const { chromium } = require('@playwright/test');
-          (async () => {
-            const browser = await chromium.launch({ args: ['--use-angle=metal'] });
-            const page = await browser.newPage();
-            console.log('drawn by', await page.evaluate(() => {
-              const gl = document.createElement('canvas').getContext('webgl2');
-              const info = gl?.getExtension('WEBGL_debug_renderer_info');
-              return gl && info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : 'nothing';
-            }));
-            await browser.close();
-          })();"
       - name: Smoke test
         run: pnpm test:e2e --shard=${{ matrix.shard }}/4
       - name: Upload report

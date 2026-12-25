@@ -2,7 +2,6 @@ import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
-import type { LaunchOptions } from './launchOptions';
 import type { AntRideSources } from './scene/AntRide';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
@@ -38,7 +37,7 @@ export function gameView(
   game: GameContainer,
   surfaces: Promise<Surfaces>,
   backend: RenderBackend,
-  { repeat, draws }: Pick<LaunchOptions, 'repeat' | 'draws'>,
+  repeat = 1,
 ): GameView {
   return new GameView({
     surfaces,
@@ -64,7 +63,7 @@ export function gameView(
     stores: () => game.port.query(CHAMBERS_QUERY),
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
-    pace: { ...paceOf(game, repeat), restMs: draws ? 1_000 / draws : 0 },
+    pace: paceOf(game, repeat),
     ...slownessOf(game),
     directives: game.directives,
     squads: game.squads.controller,
