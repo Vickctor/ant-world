@@ -1069,6 +1069,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Kevesebb munka képpontonként és háromszögenként: egyszerűbb anyagok, csempékre vágott talaj és aljnövényzet, ritkább lomb, a konzol mögötti rész kihagyása.
 - [x] **M8-08 Gyorsabb indulás** · `opt-03-faster-start` ([ADR-0152](adr/0152-gyorsabb-indulas.md))
   - A talaj hálója negyedannyi idő alatt készül el, a rovarok modelljei korábban töltődnek.
+- [x] **M8-09 Megtartott fájlok** · `opt-04-offline-cache` ([ADR-0153](adr/0153-megtartott-fajlok.md))
+  - A következő indulás a lemezről tölt, és hálózat nélkül is megy; az új változat a következő indításkor látszik.
 
 ## M9 – Hangya-mód
 
@@ -1199,7 +1201,7 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Naplójegyzetek lépésenként, a kezdő évszakhoz igazítva (nyáron az alapítás, télen a téli tennivalók, tavasszal az ébredés), két szövegszinten.
   - Kipróbálás: egy új játékban a bevezető végigvezet.
 - [ ] **M11-02 PWA** · `m11-02-pwa` (korábban M5-02)
-  - Manifest, ikonok, offline gyorsítótár, frissítési értesítés; a mentésformátum verziója és az alkalmazásverzió összehangolása.
+  - Manifest, ikonok, frissítési értesítés (az offline gyorsítótár az M8-09-ben elkészült); a mentésformátum verziója és az alkalmazásverzió összehangolása.
   - Kipróbálás: telepíted Chrome-ból, és hálózat nélkül is elindul.
 - [ ] **M11-03 Felület-csiszolás** · `m11-03-ui-polish` (korábban M5-03)
   - Végleges naplóstílus, ikonkészlet, ékezetes betűtípus (te hagyod jóvá), billentyűzetes kezelés, egyszerű és részletes szövegszint.

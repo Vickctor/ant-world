@@ -210,6 +210,7 @@ hangyavilag/
       time/                 BrowserWallClock, BrowserCalendar (a gép időzónája; az M4-től debug dátumeltolással),
                             RafFrameScheduler
       settings/             LocalSettingsStore (a gép beállításai a localStorage-ban, M1-12)
+      offline/              keepFiles (a public/sw.js service worker bejegyzése, ADR-0153)
       graphics/             GraphicsProbe (a gép grafikájának próbája az első induláskor, ADR-0150)
       audio/                WebAudioService, AmbienceSynth (a kert hangja), voices (rövid hangok), noise (M5-01)
       input/                InputMapper, KeyboardMouseSource

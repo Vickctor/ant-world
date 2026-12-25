@@ -5,6 +5,7 @@ import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { GraphicsProbe } from '@infrastructure/graphics/GraphicsProbe';
 import { WebLocksTabLock } from '@infrastructure/locks/WebLocksTabLock';
+import { keepFiles } from '@infrastructure/offline/keepFiles';
 import { IndexedDbSaveRepository } from '@infrastructure/persistence/IndexedDbSaveRepository';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { LoadingScreen, type LoadingStage } from '@ui/screens/LoadingScreen';
@@ -67,6 +68,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   game.start();
   // Asked after a new colony, and at every start until the browser gives it (M2-04).
   void game.savesPage?.controller.checkPersistence(true);
+  if (import.meta.env.PROD) void keepFiles(import.meta.env.BASE_URL);
 
   import.meta.hot?.dispose(async () => {
     stopSaving();
