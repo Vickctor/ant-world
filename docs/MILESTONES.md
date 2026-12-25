@@ -1073,6 +1073,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - A következő indulás a lemezről tölt, és hálózat nélkül is megy; az új változat a következő indításkor látszik.
 - [x] **M8-10 „Egyszerű” szint és kevesebb képkocka** · `opt-05-light-tier` ([ADR-0154](adr/0154-egyszeru-szint-es-kevesebb-kepkocka.md))
   - Új minőségi szint az alacsony és a közepes között, és egy kapcsoló kb. 30 kép/s-ra.
+- [x] **M8-11 Kisebb modellfájlok** · `opt-06-smaller-files` ([ADR-0155](adr/0155-kisebb-modellfajlok.md))
+  - A modellek letöltése 38%-kal kisebb, a képük nem változik.
 
 ## M9 – Hangya-mód
 
