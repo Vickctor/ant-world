@@ -83,23 +83,33 @@ test('a click on an ant opens its card; it can be renamed, starred, and Esc clos
   // it in the same frame: in a slow headless browser it would walk off in the meantime.
   const canvas = page.getByTestId('game-canvas');
   const card = page.getByTestId('ant-card');
-  for (let attempt = 0; attempt < 10 && !(await card.isVisible()); attempt++) {
-    await canvas.evaluate((element: HTMLCanvasElement) => {
-      const rect = element.getBoundingClientRect();
-      for (let y = rect.top + 20; y < rect.bottom - 20; y += 4) {
-        for (let x = rect.left + 20; x < rect.right - 20; x += 4) {
-          const at = { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true };
-          element.dispatchEvent(new PointerEvent('pointermove', { ...at, buttons: 0 }));
-          if (element.dataset.over === 'ant') {
-            element.dispatchEvent(
-              new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }),
-            );
-            element.dispatchEvent(new PointerEvent('pointerup', { ...at, button: 0, buttons: 0 }));
-            return;
+  const worker = card.filter({ hasText: 'napos' });
+  for (let attempt = 0; attempt < 10 && !(await worker.isVisible()); attempt++) {
+    // The queen, years old, may be the first one found: then the search starts from below.
+    if (await card.isVisible()) await page.keyboard.press('Escape');
+    await canvas.evaluate(
+      (element: HTMLCanvasElement, fromBelow) => {
+        const rect = element.getBoundingClientRect();
+        const height = rect.height - 40;
+        for (let down = 0; down < height; down += 4) {
+          const y = rect.top + 20 + (fromBelow ? height - down : down);
+          for (let x = rect.left + 20; x < rect.right - 20; x += 4) {
+            const at = { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true };
+            element.dispatchEvent(new PointerEvent('pointermove', { ...at, buttons: 0 }));
+            if (element.dataset.over === 'ant') {
+              element.dispatchEvent(
+                new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }),
+              );
+              element.dispatchEvent(
+                new PointerEvent('pointerup', { ...at, button: 0, buttons: 0 }),
+              );
+              return;
+            }
           }
         }
-      }
-    });
+      },
+      attempt % 2 === 1,
+    );
     await page.waitForTimeout(200);
   }
 

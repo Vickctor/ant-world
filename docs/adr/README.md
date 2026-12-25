@@ -158,6 +158,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0152](0152-gyorsabb-indulas.md) | Gyorsabb indulás: lejtések a magasságrácsból, korábban induló letöltés | Elfogadva |
 | [0153](0153-megtartott-fajlok.md) | Megtartott fájlok: service worker a gyorsabb és hálózat nélküli induláshoz | Elfogadva |
 | [0154](0154-egyszeru-szint-es-kevesebb-kepkocka.md) | „Egyszerű” szint és kevesebb képkocka | Elfogadva |
+| [0155](0155-kisebb-modellfajlok.md) | Kisebb modellfájlok | Elfogadva |
 
 ## Sablon
 
