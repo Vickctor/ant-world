@@ -32,6 +32,8 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     trace: 'retain-on-failure',
     storageState: LOW_QUALITY,
+    // Every test sees the build as it is now; offline.spec.ts turns the kept files on (ADR-0153).
+    serviceWorkers: 'block',
   },
   // The console covers the bottom 246 px (ADR-0105): the game is laid out for 1366 px and up.
   projects: [

@@ -20,6 +20,7 @@ export default defineConfig({
     baseURL: `http://localhost:${PORT}`,
     channel: 'chrome',
     headless: true,
+    serviceWorkers: 'block',
     viewport: { width: 1920, height: 1080 },
     // `HV_DPR=2`: a high-density display.
     deviceScaleFactor: Number(process.env.HV_DPR ?? 1),
