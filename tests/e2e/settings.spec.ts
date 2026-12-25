@@ -45,3 +45,37 @@ test('fewer frames are kept on the device', async ({ page }) => {
   await page.getByTestId('settings-open').click();
   await expect(toggle).toBeChecked();
 });
+
+test('a problem can be told: the words and the facts go to the clipboard', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug&scene=off');
+  await page.getByTestId('settings-open').click();
+  // What will be copied can be read before.
+  await page.getByText('Ez kerül bele').click();
+  await expect(page.getByTestId('feedback-report')).toContainText('Minőség: alacsony');
+  // A space or a J in the words is not the game's key.
+  await page.getByTestId('feedback-words').click();
+  await page.keyboard.type('Jaj, szaggat az erdő');
+  await expect(page.getByTestId('feedback-words')).toHaveValue('Jaj, szaggat az erdő');
+  await page.getByTestId('feedback-copy').click();
+  await expect(page.getByTestId('feedback-state')).toHaveAttribute('data-copied', 'yes');
+  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copied).toContain('Jaj, szaggat az erdő');
+  expect(copied).toContain('Változat: ');
+});
+
+test('where copying is refused, the whole text is there to select', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+  });
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug&scene=off');
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('feedback-words').fill('Eltűnt a királynő');
+  await page.getByTestId('feedback-copy').click();
+  await expect(page.getByTestId('feedback-state')).toHaveAttribute('data-copied', 'refused');
+  await expect(page.getByTestId('feedback-report')).toBeVisible();
+  await expect(page.getByTestId('feedback-report')).toContainText('Eltűnt a királynő');
+});

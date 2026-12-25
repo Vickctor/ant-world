@@ -171,3 +171,25 @@
   width: 100%;
   accent-color: var(--ink);
 }
+
+.words {
+  width: 100%;
+  margin: var(--space-1) 0;
+  padding: var(--space-1) var(--space-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.report {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

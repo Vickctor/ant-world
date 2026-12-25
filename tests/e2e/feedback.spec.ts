@@ -10,7 +10,7 @@ test('the calm setting marks the page, for the stylesheets, and is kept (M5-02)'
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug&scene=off');
   const html = page.locator('html');
   await expect(html).not.toHaveAttribute('data-motion', 'calm');
 

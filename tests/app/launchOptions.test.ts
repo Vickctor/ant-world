@@ -15,6 +15,7 @@ describe('parseLaunchOptions', () => {
       newGame: false,
       backend: 'webgpu',
       scene: true,
+      draws: null,
       repeat: 1,
     });
   });
@@ -32,6 +33,7 @@ describe('parseLaunchOptions', () => {
       newGame: true,
       backend: 'webgpu',
       scene: true,
+      draws: null,
       repeat: 1,
     });
   });
@@ -83,6 +85,7 @@ describe('parseLaunchOptions', () => {
       newGame: false,
       backend: 'webgpu',
       scene: true,
+      draws: null,
       repeat: 1,
     });
   });
@@ -113,5 +116,11 @@ describe('randomSeed', () => {
   it('returns a 32-bit unsigned integer', () => {
     const seed = randomSeed();
     expect(Number.isInteger(seed) && seed >= 0 && seed < 2 ** 32).toBe(true);
+  });
+
+  it('reads how often the tests want the scene drawn, only in debug (ADR-0156)', () => {
+    expect(parseLaunchOptions('?debug&draws=4').draws).toBe(4);
+    expect(parseLaunchOptions('?debug&draws=0').draws).toBeNull();
+    expect(parseLaunchOptions('?draws=4').draws).toBeNull();
   });
 });

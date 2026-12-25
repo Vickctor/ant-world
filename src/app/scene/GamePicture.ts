@@ -1,9 +1,11 @@
+import { FrameLog } from '@application/loop/FrameLog';
 import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import { screenFrame } from '@content/screen';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { filmed, pixelRatioFor, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
+import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
 import { showHidden } from '@view3d/gfx/showHidden';
 import type { WebGPURenderer } from '@view3d/gfx/three';
@@ -30,6 +32,8 @@ const BYTES_PER_MB = 1_048_576;
  * On a slow machine it draws fewer pixels, then plainer effects (MR-07, `PerfGovernor`).
  */
 export class GamePicture {
+  /** How smoothly it was drawn lately, for a report of a problem. */
+  readonly frames = new FrameLog();
   readonly #repeat: number;
   #renderer: WebGPURenderer | null = null;
   #scene: GameScene | null = null;
@@ -71,6 +75,12 @@ export class GamePicture {
   /** The frame came `dt` s after the last one, as at the full pace; measuring draws slowly on purpose. */
   pace(dt: number): void {
     if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
+  }
+
+  /** The same frame for the log, in its own time. */
+  log(dt: number): void {
+    const scene = this.#scene;
+    if (scene) this.frames.note(scene.eye.open ? 'eye' : scene.view, dt * 1_000);
   }
 
   /** The canvas's size changed (CSS px): how finely it is drawn follows. */
@@ -175,6 +185,11 @@ export class GamePicture {
     this.#post?.render(renderer, root.scene, root.camera);
     this.#drawCalls = Math.max(this.#drawCalls, render.drawCalls - calls);
     this.#triangles = Math.max(this.#triangles, render.triangles - triangles);
+  }
+
+  /** The graphics API in use; null before the renderer is there. */
+  get backend(): string | null {
+    return this.#renderer ? RendererFactory.backendOf(this.#renderer) : null;
   }
 
   /** The dearest drawing since the last call. */

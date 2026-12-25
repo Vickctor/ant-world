@@ -12,6 +12,8 @@ export interface PaceSources {
   /** The player asked for half the frames, evenly (ADR-0154). */
   readonly halved: () => boolean;
   readonly paused: () => boolean;
+  /** The tests' `&draws=`: at least this long between two drawings (ms); 0: as usual. */
+  readonly restMs?: number;
 }
 
 /**
@@ -24,6 +26,7 @@ export class DrawPace {
   #still = false;
   #gestureMs = Number.NEGATIVE_INFINITY;
   #touched = false;
+  #drawnMs = Number.NEGATIVE_INFINITY;
 
   constructor(sources: PaceSources) {
     this.#sources = sources;
@@ -46,11 +49,20 @@ export class DrawPace {
 
   /** Whether the frame at `nowMs` is drawn. */
   due(nowMs: number): boolean {
+    const { restMs = 0 } = this.#sources;
+    if (restMs > 0) return this.#rested(nowMs, restMs);
     if (this.#touched) this.#gestureMs = nowMs;
     this.#touched = false;
     const sparing = this.#sources.sparing();
     this.#still = sparing && this.#sources.paused() && nowMs - this.#gestureMs > GESTURE_MS;
     if (this.#still || this.#sources.halved()) return this.#rhythm.due(nowMs, STILL_MS);
     return this.#rhythm.due(nowMs, sparing ? LIVE_MS : 0);
+  }
+
+  #rested(nowMs: number, restMs: number): boolean {
+    this.#still = true;
+    if (nowMs - this.#drawnMs < restMs) return false;
+    this.#drawnMs = nowMs;
+    return true;
   }
 }

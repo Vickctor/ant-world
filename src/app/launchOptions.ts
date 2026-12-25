@@ -44,6 +44,11 @@ export interface LaunchOptions {
   readonly scene: boolean;
   /** `?debug&repeat=32`: draws every frame that many times, to measure the GPU (MR-01). */
   readonly repeat: number;
+  /**
+   * `?debug&draws=4`: draws the scene at most that many times a second, for the browser tests on
+   * machines without a graphics card (ADR-0156); null: as usual.
+   */
+  readonly draws: number | null;
 }
 
 /** Without `?debug`: none of the debug options. */
@@ -58,6 +63,7 @@ const NO_DEBUG = {
   newGame: false,
   scene: true,
   repeat: 1,
+  draws: null,
 } as const;
 
 /** Reads the launch options from the URL query string. Unknown or invalid values are ignored. */
@@ -85,6 +91,7 @@ function debugOptions(params: URLSearchParams): Omit<LaunchOptions, 'debug' | 'b
     newGame: asked.some((value) => value !== null),
     scene: params.get('scene') !== 'off',
     repeat: parseRepeat(params.get('repeat')),
+    draws: parseDraws(params.get('draws')),
   };
 }
 
@@ -95,6 +102,10 @@ function parseSeed(raw: string | null): number | null {
 /** How many times a measured frame is drawn: 1 … 64, else 1. */
 export function parseRepeat(raw: string | null): number {
   return raw !== null && /^\d{1,2}$/.test(raw) ? Math.min(64, Math.max(1, Number(raw))) : 1;
+}
+
+function parseDraws(raw: string | null): number | null {
+  return raw !== null && /^[1-9]\d?$/.test(raw) ? Number(raw) : null;
 }
 
 function parseAnts(raw: string | null): number | null {
