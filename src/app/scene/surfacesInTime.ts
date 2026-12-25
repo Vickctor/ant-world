@@ -5,6 +5,7 @@ import { PlaceholderFactory } from '@view3d/assets/PlaceholderFactory';
 import { GROUND_TEXTURES } from '@view3d/assets/scanMaps';
 import { loadSky } from '@view3d/gfx/realistic/SkyLight';
 import type { DataTexture } from '@view3d/gfx/three';
+import { PREY_ASSETS } from './preyAssets';
 
 /** The scene starts without the photographed light and soil when they take longer than this. */
 const WAIT_MS = 3_000;
@@ -38,6 +39,8 @@ export async function surfacesInTime(source: HttpAssetSource, waitMs = WAIT_MS):
     skyInTime(manifest.sky ? source.address(manifest.sky) : null, limit),
     Promise.race([loader.preload(START_ASSETS), limit]),
   ]);
+  // On its way while the scene is built: the loading screen waits for these too (ADR-0152).
+  void loader.preload(PREY_ASSETS);
   return { loader, light };
 }
 

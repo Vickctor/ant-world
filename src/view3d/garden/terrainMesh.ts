@@ -70,6 +70,8 @@ const HOLE_OCCLUSION = 0.45;
 const MOTTLE = { kx: 0.09, kz: 0.08, phaseX: 2.1, phaseZ: 4, depth: 0.7 } as const;
 /** Half a step for the normals' central differences (mm). */
 const NORMAL_STEP_MM = 0.5;
+/** The ground is even where a sample lies this near (mm) to the line between its neighbours. */
+const EVEN_MM = 0.15;
 /** The skirt's grid: about this coarse, aligned with the patch edge. */
 const SKIRT_CELL_MM = 125;
 /** The skirt fades into the horizon colour between these shares of its extent. */
@@ -108,7 +110,6 @@ export function rewriteTerrain(ground: GroundShape, mesh: TerrainMesh, box: Samp
   const side = cells + 1;
   const { positions, normals, colors } = mesh;
   const rgba = new Float32Array(4);
-  const e = NORMAL_STEP_MM;
   for (let j = Math.max(0, box.j0); j <= Math.min(cells, box.j1); j++) {
     for (let i = Math.max(0, box.i0); i <= Math.min(cells, box.i1); i++) {
       const v = j * side + i;
@@ -118,21 +119,42 @@ export function rewriteTerrain(ground: GroundShape, mesh: TerrainMesh, box: Samp
       positions[v * 3 + 1] = ground.terrain.heightAt(x, z);
       positions[v * 3 + 2] = z;
 
-      const hx =
-        (ground.shapeHeight(x + e, z) - ground.shapeHeight(x - e, z)) / (2 * e) +
-        raisedSlope(ground, x, z, cellMm, 0);
-      const hz =
-        (ground.shapeHeight(x, z + e) - ground.shapeHeight(x, z - e)) / (2 * e) +
-        raisedSlope(ground, x, z, cellMm, 1);
-      const length = Math.hypot(hx, 1, hz);
-      normals[v * 3] = -hx / length;
-      normals[v * 3 + 1] = 1 / length;
-      normals[v * 3 + 2] = -hz / length;
-
+      writeNormal(ground, x, z, normals, v * 3);
       groundColor(ground, x, z, rgba);
       writeColor(colors, v, rgba);
     }
   }
+}
+
+/**
+ * The ground's normal at sample (x, z). Where the ground is even its slope comes from the height
+ * grid, a hundred times cheaper than from the continuous shape (ADR-0152), which is asked only where
+ * the ground bends sharply: at the hole's rim, the gully's walls and the patch's edge.
+ */
+function writeNormal(ground: GroundShape, x: number, z: number, out: Float32Array, o: number) {
+  const hx = slopeAlong(ground, x, z, 1, 0);
+  const hz = slopeAlong(ground, x, z, 0, 1);
+  const length = Math.hypot(hx, 1, hz);
+  out[o] = -hx / length;
+  out[o + 1] = 1 / length;
+  out[o + 2] = -hz / length;
+}
+
+/** The slope at (x, z) along x (`ax` 1) or z (`az` 1). */
+function slopeAlong(ground: GroundShape, x: number, z: number, ax: 0 | 1, az: 0 | 1): number {
+  const { terrain, halfMm } = ground;
+  const step = terrain.cellMm;
+  const inside = Math.abs(ax * x + az * z) < halfMm - step / 2;
+  if (inside) {
+    const before = terrain.heightAt(x - ax * step, z - az * step);
+    const after = terrain.heightAt(x + ax * step, z + az * step);
+    const bend = Math.abs(before + after - 2 * terrain.heightAt(x, z));
+    if (bend < EVEN_MM) return (after - before) / (2 * step);
+  }
+  const e = NORMAL_STEP_MM;
+  const rise =
+    ground.shapeHeight(x + ax * e, z + az * e) - ground.shapeHeight(x - ax * e, z - az * e);
+  return rise / (2 * e) + raisedSlope(ground, x, z, step, ax === 1 ? 0 : 1);
 }
 
 /** The raised soil's slope at (x, z) along x (`axis` 0) or z (1), over a cell each way. */

@@ -155,6 +155,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0149](0149-ezer-hangya.md) | Ezer hangya | Elfogadva |
 | [0150](0150-gyenge-gepek.md) | Gyenge gépek: mért minőség, képpontkeret, töltőképernyő | Elfogadva |
 | [0151](0151-olcsobb-alacsony-szint.md) | Olcsóbb alacsony szint: egyszerűbb anyagok, csempék, a konzol mögötti rész kihagyása | Elfogadva |
+| [0152](0152-gyorsabb-indulas.md) | Gyorsabb indulás: lejtések a magasságrácsból, korábban induló letöltés | Elfogadva |
 
 ## Sablon
 
