@@ -40,10 +40,10 @@ export function stalk(
   bow: readonly [number, number] = [0, 0],
 ): void {
   mesh.stem(foot[0], foot[1], foot[2], radius);
-  const pieces = 4;
+  const [pieces, sides] = mesh.coarse ? [2, 4] : [4, 6];
   const { points, triangles } = lathe(
     Array.from({ length: pieces + 1 }, (_, i) => [radius * (1 - (0.35 * i) / pieces), i / pieces]),
-    6,
+    sides,
   );
   for (let k = 0; k < points.length; k += 3) {
     const t = points[k + 1] ?? 0;
@@ -64,7 +64,7 @@ export function lump(
   level: number,
   { rough = 0, phase = 0, yaw = 0 } = {},
 ): void {
-  const ball = sphere(level);
+  const ball = sphere(mesh.coarse ? Math.max(0, level - 1) : level);
   const points: number[] = [];
   const [cos, sin] = [Math.cos(yaw), Math.sin(yaw)];
   for (let k = 0; k < ball.points.length; k += 3) {

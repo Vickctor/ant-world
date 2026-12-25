@@ -22,6 +22,12 @@ const ATLAS_ROWS = 8;
 /** A card stays this far inside its tile, so it never reads its neighbour (primitives.py). */
 const TILE_INSET = 0.016;
 
+/**
+ * Sparse foliage (the low tier, ADR-0151): every third green leaf is left out, the others are
+ * this much wider, and all have half the pieces. Petals stay: a flower would show the gap.
+ */
+const SPARSE = { every: 3, wider: 1.2 } as const;
+
 /** A leaf bent along its middle vein, cut out of the atlas. */
 export interface LeafCard {
   readonly foot: Vec3;
@@ -55,10 +61,21 @@ export class PlantMesh implements PlantDraw {
   readonly #sprouts: number[] = [];
   /** By vertex, as `leafMarks`: 0, no tree's leaf, and how far the strongest wind bends it (mm). */
   readonly #bends: number[] = [];
+  readonly #sparse: boolean;
+  #leaves = 0;
   #kind = 0;
   #own = 1;
   #footMm = 0;
   #bend = 0;
+
+  /** `sparse`: with fewer and plainer leaves; stalks and stones stay, the player's ant feels them. */
+  constructor(sparse = false) {
+    this.#sparse = sparse;
+  }
+
+  get coarse(): boolean {
+    return this.#sparse && this.#bend > 0;
+  }
 
   /**
    * What is drawn from here on is a plant of `kind` from `seed`, its foot at `footMm`; the wind
@@ -87,6 +104,21 @@ export class PlantMesh implements PlantDraw {
   }
 
   leaf(card: LeafCard): void {
+    if (!this.#sparse) {
+      this.#card(card);
+      return;
+    }
+    const pieces = Math.ceil(card.pieces / 2);
+    if (card.kind === 'petal') {
+      this.#card({ ...card, pieces });
+      return;
+    }
+    this.#leaves++;
+    if (this.#leaves % SPARSE.every === 0) return;
+    this.#card({ ...card, pieces, width: card.width * SPARSE.wider });
+  }
+
+  #card(card: LeafCard): void {
     const first = this.#positions.length / 3;
     for (let i = 0; i <= card.pieces; i++) {
       for (let side = -1; side <= 1; side++) this.#leafVertex(card, i / card.pieces, side);

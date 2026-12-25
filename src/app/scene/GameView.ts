@@ -118,6 +118,7 @@ export class GameView {
   attach(renderer: WebGPURenderer, { loader, light }: Surfaces): GameScene {
     this.#factory.configure(renderer);
     const quality = RENDER_QUALITY[this.#input.quality];
+    loader.plainProps = quality.soil === 'plain';
     const scene = new GameScene(
       this.#input.ground,
       this.#input.nest,

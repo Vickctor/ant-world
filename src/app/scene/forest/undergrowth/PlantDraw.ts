@@ -7,6 +7,8 @@ import type { LeafCard } from './PlantMesh';
  * shapes the player's ant climbs and walks round (`SolidMesh`, M9-07).
  */
 export interface PlantDraw {
+  /** The plant being drawn needs only rough shapes (the low tier, ADR-0151); never a solid one. */
+  readonly coarse?: boolean;
   plant(kind: SproutKind, seed: number, footMm: number, bend: number): void;
   surface(points: readonly number[], triangles: readonly number[], slot: SurfaceName): void;
   leaf(card: LeafCard): void;

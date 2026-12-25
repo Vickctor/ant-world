@@ -119,7 +119,7 @@ export function createNatureMaterial(
 
   // A leaf is lit from above on both its sides; a plain surface by the side that is seen.
   const facing = normalWorldGeometry.mul(mix(float(faceDirection), float(1), card));
-  const grain = project(maps.grain, GRAIN_MM, positionWorld, facing as Vec3);
+  const grain = grainOf(maps, facing as Vec3);
   const up = normalize(mix(facing, vec3(0, 1, 0), card.mul(LEAF_UP)));
   const normal = normalize(mix(up, grain.normal, gritty.mul(0.8))) as Vec3;
   const seenNormal = normal.transformDirection(cameraViewMatrix) as Vec3;
@@ -129,7 +129,9 @@ export function createNatureMaterial(
   const tint = uniform(material.color) as unknown as Vec3;
   const own = maps.palette.sample(uv()).rgb.mul(tint);
   const toned = own.mul(mix(float(1), leaf.r.mul(2), card)).mul(mix(vec3(1), grain.tone, gritty));
-  const worn = bark ? overgrown(toned as Vec3, bark, normal, grain.tone) : (toned as Vec3);
+  const worn = bark
+    ? overgrown(toned as Vec3, bark, normal, maps.plain ? null : grain.tone)
+    : (toned as Vec3);
   const falls = maps.wood.sample(uv()).g as Num;
   const { undergrowth = null } = options;
   const green = look ? look.plants(worn, skin.a as Num) : worn;
@@ -161,6 +163,12 @@ function placed(options: NatureOptions, card: Num): Vec3 | null {
   if (!wood) return here;
   const above = positionLocal.y.sub(DRAWN_OUT.fromMm).max(0).mul(DRAWN_OUT.times);
   return (here ?? positionLocal).add(vec3(0, above.mul(fromAbove.oneMinus()), 0)) as Vec3;
+}
+
+/** The scanned grain of what is not a leaf; the plain look has none. */
+function grainOf(maps: NatureMaps, facing: Vec3): { readonly normal: Vec3; readonly tone: Vec3 } {
+  if (maps.plain) return { normal: facing, tone: vec3(1) as Vec3 };
+  return project(maps.grain, GRAIN_MM, positionWorld, facing);
 }
 
 function aged(colour: Vec3, falls: Num, leaves: PlantLife | null): Vec3 {
@@ -236,12 +244,16 @@ function furrowed(normal: Vec3, { place, slope, depth }: Bark): Vec3 {
   return normalize(normal.mul(abs(det).max(1e-9)).sub(bend)) as Vec3;
 }
 
-/** Bark's dark furrows and black marks, and the moss on it: low, level and shady places. */
-function overgrown(colour: Vec3, bark: Bark, normal: Vec3, grain: Vec3): Vec3 {
+/**
+ * Bark's dark furrows and black marks, and the moss on it: low, level and shady places. Without
+ * a `grain` it has no moss.
+ */
+function overgrown(colour: Vec3, bark: Bark, normal: Vec3, grain: Vec3 | null): Vec3 {
   const furrows = mix(float(FURROW.dark), float(FURROW.light), bark.height);
   const wood = colour
     .mul(mix(float(1), furrows, bark.depth))
     .mul(mix(float(1), float(0.14), bark.scars));
+  if (!grain) return wood as Vec3;
   const patches = mx_noise_float(positionWorld.mul(0.022)).add(
     mx_noise_float(positionWorld.mul(0.11)).mul(0.45),
   );

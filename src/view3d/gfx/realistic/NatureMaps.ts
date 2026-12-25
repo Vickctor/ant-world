@@ -22,8 +22,10 @@ export class NatureMaps {
   /** Slope across and along, height (tools/art/surfaces/bark.py). */
   readonly bark: TextureNode;
   readonly grain: ScanMaps;
+  /** The low tier's (ADR-0151): without the scanned grain and the moss, whose reads cost the most. */
+  readonly plain: boolean;
 
-  constructor(palette: Texture, foliage: Texture, bark: Texture, grain: ScanMaps) {
+  constructor(palette: Texture, foliage: Texture, bark: Texture, grain: ScanMaps, plain = false) {
     const { skin, wood } = surfaceImages();
     this.palette = texture(palette);
     this.skin = texture(cells(skin));
@@ -31,6 +33,7 @@ export class NatureMaps {
     this.foliage = texture(foliage);
     this.bark = texture(bark);
     this.grain = grain;
+    this.plain = plain;
   }
 
   set(part: NaturePart, map: Texture): void {
