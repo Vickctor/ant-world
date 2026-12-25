@@ -39,7 +39,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1440, height: 900 },
+        // CI's macOS runners have a graphics card, which a headless browser uses only if asked.
+        launchOptions: { args: isCi && process.platform === 'darwin' ? ['--use-angle=metal'] : [] },
+      },
     },
   ],
   webServer: {

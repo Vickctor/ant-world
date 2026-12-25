@@ -44,7 +44,7 @@ jobs:
           node -e "
           const { chromium } = require('@playwright/test');
           (async () => {
-            const browser = await chromium.launch();
+            const browser = await chromium.launch({ args: ['--use-angle=metal'] });
             const page = await browser.newPage();
             console.log('drawn by', await page.evaluate(() => {
               const gl = document.createElement('canvas').getContext('webgl2');
