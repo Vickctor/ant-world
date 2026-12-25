@@ -20,14 +20,11 @@ env:
 
 jobs:
   e2e:
-    name: Smoke test (${{ matrix.shard }}/4)
+    name: Smoke test (Playwright)
     # The Linux runners have no graphics card, and the processor draws the scenes too slowly.
+    # One job, not shards: macOS runners are scarce, and a job that gets none fails.
     runs-on: macos-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -39,11 +36,11 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Smoke test
-        run: pnpm test:e2e --shard=${{ matrix.shard }}/4
+        run: pnpm test:e2e
       - name: Upload report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report
           path: playwright-report
           retention-days: 7

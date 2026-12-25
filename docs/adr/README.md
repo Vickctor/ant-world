@@ -159,7 +159,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0153](0153-megtartott-fajlok.md) | Megtartott fájlok: service worker a gyorsabb és hálózat nélküli induláshoz | Elfogadva |
 | [0154](0154-egyszeru-szint-es-kevesebb-kepkocka.md) | „Egyszerű” szint és kevesebb képkocka | Elfogadva |
 | [0155](0155-kisebb-modellfajlok.md) | Kisebb modellfájlok | Elfogadva |
-| [0156](0156-visszajelzes-es-fustteszt.md) | Visszajelzés gomb és darabolt füstteszt | Elfogadva |
+| [0156](0156-visszajelzes-es-fustteszt.md) | Visszajelzés gomb és füstteszt videokártyás gépen | Elfogadva |
 
 ## Sablon
 
