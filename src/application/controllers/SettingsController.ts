@@ -1,6 +1,6 @@
 import type { AudioVolumes } from '../ports/AudioPort';
 import type { CrewUnit, DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
-import { DEFAULT_DEVICE_SETTINGS } from '../ports/SettingsStore';
+import { DEFAULT_DEVICE_SETTINGS, QUALITY_TIERS } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
 
 /**
@@ -13,6 +13,8 @@ export class SettingsController {
   readonly #store: SettingsStore | null;
   /** The quality the 3D view was built with. */
   readonly applied: QualityTier;
+  /** The player asked for the machine to be measured again, at the next start. */
+  #measureAgain = false;
   #eased = false;
   #settings: DeviceSettings;
 
@@ -112,8 +114,38 @@ export class SettingsController {
   }
 
   setQuality(quality: QualityTier): void {
-    if (quality === this.#settings.quality) return;
-    this.#settings = { ...this.#settings, quality };
+    this.#measureAgain = false;
+    if (quality === this.#settings.quality && !this.automatic) return;
+    this.#settings = { ...this.#settings, quality, qualityFrom: 'player' };
+    this.#store?.save(this.#settings);
+  }
+
+  /** Whether the game picks the quality for this machine (ADR-0150). */
+  get automatic(): boolean {
+    return this.#settings.qualityFrom !== 'player';
+  }
+
+  /** Leaves the quality to the game again: the next start measures the machine. */
+  setAutomatic(): void {
+    if (this.automatic) return;
+    this.#measureAgain = true;
+    this.#settings = { ...this.#settings, qualityFrom: 'default' };
+    this.#store?.save(this.#settings);
+  }
+
+  /** Whether what is set needs the page loaded again. */
+  get needsReload(): boolean {
+    return this.#measureAgain || this.quality !== this.applied;
+  }
+
+  /**
+   * The simplest picture of this tier is still too slow here: unless the player chose the tier,
+   * the next start draws a lower one.
+   */
+  tooSlow(): void {
+    const lower = QUALITY_TIERS[QUALITY_TIERS.indexOf(this.applied) - 1];
+    if (!lower || !this.automatic || this.needsReload) return;
+    this.#settings = { ...this.#settings, quality: lower, qualityFrom: 'measured' };
     this.#store?.save(this.#settings);
   }
 

@@ -55,8 +55,8 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
         const scene = view.attach(renderer, surfaces);
         const resize = (): void => {
           const { clientWidth, clientHeight } = canvas;
-          renderer.setSize(clientWidth, clientHeight, false);
           view.resize(clientWidth, clientHeight);
+          renderer.setSize(clientWidth, clientHeight, false);
         };
         resize();
         observer = new ResizeObserver(resize);

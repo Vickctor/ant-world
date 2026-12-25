@@ -333,7 +333,9 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
 | Közepes (alap) | 2048, minden második képkockában | A két részletesebb szint | 120 | MSAA / ≤ 1,5 | Mind, a repedésárnyék fél felbontásban |
 | Alacsony | Nincs | Nincs | 50 | Nincs / ≤ 1 | Nincs |
 
-A fokozatot a játékos a beállításokban választja (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Lassú gépen a `PerfGovernor` (MR-07, [ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)) előbb a felbontást veszi vissza 85, majd 70%-ra, aztán az eggyel alacsonyabb fokozat utóeffektjeire vált; a játékos választását nem írja át. Ha a gép újra gyors, előbb a felbontás, aztán az effektek jönnek vissza (MR-08).
+Képpontkeret ([ADR-0150](adr/0150-gyenge-gepek.md)): az alacsony legfeljebb 1,2 millió, a közepes 3,7 millió képpontot rajzol, a magasnál nincs felső határ.
+
+A fokozatot az első indulás a gép megmérésével választja (ADR-0150), vagy a játékos a beállításokban (M1-12); a gépen marad, és újratöltés után érvényes. A fűsűrűségeket az M0-07 mérése rögzítette. Lassú gépen a `PerfGovernor` (MR-07, [ADR-0119](adr/0119-perfgovernor-es-a-minta-torlese.md)) előbb a felbontást veszi vissza 85, majd 70%-ra, aztán az eggyel alacsonyabb fokozat utóeffektjeire vált, nagyon lassú gépen végül 50%-ig megy; a játékos választását nem írja át. Ha a gép újra gyors, előbb a felbontás, aztán az effektek jönnek vissza (MR-08).
 
 ## Betöltés a játékban
 

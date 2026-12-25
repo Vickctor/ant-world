@@ -6,6 +6,7 @@ import type { Command } from '@domain/sim/Command';
 import { describe, expect, it } from 'vitest';
 
 const SOUND = {
+  qualityFrom: 'player',
   music: 0.6,
   effects: 0.7,
   muted: false,
@@ -14,7 +15,8 @@ const SOUND = {
   forestNewsRead: false,
 } as const;
 /** What of it the settings page shows. */
-const { forestNewsRead: _, ...SHOWN } = SOUND;
+const { forestNewsRead: _, qualityFrom: __, ...REST } = SOUND;
+const SHOWN = { ...REST, automatic: false, needsReload: false };
 
 /** The colony's name and mode, shown with the settings (M2-03). */
 const GAME = { colonyName: 'Mohavár', difficulty: 'kid' };
@@ -81,6 +83,7 @@ describe('SettingsController', () => {
       crewUnit: 'count',
       ...GAME,
       ...SHOWN,
+      needsReload: true,
     });
   });
 
@@ -97,6 +100,7 @@ describe('SettingsController', () => {
       crewUnit: 'count',
       ...GAME,
       ...SHOWN,
+      needsReload: true,
     });
   });
 
@@ -164,5 +168,55 @@ describe('SettingsController', () => {
     controller.readForestNews();
     expect(store.saved).toHaveLength(1);
     expect(store.saved[0]).toMatchObject({ forestNewsRead: true });
+  });
+
+  describe('the quality the game picks (ADR-0150)', () => {
+    const start = (settings: Partial<DeviceSettings>) => {
+      const store = new MemoryStore({
+        quality: 'medium',
+        notes: true,
+        crewUnit: 'count',
+        ...SOUND,
+        ...settings,
+      });
+      return { store, controller: new SettingsController(port(null).fake, store) };
+    };
+
+    it('becomes the player’s once chosen, the same tier too', () => {
+      const { store, controller } = start({ qualityFrom: 'measured' });
+      expect(controller.automatic).toBe(true);
+      controller.setQuality('medium');
+      expect(store.saved.at(-1)).toMatchObject({ quality: 'medium', qualityFrom: 'player' });
+      expect(controller.needsReload).toBe(false);
+    });
+
+    it('is measured again at the next start when the player gives it back', () => {
+      const { store, controller } = start({ quality: 'high' });
+      controller.setAutomatic();
+      expect(store.saved.at(-1)).toMatchObject({ qualityFrom: 'default' });
+      expect(controller.needsReload).toBe(true);
+      controller.setQuality('high');
+      expect(controller.needsReload).toBe(false);
+    });
+
+    it('goes a tier lower for the next start when even its simplest picture is slow', () => {
+      const { store, controller } = start({ qualityFrom: 'measured' });
+      controller.tooSlow();
+      controller.tooSlow();
+      expect(store.saved).toHaveLength(1);
+      expect(store.saved[0]).toMatchObject({ quality: 'low', qualityFrom: 'measured' });
+      expect(controller.needsReload).toBe(true);
+    });
+
+    it('never touches the player’s choice, nor goes under the lowest', () => {
+      for (const settings of [
+        { quality: 'high', qualityFrom: 'player' },
+        { quality: 'low', qualityFrom: 'measured' },
+      ] as const) {
+        const { store, controller } = start(settings);
+        controller.tooSlow();
+        expect(store.saved).toEqual([]);
+      }
+    });
   });
 });

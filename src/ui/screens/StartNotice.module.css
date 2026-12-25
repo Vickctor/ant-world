@@ -6,11 +6,6 @@
   padding: var(--space-4);
 }
 
-.loading {
-  color: var(--ink-soft);
-  font-style: italic;
-}
-
 .card {
   max-width: 32rem;
   padding: var(--space-4) var(--space-6);

@@ -157,6 +157,16 @@
       }
     },
     {
+      "includes": ["src/infrastructure/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useHookAtTopLevel": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["*.config.ts"],
       "linter": {
         "rules": {

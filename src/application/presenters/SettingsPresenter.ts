@@ -10,6 +10,10 @@ export interface SettingsViewModel {
   /** The quality chosen, and the one the 3D view runs with until the page is loaded again. */
   readonly quality: QualityTier;
   readonly applied: QualityTier;
+  /** The game picks the quality for this machine (ADR-0150). */
+  readonly automatic: boolean;
+  /** What is set takes effect when the page is loaded again. */
+  readonly needsReload: boolean;
   /** The machine is slow: the picture is simpler than chosen for now (MR-07). */
   readonly eased: boolean;
   /** Whether the journal offers decision notes (M2-06b). */
@@ -51,6 +55,8 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       followDay: day?.follow ?? null,
       quality: controller.quality,
       applied: controller.applied,
+      automatic: controller.automatic,
+      needsReload: controller.needsReload,
       eased: controller.eased,
       notes: controller.notesOn,
       crewUnit: controller.crewUnit,

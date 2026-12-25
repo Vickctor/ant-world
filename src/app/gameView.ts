@@ -6,6 +6,7 @@ import type { AntRideSources } from './scene/AntRide';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
 import { GameView } from './scene/GameView';
+import type { GameViewInput } from './scene/GameViewInput';
 import type { Surfaces } from './scene/surfacesInTime';
 
 export { loadSurfaces } from './scene/surfacesInTime';
@@ -63,7 +64,7 @@ export function gameView(
     day: () => game.port.query(DAY_QUERY),
     quality: game.settings.applied,
     pace: paceOf(game, repeat),
-    onEase: (eased) => game.settings.setEased(eased),
+    ...slownessOf(game),
     directives: game.directives,
     squads: game.squads.controller,
     guards: game.guards.controller,
@@ -111,6 +112,14 @@ function rideOf({ antMode, loop, settings, world }: GameContainer): AntRideSourc
       garden: [entrance.x, world.ground.heightAt(entrance.x, entrance.z), entrance.z],
       slice: shaftTop(),
     },
+  };
+}
+
+/** What the settings learn of a machine that draws slowly (MR-07, ADR-0150). */
+function slownessOf({ settings }: GameContainer): Pick<GameViewInput, 'onEase' | 'onStuck'> {
+  return {
+    onEase: (eased) => settings.setEased(eased),
+    onStuck: () => settings.tooSlow(),
   };
 }
 

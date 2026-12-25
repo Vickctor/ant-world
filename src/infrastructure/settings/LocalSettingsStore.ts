@@ -3,6 +3,9 @@ import {
   DEFAULT_DEVICE_SETTINGS,
   type DeviceSettings,
   isQualityTier,
+  QUALITY_SOURCES,
+  type QualitySource,
+  type QualityTier,
   type SettingsStore,
 } from '@application/ports/SettingsStore';
 
@@ -21,12 +24,15 @@ export interface KeyValueStorage {
  */
 export class LocalSettingsStore implements SettingsStore {
   readonly #storage: KeyValueStorage | null;
+  /** What could not be written, for this session. */
+  #unwritten: DeviceSettings | null = null;
 
   constructor(storage: KeyValueStorage | null) {
     this.#storage = storage;
   }
 
   load(): DeviceSettings {
+    if (this.#unwritten) return this.#unwritten;
     let raw: unknown = null;
     try {
       const text = this.#storage?.getItem(KEY) ?? null;
@@ -35,13 +41,12 @@ export class LocalSettingsStore implements SettingsStore {
       raw = null;
     }
     const saved = raw as Partial<Record<keyof DeviceSettings, unknown>> | null;
-    const quality = saved?.quality;
     const notes = saved?.notes;
     const muted = saved?.muted;
     const calm = saved?.calmMotion;
     const forestNews = saved?.forestNewsRead;
     return {
-      quality: isQualityTier(quality) ? quality : DEFAULT_DEVICE_SETTINGS.quality,
+      ...qualityOf(saved?.quality, saved?.qualityFrom),
       notes: typeof notes === 'boolean' ? notes : DEFAULT_DEVICE_SETTINGS.notes,
       crewUnit:
         CREW_UNITS.find((unit) => unit === saved?.crewUnit) ?? DEFAULT_DEVICE_SETTINGS.crewUnit,
@@ -55,12 +60,31 @@ export class LocalSettingsStore implements SettingsStore {
   }
 
   save(settings: DeviceSettings): void {
+    this.#unwritten = null;
     try {
-      this.#storage?.setItem(KEY, JSON.stringify(settings));
+      if (!this.#storage) throw new Error('no storage');
+      this.#storage.setItem(KEY, JSON.stringify(settings));
     } catch {
       // Private mode or a full storage: the setting lasts until the tab closes.
+      this.#unwritten = settings;
     }
   }
+}
+
+/**
+ * The quality and where it comes from. Settings from before ADR-0150 do not tell: there the
+ * medium tier may be the old default, anything else was the player's choice.
+ */
+function qualityOf(
+  quality: unknown,
+  from: unknown,
+): { quality: QualityTier; qualityFrom: QualitySource } {
+  if (!isQualityTier(quality)) {
+    return { quality: DEFAULT_DEVICE_SETTINGS.quality, qualityFrom: 'default' };
+  }
+  const known = QUALITY_SOURCES.find((source) => source === from);
+  const old = quality === DEFAULT_DEVICE_SETTINGS.quality ? 'default' : 'player';
+  return { quality, qualityFrom: known ?? old };
 }
 
 /** A volume between 0 and 1, or the default. */

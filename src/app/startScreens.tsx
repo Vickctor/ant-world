@@ -1,8 +1,8 @@
 import type { NewGameChoice } from '@application/newGame';
 import type { SaveArchive } from '@application/ports/SaveArchive';
 import { DEFAULT_DIFFICULTY } from '@content/balance/difficulty';
+import { LoadingScreen } from '@ui/screens/LoadingScreen';
 import { NewGameDialog } from '@ui/screens/NewGameDialog';
-import { StartNotice } from '@ui/screens/StartNotice';
 import { RestorePage } from '@ui/screens/saves/RestorePage';
 import type { ReactNode } from 'react';
 import { assembleSaves } from './assembleSaves';
@@ -20,7 +20,7 @@ export function startScreens(show: (node: ReactNode) => void, archive: SaveArchi
         <NewGameDialog names={nameOffers()} difficulty={DEFAULT_DIFFICULTY} onStart={resolve} />,
       );
     });
-    show(<StartNotice kind="loading" />);
+    show(<LoadingScreen stage="colony" />);
     return choice;
   };
   const restore = (problems: Parameters<StartScreens['restore']>[0]) =>
@@ -45,7 +45,7 @@ export function startScreens(show: (node: ReactNode) => void, archive: SaveArchi
           names={nameOffers()}
           difficulty={DEFAULT_DIFFICULTY}
           onNewGame={(choice) => {
-            show(<StartNotice kind="loading" />);
+            show(<LoadingScreen stage="colony" />);
             resolve(choice);
           }}
           onReload={reload}

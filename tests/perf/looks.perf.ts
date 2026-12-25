@@ -27,7 +27,11 @@ for (const { name, buttons } of LIGHTS) {
   test(`${name}`, async ({ page }) => {
     mkdirSync(OUT_DIR, { recursive: true });
     await page.addInitScript(
-      (quality) => localStorage.setItem('hangyavilag.settings', JSON.stringify({ quality })),
+      (quality) =>
+        localStorage.setItem(
+          'hangyavilag.settings',
+          JSON.stringify({ quality, qualityFrom: 'player' }),
+        ),
       TIER,
     );
     await page.goto(

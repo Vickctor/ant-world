@@ -19,6 +19,8 @@ export interface GameScreenProps {
   readonly frameCost?: () => FrameCost;
   /** The ant's-eye camera (M9-01). */
   readonly antEye?: () => AntEye | null;
+  /** The browser draws without the graphics card (ADR-0150). */
+  readonly softwareDrawing?: boolean;
   readonly names: NameOffers;
   /** Starts a new colony over this one (M2-03). */
   readonly onNewGame: (choice: NewGameChoice) => void;
@@ -54,6 +56,7 @@ export function GameScreen(props: GameScreenProps) {
             : undefined
         }
         forestNews={forestNews(game)}
+        softwareDrawing={props.softwareDrawing}
         upgrades={picking ? game.upgrades : undefined}
         minimap={
           picking ? { presenter: game.minimap.presenter, camera: game.minimap.camera } : undefined

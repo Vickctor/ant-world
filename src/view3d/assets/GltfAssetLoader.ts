@@ -87,6 +87,12 @@ export class GltfAssetLoader implements AssetLoader {
     return this.#manifest;
   }
 
+  /** Nothing asked for is on its way. */
+  get idle(): boolean {
+    for (const { loading } of this.#records.values()) if (loading) return false;
+    return true;
+  }
+
   get<I extends AssetId>(id: I): AssetHandle<KindOf<I>> {
     const record = this.#record(id);
     if (record.handle.status === 'placeholder' && !record.loading) {
