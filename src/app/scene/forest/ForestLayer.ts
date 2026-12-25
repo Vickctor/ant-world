@@ -21,6 +21,7 @@ import {
   Mesh,
   type PerspectiveCamera,
 } from '@view3d/gfx/three';
+import { tilesOf } from '@view3d/gfx/tiles';
 import type { LeafState } from '@view3d/scene/leafYear';
 import type { UndergrowthState } from '@view3d/scene/undergrowthYear';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
@@ -46,6 +47,9 @@ export interface ForestSeason {
   readonly undergrowth: UndergrowthState;
 }
 
+/** The undergrowth's tiles (mm): the camera draws only the ones it sees. */
+const UNDERGROWTH_TILE_MM = 500;
+
 /** The leaves' shadows show from this brightness of the day up to full daylight. */
 const SHADE_FROM = 0.65;
 
@@ -63,7 +67,7 @@ export class ForestLayer {
   readonly #life = new PlantLife();
   readonly #look: SeasonLook;
   /** The undergrowth and the stones round the clearing. */
-  readonly #near: Mesh | null;
+  readonly #near: Group | null;
   readonly #wood: NearWoodView | null;
   readonly #plants: NearPlantsView | null;
   readonly #far: FarForestView | null;
@@ -184,7 +188,7 @@ export class ForestLayer {
   }
 
   dispose(): void {
-    this.#near?.geometry.dispose();
+    for (const tile of this.#near?.children ?? []) (tile as Mesh).geometry.dispose();
     this.#wood?.dispose();
     this.#plants?.dispose();
     this.#far?.dispose();
@@ -225,7 +229,7 @@ export class ForestLayer {
     this.#nearMaterials = under(null);
     this.#farMaterials = under(this.veil);
     if (!this.#near) return;
-    this.#near.material = this.#nearMaterials.floor;
+    for (const tile of this.#near.children) (tile as Mesh).material = this.#nearMaterials.floor;
     this.#near.visible = true;
   }
 }
@@ -239,14 +243,19 @@ function groundUnder(ground: GardenGround): (x: number, z: number) => number {
       : ground.heightAt(x, z);
 }
 
-/** Drawn once its material has come. */
-function undergrowth(shape: BufferGeometry): Mesh {
-  const mesh = new Mesh(shape);
-  mesh.name = 'Undergrowth';
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.visible = false;
-  return mesh;
+/** In tiles, drawn once their material has come. */
+function undergrowth(shape: BufferGeometry): Group {
+  const group = new Group();
+  group.name = 'Undergrowth';
+  group.visible = false;
+  for (const tile of tilesOf(shape, UNDERGROWTH_TILE_MM)) {
+    const mesh = new Mesh(tile);
+    mesh.name = 'UndergrowthTile';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return group;
 }
 
 /** The crowns of the big trees of both forests, or null without a forest. */

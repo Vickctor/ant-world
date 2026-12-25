@@ -10,6 +10,16 @@ import type { SeasonLook } from '../gfx/SeasonLook';
 export type { GroundWetArea };
 
 import { BufferAttribute, BufferGeometry, Group, Mesh } from '../gfx/three';
+import { tilesOf } from '../gfx/tiles';
+
+/** The patch's and the skirt's tiles (mm): the camera draws only the ones it sees. */
+const PATCH_TILE_MM = 400;
+const SKIRT_TILE_MM = 10_000;
+/**
+ * Drawn after everything else that is solid: most of the ground lies under plants and stones, and
+ * what they hide costs nothing then.
+ */
+const LAST = 10;
 
 /** An indexed, vertex-coloured mesh: the garden patch or its surrounding skirt. */
 export interface TerrainMesh {
@@ -35,6 +45,8 @@ export interface TerrainSurface {
 export class TerrainView {
   readonly object = new Group();
   readonly #materials: readonly GroundMaterial[];
+  /** The patch, and the tiles of both, which share their vertices. */
+  #patch: BufferGeometry | null = null;
   readonly #geometries: BufferGeometry[] = [];
   #moistureVersion = -1;
 
@@ -61,8 +73,8 @@ export class TerrainView {
     };
     const far = new GroundMaterial(wet, skirtVeil ?? veil, look, outer);
     this.#materials = [near, far];
-    this.#add(patch, 'TerrainPatch', near);
-    this.#add(skirt, 'TerrainSkirt', far);
+    this.#patch = this.#add(patch, 'TerrainPatch', near, PATCH_TILE_MM);
+    this.#add(skirt, 'TerrainSkirt', far, SKIRT_TILE_MM);
   }
 
   get triangleCount(): number {
@@ -78,7 +90,7 @@ export class TerrainView {
    * again from vertex `from` up to (not including) `to`; only those go to the GPU (M7-02).
    */
   updatePatch(from: number, to: number): void {
-    const geometry = this.#geometries[0];
+    const geometry = this.#patch;
     if (!geometry || to <= from) return;
     for (const [name, size] of [
       ['position', 3],
@@ -105,19 +117,21 @@ export class TerrainView {
     for (const material of this.#materials) material.dispose();
   }
 
-  #add(data: TerrainMesh, name: string, material: GroundMaterial): void {
+  #add(data: TerrainMesh, name: string, material: GroundMaterial, tileMm: number): BufferGeometry {
     const geometry = new BufferGeometry();
     geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
     geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
     geometry.setAttribute('color', new BufferAttribute(data.colors, 4, true));
     geometry.setIndex(new BufferAttribute(data.indices, 1));
-    geometry.computeBoundingSphere();
-    this.#geometries.push(geometry);
-
-    const mesh = new Mesh(geometry, material);
-    mesh.receiveShadow = true;
-    mesh.castShadow = false;
-    mesh.name = name;
-    this.object.add(mesh);
+    for (const tile of tilesOf(geometry, tileMm)) {
+      this.#geometries.push(tile);
+      const mesh = new Mesh(tile, material);
+      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.name = name;
+      mesh.renderOrder = LAST;
+      this.object.add(mesh);
+    }
+    return geometry;
   }
 }

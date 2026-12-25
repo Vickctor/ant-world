@@ -68,7 +68,8 @@ export interface GroundSurface {
 
 interface GroundLook {
   readonly tone: Node<'vec3'>;
-  readonly occlusion: Node<'float'>;
+  /** Null: only the vertices'. */
+  readonly occlusion: Node<'float'> | null;
   readonly roughness: Node<'float'>;
   /** World space; null: the geometry's own. */
   readonly normal: Node<'vec3'> | null;
@@ -108,7 +109,7 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
     this.colorNode = veil ? veil.over(ground, positionWorld.x, positionWorld.z) : ground;
     const dry = scanned?.roughness ?? float(DRY_ROUGHNESS);
     const damp = mix(dry, float(WET_ROUGHNESS), wet);
-    if (scanned) this.aoNode = scanned.occlusion;
+    if (scanned?.occlusion) this.aoNode = scanned.occlusion;
     if (!scanned?.normal) {
       this.roughnessNode = damp;
     } else {
@@ -145,13 +146,13 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const far = project(forest, TILE_MM.far, positionWorld, up, 'top');
   const away = smoothstep(FAR_MM.from, FAR_MM.to, positionView.z.negate());
   const crumbs = project(soil, TILE_MM.soil, positionWorld, up, near ? 'round' : 'top');
+  // Two reads of colour: most of the screen is ground, and the low tier's GPU is slow (ADR-0151).
   if (!near) {
-    const roughness = crumbs.arm.y as Node<'float'>;
     return {
       tone: mix(crumbs.tone, far.tone, away) as Node<'vec3'>,
-      occlusion: softened(crumbs.arm),
-      roughness,
-      normal: crumbs.normal,
+      occlusion: null,
+      roughness: float(DRY_ROUGHNESS),
+      normal: null,
     };
   }
   const stony = project(forest, TILE_MM.stony, positionWorld, up, 'top');

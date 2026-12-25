@@ -1,5 +1,6 @@
 import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
 import type { QualityTier } from '@application/ports/SettingsStore';
+import { screenFrame } from '@content/screen';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
 import { filmed, pixelRatioFor, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
@@ -44,6 +45,8 @@ export class GamePicture {
   #width = 1;
   #height = 1;
   #share = 1;
+  /** The pixels under the console are left out (ADR-0151). */
+  #cropped = false;
   /** The dearest drawing since `cost` was last read: the shadow is not redrawn in every one. */
   #drawCalls = 0;
   #triangles = 0;
@@ -74,6 +77,7 @@ export class GamePicture {
   resize(width: number, height: number): void {
     this.#width = width;
     this.#height = height;
+    this.#cropped = false;
     this.#refine();
   }
 
@@ -147,10 +151,24 @@ export class GamePicture {
     this.#drawOnce();
   }
 
+  /**
+   * Without the film look only what the console leaves free is drawn: it is opaque, and covers a
+   * fifth of the canvas. An ant's eye sees all of it.
+   */
+  #crop(renderer: WebGPURenderer, eyeOpen: boolean): void {
+    const cropped = !this.#film && !eyeOpen;
+    if (cropped === this.#cropped) return;
+    this.#cropped = cropped;
+    const free = this.#height - screenFrame(this.#height).bottomPx;
+    renderer.setScissor(0, 0, this.#width, Math.max(1, free));
+    renderer.setScissorTest(cropped);
+  }
+
   #drawOnce(): void {
     const renderer = this.#renderer;
     const root = this.#scene?.root;
     if (!renderer || !root) return;
+    this.#crop(renderer, this.#scene?.eye.open ?? false);
     const { render } = renderer.info;
     const calls = render.drawCalls;
     const triangles = render.triangles;

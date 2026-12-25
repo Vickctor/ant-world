@@ -76,6 +76,8 @@ export class GltfAssetLoader implements AssetLoader {
   #palette: Promise<Material> | null = null;
   #nature: NatureHandle | null = null;
   #disposed = false;
+  /** Set before the first prop is asked for: they are drawn without their grain (ADR-0151). */
+  plainProps = false;
 
   constructor(manifest: RuntimeManifest, source: AssetSource, placeholders: PlaceholderFactory) {
     this.#manifest = manifest;
@@ -279,7 +281,7 @@ export class GltfAssetLoader implements AssetLoader {
           record.handle.status === 'ready'
             ? (record.handle.data as Texture)
             : this.#placeholders.texture(MISSING_PALETTE_COLOR);
-        this.#nature = natureMaps(this, texture);
+        this.#nature = natureMaps(this, texture, this.plainProps);
         return createNatureMaterial(this.#nature.maps);
       });
     }

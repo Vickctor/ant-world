@@ -60,7 +60,7 @@ export interface NatureHandle {
 }
 
 /** What the props' material reads beside its `palette` (MR-04): loaded now, or as it comes. */
-export function natureMaps(loader: AssetLoader, palette: Texture): NatureHandle {
+export function natureMaps(loader: AssetLoader, palette: Texture, plain = false): NatureHandle {
   for (const part of NATURE_PARTS) loader.retain(part);
   const grain = groundScan(loader, 'soil');
   const maps = new NatureMaps(
@@ -68,6 +68,7 @@ export function natureMaps(loader: AssetLoader, palette: Texture): NatureHandle 
     loader.get('foliage').data,
     loader.get('bark').data,
     grain.maps,
+    plain,
   );
   const stops = NATURE_PARTS.map((part) =>
     loader.onChange(part, (handle) => maps.set(part, handle.data)),
