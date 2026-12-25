@@ -1,14 +1,18 @@
+import { settleQuality } from '@application/deviceTier';
 import type { NewGameChoice } from '@application/newGame';
+import type { SettingsStore } from '@application/ports/SettingsStore';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import { GraphicsProbe } from '@infrastructure/graphics/GraphicsProbe';
 import { WebLocksTabLock } from '@infrastructure/locks/WebLocksTabLock';
 import { IndexedDbSaveRepository } from '@infrastructure/persistence/IndexedDbSaveRepository';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
+import { LoadingScreen, type LoadingStage } from '@ui/screens/LoadingScreen';
 import { StartNotice } from '@ui/screens/StartNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
-import { browserPlatform } from './browserPlatform';
+import { browserPlatform, browserSettings } from './browserPlatform';
 import { chooseGame, type Loaded } from './chooseGame';
 import { GameContainer } from './GameContainer';
 import { GameScreen } from './GameScreen';
@@ -21,8 +25,11 @@ import { startScreens } from './startScreens';
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
-/** The game loop waits at most this long for the 3D view's first frame. */
-const VIEW_WARM_UP_LIMIT_MS = 8_000;
+/**
+ * The colony waits at most this long for the 3D view's first frame, behind the loading screen: a
+ * weak machine compiles the shaders for long, and would stutter through them otherwise (ADR-0150).
+ */
+const VIEW_WARM_UP_LIMIT_MS = 60_000;
 
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -46,32 +53,17 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const options = await chooseGame(launch, loaded, startScreens(show, repository));
   if (!options) return;
 
-  const game = createGame(options, repository);
-  let view: GameView | null = null;
-  let scene: ReactNode = null;
-  if (scene3d) {
-    const { gameView, GameCanvas, surfaces } = await scene3d;
-    view = gameView(game, surfaces, launch.backend, launch.repeat);
-    scene = <GameCanvas view={view} onFrame={(listener) => game.loop.onFrame(listener)} />;
-  }
-  show(
-    <GameScreen
-      game={game}
-      scene={scene}
-      frameCost={view?.picture.cost}
-      antEye={view ? () => view.scene?.eye ?? null : undefined}
-      names={nameOffers()}
-      onNewGame={(choice) => void startOver(game, choice)}
-      onDebugColony={(workers) => void debugColony(game, workers)}
-      onReload={() => window.location.reload()}
-    />,
-  );
+  const settings = browserSettings();
+  const softwareDrawing = scene3d ? measureGraphics(settings) : false;
+  const game = createGame(options, repository, settings);
+  if (scene3d) show(<LoadingScreen stage="code" />);
+  const { view, scene } = await sceneOf(game, scene3d, launch);
+  const screen = gameScreen(game, view, scene, softwareDrawing && !options.debug);
   const stopSaving = saveOnLeaving(game);
   // The 3D view warms up first (shaders), so its long first frame is not taken for an
   // absence; a view that takes too long, or fails, does not hold the colony up.
-  if (view) {
-    await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
-  }
+  if (view) await loadView(view, (stage) => show(under(screen, stage)));
+  show(under(screen, null));
   game.start();
   // Asked after a new colony, and at every start until the browser gives it (M2-04).
   void game.savesPage?.controller.checkPersistence(true);
@@ -88,6 +80,70 @@ export async function startGame(root: HTMLElement): Promise<void> {
   });
 }
 
+type Scene3d = Awaited<ReturnType<typeof loadScene3d>>;
+
+/** The 3D view of the game and its canvas; neither where the HUD stands alone. */
+async function sceneOf(
+  game: GameContainer,
+  scene3d: Promise<Scene3d> | null,
+  launch: ReturnType<typeof parseLaunchOptions>,
+): Promise<{ view: GameView | null; scene: ReactNode }> {
+  if (!scene3d) return { view: null, scene: null };
+  const { gameView, GameCanvas, surfaces } = await scene3d;
+  const view = gameView(game, surfaces, launch.backend, launch.repeat);
+  const scene = <GameCanvas view={view} onFrame={(listener) => game.loop.onFrame(listener)} />;
+  return { view, scene };
+}
+
+function gameScreen(
+  game: GameContainer,
+  view: GameView | null,
+  scene: ReactNode,
+  softwareDrawing: boolean,
+): ReactNode {
+  return (
+    <GameScreen
+      game={game}
+      scene={scene}
+      frameCost={view?.picture.cost}
+      antEye={view ? () => view.scene?.eye ?? null : undefined}
+      names={nameOffers()}
+      onNewGame={(choice) => void startOver(game, choice)}
+      onDebugColony={(workers) => void debugColony(game, workers)}
+      onReload={() => window.location.reload()}
+      softwareDrawing={softwareDrawing}
+    />
+  );
+}
+
+/** The game's screen, under the loading screen while there is a `stage`; the same tree always. */
+function under(screen: ReactNode, stage: LoadingStage | null): ReactNode {
+  return (
+    <>
+      {screen}
+      {stage && <LoadingScreen stage={stage} />}
+    </>
+  );
+}
+
+/** Builds the scene and compiles its shaders behind the loading screen. */
+async function loadView(view: GameView, tell: (stage: LoadingStage) => void): Promise<void> {
+  let waiting = true;
+  tell('scene');
+  void view.built.then(() => waiting && tell('shaders'));
+  await Promise.race([view.ready, delay(VIEW_WARM_UP_LIMIT_MS)]);
+  waiting = false;
+}
+
+/** Picks the picture's quality for this machine on its first start; true: no graphics card. */
+function measureGraphics(settings: SettingsStore): boolean {
+  const probe = new GraphicsProbe();
+  settleQuality(settings, probe.measure);
+  const { software } = probe;
+  probe.dispose();
+  return software;
+}
+
 /** The 3D view's code, and what its scene is built from as soon as the code is there. */
 async function loadScene3d() {
   const [{ gameView, loadSurfaces }, { GameCanvas }] = await Promise.all([
@@ -100,8 +156,12 @@ async function loadScene3d() {
   return { gameView, GameCanvas, surfaces };
 }
 
-function createGame(options: GameOptions, repository: IndexedDbSaveRepository): GameContainer {
-  const game = new GameContainer(options, browserPlatform(repository));
+function createGame(
+  options: GameOptions,
+  repository: IndexedDbSaveRepository,
+  settings: SettingsStore,
+): GameContainer {
+  const game = new GameContainer(options, browserPlatform(repository, settings));
   // A new colony never knew the garden: only older ones are told of the forest (M7-02c3).
   if (!options.resume && !options.debug) game.settings.readForestNews();
   return game;
@@ -109,14 +169,14 @@ function createGame(options: GameOptions, repository: IndexedDbSaveRepository): 
 
 /** Waits for this tab's turn (ADR-0018), telling the player when another tab has the colony. */
 async function tabTurn(show: Show) {
-  show(<StartNotice kind="loading" />);
+  show(<LoadingScreen stage="colony" />);
   let waited = false;
   const lease = await new WebLocksTabLock(TAB_LOCK).acquire(() => {
     waited = true;
-    show(<StartNotice kind="other-tab" />);
+    show(<StartNotice />);
   });
   if (waited) {
-    show(<StartNotice kind="loading" />);
+    show(<LoadingScreen stage="colony" />);
   }
   return lease;
 }

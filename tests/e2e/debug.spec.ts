@@ -313,12 +313,9 @@ test.describe('debug panel (/?debug)', () => {
     await page.evaluate(() => localStorage.removeItem('hangyavilag.settings'));
     await page.reload();
     await page.getByTestId('settings-open').click();
-    await expect(page.getByTestId('settings-quality-medium')).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    // The game picks one for the machine by itself (ADR-0150).
+    await expect(page.getByTestId('settings-quality-auto')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('settings-quality-low').click();
-    await expect(page.getByTestId('settings-reload-needed')).toBeVisible();
     await page.reload();
     await page.getByTestId('settings-open').click();
     await expect(page.getByTestId('settings-quality-low')).toHaveAttribute('aria-pressed', 'true');

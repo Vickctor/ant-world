@@ -2,7 +2,7 @@ import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
 import type { QualityTier } from '@application/ports/SettingsStore';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
-import { filmed, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
+import { filmed, pixelRatioFor, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
 import { showHidden } from '@view3d/gfx/showHidden';
 import type { WebGPURenderer } from '@view3d/gfx/three';
@@ -40,22 +40,28 @@ export class GamePicture {
   readonly #onEase: (eased: boolean) => void;
   #tier: QualityTier = 'medium';
   #plainer = false;
+  /** The canvas (CSS px), and the governor's share of the resolution. */
+  #width = 1;
+  #height = 1;
+  #share = 1;
   /** The dearest drawing since `cost` was last read: the shadow is not redrawn in every one. */
   #drawCalls = 0;
   #triangles = 0;
 
-  /** `onEase`: told whether the picture is simpler than the player chose. */
-  constructor(repeat = 1, onEase: (eased: boolean) => void = () => {}) {
+  /**
+   * `onEase`: told whether the picture is simpler than the player chose; `onStuck`: that it is
+   * too slow even so.
+   */
+  constructor(repeat = 1, onEase: (eased: boolean) => void = () => {}, onStuck = () => {}) {
     this.#repeat = Math.max(1, repeat);
     this.#onEase = onEase;
-    this.#governor = new PerfGovernor((ease) => this.#ease(ease));
+    this.#governor = new PerfGovernor((ease) => this.#ease(ease), onStuck);
   }
 
   attach(renderer: WebGPURenderer, scene: GameScene, tier: QualityTier): void {
     this.#renderer = renderer;
     this.#scene = scene;
     this.#tier = tier;
-    renderer.setPixelRatio(this.#pixelRatio(1));
     this.#show(RENDER_QUALITY[tier]);
   }
 
@@ -64,12 +70,22 @@ export class GamePicture {
     if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
   }
 
-  #pixelRatio(share: number): number {
-    return Math.min(window.devicePixelRatio, RENDER_QUALITY[this.#tier].maxPixelRatio) * share;
+  /** The canvas's size changed (CSS px): how finely it is drawn follows. */
+  resize(width: number, height: number): void {
+    this.#width = width;
+    this.#height = height;
+    this.#refine();
+  }
+
+  #refine(): void {
+    const quality = RENDER_QUALITY[this.#tier];
+    const ratio = pixelRatioFor(quality, window.devicePixelRatio, this.#width, this.#height);
+    this.#renderer?.setPixelRatio(ratio * this.#share);
   }
 
   #ease({ resolution, plainer }: PictureEase): void {
-    this.#renderer?.setPixelRatio(this.#pixelRatio(resolution));
+    this.#share = resolution;
+    this.#refine();
     if (plainer !== this.#plainer) {
       this.#plainer = plainer;
       this.#show(plainer ? plainerEffects(this.#tier) : RENDER_QUALITY[this.#tier]);

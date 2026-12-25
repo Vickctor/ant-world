@@ -75,6 +75,30 @@ describe('PerfGovernor (MR-07)', () => {
     expect(governor.ease.plainer).toBe(true);
   });
 
+  it('gives up its sharpness only on a very slow machine, and tells when it is stuck (ADR-0150)', () => {
+    let stuck = 0;
+    const governor = new PerfGovernor(
+      () => {},
+      () => stuck++,
+    );
+    for (let ms = 0; ms < 60_000; ) {
+      const { resolution, plainer } = governor.ease;
+      const frame = 20 + 60 * resolution * resolution * (plainer ? 0.8 : 1);
+      governor.frame(frame);
+      ms += frame;
+    }
+    expect(governor.ease).toEqual({ resolution: 0.5, plainer: true });
+    expect(stuck).toBe(1);
+  });
+
+  it('eases a crawling machine within seconds, even under four frames a second', () => {
+    for (const full of [120, 400]) {
+      const { governor, run } = machine(({ resolution }) => full * resolution * resolution);
+      run(5);
+      expect(governor.ease.resolution).toBeLessThanOrEqual(0.7);
+    }
+  });
+
   it('does not take a pause for a slow picture', () => {
     const governor = new PerfGovernor(() => expect.unreachable());
     for (let k = 0; k < 2_000; k++) governor.frame(k % 30 === 0 ? 900 : 24);

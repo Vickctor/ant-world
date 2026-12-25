@@ -16,6 +16,7 @@ import { GroundsNews } from './screens/GroundsSection';
 import { GrowthNews } from './screens/GrowthCard';
 import { ReturnDecisions } from './screens/ReturnDecisions';
 import { SeasonNotice } from './screens/SeasonNotice';
+import { SoftwareDrawingNotice } from './screens/SoftwareDrawingNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { StormSection } from './screens/StormSection';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
@@ -77,6 +78,7 @@ function Notices(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) | 
       onNewColony={props.onNewColony}
       extra={
         <>
+          {props.app.softwareDrawing && <SoftwareDrawingNotice />}
           {props.app.forestNews && <ForestNotice {...props.app.forestNews} />}
           {props.app.suggestion && <ChamberSuggestionCard {...props.app.suggestion} />}
           {journal && (

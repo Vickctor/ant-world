@@ -125,6 +125,8 @@ export interface GameViewInput {
   readonly backend: RenderBackend;
   /** Told when the picture is drawn simpler than chosen, because the machine is slow (MR-07). */
   readonly onEase?: (eased: boolean) => void;
+  /** Told when the picture is as simple as this tier gets, and still slow (ADR-0150). */
+  readonly onStuck?: () => void;
   /** Draws every frame this many times (measuring only, MR-01). */
   readonly repeat?: number;
   /** How often the scene is drawn: the player's setting, and whether the game stands. */

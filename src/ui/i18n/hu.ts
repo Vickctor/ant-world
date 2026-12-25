@@ -175,13 +175,16 @@ export const hu = {
     unmute: 'Hang bekapcsolása',
     quality: 'Minőség',
     qualityHint: 'Ehhez a géphez tartozik, nem a kolóniához.',
+    tierAuto: 'automatikus',
+    tierAutoHint: 'A játék az első induláskor megméri a gépet, és ahhoz választ minőséget.',
+    tierAutoNow: 'Ehhez a géphez most: {tier}.',
     tier: {
       low: 'alacsony',
       medium: 'közepes',
       high: 'magas',
     },
     tierHint: {
-      low: 'Árnyék és képhatások nélkül, ritkább fűvel, gyengébb gépekre.',
+      low: 'Árnyék és képhatások nélkül, ritkább fűvel, nagy képernyőn kisebb felbontással, gyengébb gépekre.',
       medium: 'Árnyékkal, közeli mélységélességgel és közepes fűvel, a legtöbb gépre.',
       high: 'Finomabb árnyékkal, nagyobb felbontással és sűrű fűvel, erős gépekre.',
     },
@@ -391,6 +394,10 @@ export const hu = {
   /** The season's quiet news under the colony's card (M4-02b). */
   minimap: {
     hint: 'Kattints oda, ahová a kamera nézzen',
+  },
+  softwareDrawing: {
+    text: 'A böngésző most videokártya nélkül rajzol, ezért a játék lassú lehet. Kapcsold be a böngésző beállításaiban a hardveres (grafikus) gyorsítást, majd indítsd újra a böngészőt.',
+    dismiss: 'Rendben, ne mutasd most',
   },
   forestNews: {
     text: 'A kert erdővé nőtt: a kolónia körül 20 × 20 méter felfedezni való vár. Ahol a hangyáid járnak, ott részletes; ahonnan elmentek, oda vékony fátyol ül. Távolíts a görgővel!',
@@ -704,7 +711,14 @@ export const hu = {
     },
   },
   start: {
-    loading: 'A kolónia ébredezik…',
+    // The loading screen's line for each stage (ADR-0150).
+    stage: {
+      colony: 'A kolónia ébredezik…',
+      code: 'Az erdő letöltése…',
+      scene: 'Az erdő benépesítése…',
+      shaders: 'A fények beállítása… Az első indulás a leghosszabb.',
+    },
+    progress: 'Betöltés',
     otherTab: {
       title: 'A kolónia egy másik lapon él',
       body: 'Egyszerre csak egy lapon futhat, hogy a két lap ne írja felül egymás mentését. Zárd be a másikat, és ez a lap ott folytatja, ahol az abbahagyta.',

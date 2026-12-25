@@ -1061,6 +1061,13 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Legfeljebb 1000 hangya, négy új növekedési szint, több élelem a kijelölt területen; a pihenők a kamrákban állnak.
   - Kipróbálás: `/?debug&ants=700&nest=ready`, és a szeleten a kamrákban állnak a tétlenek.
 
+### Gyenge gépek (M8-06, M8-07)
+
+- [x] **M8-06 Mért minőség és töltőképernyő** · `opt-01-weak-machines` ([ADR-0150](adr/0150-gyenge-gepek.md))
+  - Az első indulás megméri a gépet, és ahhoz választ szintet; képpontkeret, gyorsabb egyszerűsödés, töltőképernyő, figyelmeztetés videokártya nélküli rajzolásra.
+- [ ] **M8-07 Olcsóbb alacsony szint** · `opt-02-cheaper-low-tier`
+  - Kevesebb munka képpontonként és háromszögenként: talaj, aljnövényzet, a konzol mögötti rész.
+
 ## M9 – Hangya-mód
 
 Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M5-03 előtt készül ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)).

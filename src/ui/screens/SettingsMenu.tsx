@@ -191,12 +191,22 @@ function Quality(props: {
     <fieldset className={styles.row}>
       <legend className={styles.legend}>{t('settings.quality')}</legend>
       <div className={styles.tiers}>
+        <button
+          type="button"
+          className={styles.tier}
+          aria-pressed={vm.automatic}
+          title={t('settings.tierAutoHint')}
+          onClick={() => controller.setAutomatic()}
+          data-testid="settings-quality-auto"
+        >
+          {t('settings.tierAuto')}
+        </button>
         {QUALITY_TIERS.map((tier) => (
           <button
             key={tier}
             type="button"
             className={styles.tier}
-            aria-pressed={vm.quality === tier}
+            aria-pressed={!vm.automatic && vm.quality === tier}
             title={t(`settings.tierHint.${tier}`)}
             onClick={() => controller.setQuality(tier)}
             data-testid={`settings-quality-${tier}`}
@@ -206,14 +216,16 @@ function Quality(props: {
         ))}
       </div>
       <p className={styles.hint}>
+        {vm.automatic &&
+          `${t('settings.tierAutoNow', { tier: t(`settings.tier.${vm.quality}`) })} `}
         {t(`settings.tierHint.${vm.quality}`)} {t('settings.qualityHint')}
       </p>
-      {vm.eased && vm.quality === vm.applied && (
+      {vm.eased && !vm.needsReload && (
         <p className={styles.hint} data-testid="settings-eased">
           {t('settings.eased')}
         </p>
       )}
-      {vm.quality !== vm.applied && (
+      {vm.needsReload && (
         <p className={styles.reload} data-testid="settings-reload-needed">
           {t('settings.reloadNeeded')}{' '}
           <button type="button" className={styles.link} onClick={onReload}>

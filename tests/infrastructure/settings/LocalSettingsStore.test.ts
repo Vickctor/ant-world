@@ -1,7 +1,7 @@
 import { LocalSettingsStore } from '@infrastructure/settings/LocalSettingsStore';
 import { describe, expect, it } from 'vitest';
 
-const SOUND = {
+const REST = {
   music: 0.6,
   effects: 0.7,
   muted: false,
@@ -9,6 +9,8 @@ const SOUND = {
   sparing: true,
   forestNewsRead: false,
 } as const;
+const SOUND = { ...REST, qualityFrom: 'default' } as const;
+const CHOSEN = { ...REST, qualityFrom: 'player' } as const;
 
 function storage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial));
@@ -26,12 +28,12 @@ describe('LocalSettingsStore', () => {
     const local = storage();
     const store = new LocalSettingsStore(local);
     expect(store.load()).toEqual({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
-    store.save({ quality: 'low', notes: false, crewUnit: 'count', ...SOUND });
+    store.save({ quality: 'low', notes: false, crewUnit: 'count', ...CHOSEN });
     expect(new LocalSettingsStore(local).load()).toEqual({
       quality: 'low',
       notes: false,
       crewUnit: 'count',
-      ...SOUND,
+      ...CHOSEN,
     });
   });
 
@@ -41,7 +43,7 @@ describe('LocalSettingsStore', () => {
       quality: 'high',
       notes: true,
       crewUnit: 'count',
-      ...SOUND,
+      ...CHOSEN,
     });
   });
 
@@ -76,6 +78,8 @@ describe('LocalSettingsStore', () => {
     expect(() =>
       store.save({ quality: 'high', notes: true, crewUnit: 'count', ...SOUND }),
     ).not.toThrow();
+    // It lasts for this session.
+    expect(store.load().quality).toBe('high');
   });
 
   it('keeps the sound volumes (M5-01) and drops ones out of range', () => {
@@ -87,5 +91,14 @@ describe('LocalSettingsStore', () => {
       effects: 0.7,
       muted: true,
     });
+  });
+
+  it('takes an old medium for the default, and any other old tier for a choice (ADR-0150)', () => {
+    const from = (text: string) =>
+      new LocalSettingsStore(storage({ 'hangyavilag.settings': text })).load().qualityFrom;
+    expect(from('{"quality":"medium"}')).toBe('default');
+    expect(from('{"quality":"low"}')).toBe('player');
+    expect(from('{"quality":"medium","qualityFrom":"player"}')).toBe('player');
+    expect(from('{"quality":"low","qualityFrom":"measured"}')).toBe('measured');
   });
 });

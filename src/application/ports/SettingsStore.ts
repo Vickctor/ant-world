@@ -8,6 +8,13 @@ export function isQualityTier(value: unknown): value is QualityTier {
   return typeof value === 'string' && (QUALITY_TIERS as readonly string[]).includes(value);
 }
 
+/**
+ * Where the quality comes from (ADR-0150): nobody looked yet, this machine was measured, or the
+ * player chose it. Only the last one stays whatever happens.
+ */
+export const QUALITY_SOURCES = ['default', 'measured', 'player'] as const;
+export type QualitySource = (typeof QUALITY_SOURCES)[number];
+
 /** How the work split is set (MS-01c): by the ant with arrows, or in percent with sliders. */
 export const CREW_UNITS = ['count', 'percent'] as const;
 export type CrewUnit = (typeof CREW_UNITS)[number];
@@ -19,6 +26,7 @@ export type CrewUnit = (typeof CREW_UNITS)[number];
  */
 export interface DeviceSettings {
   readonly quality: QualityTier;
+  readonly qualityFrom: QualitySource;
   /** Whether the journal offers decision notes (M2-06b). */
   readonly notes: boolean;
   /** What sets the work split (MS-01c); the model counts whole workers either way. */
@@ -37,6 +45,7 @@ export interface DeviceSettings {
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   quality: 'medium',
+  qualityFrom: 'default',
   notes: true,
   crewUnit: 'count',
   ...AUDIO_BALANCE.volumes,

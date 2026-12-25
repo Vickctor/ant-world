@@ -26,7 +26,11 @@ for (const tier of ['low', 'medium', 'high'] as const) {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.addInitScript(
-      (quality) => localStorage.setItem('hangyavilag.settings', JSON.stringify({ quality })),
+      (quality) =>
+        localStorage.setItem(
+          'hangyavilag.settings',
+          JSON.stringify({ quality, qualityFrom: 'player' }),
+        ),
       tier,
     );
     await page.goto('/?debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=300');

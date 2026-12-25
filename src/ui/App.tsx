@@ -165,6 +165,8 @@ export interface AppProps {
   };
   /** The news that the garden is a forest now (M7-02c3); omitted once read. */
   readonly forestNews?: { readonly onRead: () => void };
+  /** The browser draws without the graphics card (ADR-0150). */
+  readonly softwareDrawing?: boolean;
   /** The upgrades (M2-08); omitted where the colony cannot make any. */
   readonly upgrades?: UpgradesPageProps['upgrades'];
   /** Catching an absence up (M2-05); omitted where nothing is caught up. */

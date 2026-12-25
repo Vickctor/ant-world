@@ -22,6 +22,10 @@ import { SquadPointer } from './SquadPointer';
 import type { Surfaces } from './surfacesInTime';
 import { TrailPointer } from './TrailPointer';
 
+/** The start waits at most this long for the scene's models, asking this often (ms). */
+const MODELS_WAIT_MS = 10_000;
+const MODELS_POLL_MS = 30;
+
 /** The cursor over the scene: a hand over an ant, a crosshair to place a mark. */
 export type HoverCursor = 'pointer' | 'crosshair' | 'not-allowed' | '';
 /** What the hand is over: `ground` is food, a plant or a forest thing (M5-02e). */
@@ -45,6 +49,7 @@ export class GameView {
   #ride: AntRide | null = null;
   #lastFrameMs = -1;
   readonly #pace: DrawPace;
+  #loader: Surfaces['loader'] | null = null;
   /** The tools' and the squads' listeners, which put the previews away. */
   #stops: Unsubscribe[] = [];
   readonly #digPointer: DigPointer;
@@ -64,9 +69,15 @@ export class GameView {
     this.#settle = resolve;
   });
 
+  #onBuilt: () => void = () => {};
+  /** Settles once the scene is built and only its shaders and late models are to come. */
+  readonly built = new Promise<void>((resolve) => {
+    this.#onBuilt = resolve;
+  });
+
   constructor(input: GameViewInput) {
     this.#input = input;
-    this.picture = new GamePicture(input.repeat, input.onEase);
+    this.picture = new GamePicture(input.repeat, input.onEase, input.onStuck);
     this.#pace = new DrawPace(input.pace);
     this.#digPointer = new DigPointer(input.dig, () => this.#scene);
     this.#cards = new GroundCards(input.cards ?? {});
@@ -141,6 +152,7 @@ export class GameView {
       light.sky,
     );
     this.#scene = scene;
+    this.#loader = loader;
     this.#ride = new AntRide(scene.eye, this.#input.ride);
     this.picture.attach(renderer, scene, this.#input.quality);
     void light.late.then((sky) => sky && this.#scene?.showSky(sky));
@@ -155,14 +167,29 @@ export class GameView {
   }
 
   resize(width: number, height: number): void {
+    this.picture.resize(width, height);
     this.#scene?.resize(width, height);
   }
 
   /** Compiles the visible view's materials and draws the first frame; then `ready`. */
   async warmUp(): Promise<void> {
-    this.#scene?.update(0, 1);
+    this.#onBuilt();
+    await this.#modelsIn();
     await this.picture.warmUp();
     this.#settle();
+  }
+
+  /**
+   * Waits for the models the scene asked for, which come in one by one: their materials are
+   * compiled behind the loading screen too, and nothing pops into the running game.
+   */
+  async #modelsIn(): Promise<void> {
+    const until = performance.now() + MODELS_WAIT_MS;
+    do {
+      this.#scene?.update(0, 1);
+      await new Promise((resolve) => setTimeout(resolve, MODELS_POLL_MS));
+    } while (this.#scene && !this.#loader?.idle && performance.now() < until);
+    this.#scene?.update(0, 1);
   }
 
   /** The view could not start: the game runs without it. */

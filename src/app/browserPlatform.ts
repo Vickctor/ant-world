@@ -1,5 +1,6 @@
 import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveRepository } from '@application/ports/SaveRepository';
+import type { SettingsStore } from '@application/ports/SettingsStore';
 import { WebAudioService } from '@infrastructure/audio/WebAudioService';
 import { BrowserStoragePersistence } from '@infrastructure/persistence/BrowserStoragePersistence';
 import {
@@ -15,7 +16,10 @@ import type { Platform } from './gameOptions';
  * The browser's clocks and frames; `saves` is the repository the boot loaded from, which also
  * keeps the copies (M2-04).
  */
-export function browserPlatform(saves: (SaveRepository & SaveArchive) | null = null): Platform {
+export function browserPlatform(
+  saves: (SaveRepository & SaveArchive) | null = null,
+  settings: SettingsStore = browserSettings(),
+): Platform {
   return {
     wallClock: new BrowserWallClock(),
     frames: new RafFrameScheduler(),
@@ -24,9 +28,14 @@ export function browserPlatform(saves: (SaveRepository & SaveArchive) | null = n
     persistence: new BrowserStoragePersistence(),
     reload: () => window.location.reload(),
     calendar: new BrowserCalendar(),
-    settings: new LocalSettingsStore(browserStorage()),
+    settings,
     audio: browserAudio(),
   };
+}
+
+/** This device's settings, in the browser's local storage. */
+export function browserSettings(): SettingsStore {
+  return new LocalSettingsStore(browserStorage());
 }
 
 /**
