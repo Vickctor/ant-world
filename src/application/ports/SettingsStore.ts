@@ -1,7 +1,7 @@
 import { AUDIO_BALANCE } from '@content/balance/audio';
 
 /** How much the 3D view draws (docs/ASSETS.md "Minőségi fokozatok"). */
-export const QUALITY_TIERS = ['low', 'medium', 'high'] as const;
+export const QUALITY_TIERS = ['low', 'light', 'medium', 'high'] as const;
 export type QualityTier = (typeof QUALITY_TIERS)[number];
 
 export function isQualityTier(value: unknown): value is QualityTier {
@@ -39,6 +39,8 @@ export interface DeviceSettings {
   readonly calmMotion: boolean;
   /** The picture spares the machine (ADR-0120): at most 60 frames a second, fewer in a pause. */
   readonly sparing: boolean;
+  /** Half the frames, evenly: about 30 a second (ADR-0154). */
+  readonly halfRate: boolean;
   /** Whether the player was told that the garden grew into a forest (M7-02c3). */
   readonly forestNewsRead: boolean;
 }
@@ -51,6 +53,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   ...AUDIO_BALANCE.volumes,
   calmMotion: false,
   sparing: true,
+  halfRate: false,
   forestNewsRead: false,
 };
 

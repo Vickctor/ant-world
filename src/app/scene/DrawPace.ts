@@ -9,12 +9,14 @@ const GESTURE_MS = 2_000;
 export interface PaceSources {
   /** The player lets the picture spare the machine (a setting of the device). */
   readonly sparing: () => boolean;
+  /** The player asked for half the frames, evenly (ADR-0154). */
+  readonly halved: () => boolean;
   readonly paused: () => boolean;
 }
 
 /**
  * How often the scene is drawn (ADR-0120): no oftener than 60 times a second, and half as often
- * while the game stands paused and nobody moves the camera.
+ * while the game stands paused and nobody moves the camera, or always if the player asks for it.
  */
 export class DrawPace {
   readonly #sources: PaceSources;
@@ -37,12 +39,18 @@ export class DrawPace {
     return this.#still;
   }
 
+  /** How many times longer than usual the frames may take: 2 at half the frames. */
+  get stretch(): number {
+    return this.#sources.halved() ? 2 : 1;
+  }
+
   /** Whether the frame at `nowMs` is drawn. */
   due(nowMs: number): boolean {
     if (this.#touched) this.#gestureMs = nowMs;
     this.#touched = false;
     const sparing = this.#sources.sparing();
     this.#still = sparing && this.#sources.paused() && nowMs - this.#gestureMs > GESTURE_MS;
-    return this.#rhythm.due(nowMs, this.#still ? STILL_MS : sparing ? LIVE_MS : 0);
+    if (this.#still || this.#sources.halved()) return this.#rhythm.due(nowMs, STILL_MS);
+    return this.#rhythm.due(nowMs, sparing ? LIVE_MS : 0);
   }
 }

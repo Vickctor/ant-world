@@ -45,7 +45,7 @@ export function filmed({ occlusion, depthOfField, bloom }: CinematicOptions): bo
 
 /**
  * The tiers (M1-12, MR-01): the low one, for integrated graphics, has no shadow, no post
- * effects, thin grass and at most one pixel per CSS pixel without smoothing; the medium one, for an
+ * effects, thin grass and at most one pixel per CSS pixel without smoothing; the light one (ADR-0154) adds a shadow and more grass for an average laptop; the medium one, for an
  * average gaming PC, has the whole film look; the high one draws it finer, and redraws its
  * shadow every frame.
  */
@@ -54,6 +54,20 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     shadowMapSize: 0,
     shadowEveryNthFrame: 1,
     grass: 'low',
+    soil: 'plain',
+    crumbs: 0,
+    hairyAnts: 0,
+    maxPixelRatio: 1,
+    maxPixels: 1_200_000,
+    occlusion: 0,
+    depthOfField: false,
+    bloom: false,
+    samples: 0,
+  },
+  light: {
+    shadowMapSize: 1_024,
+    shadowEveryNthFrame: 2,
+    grass: 'medium',
     soil: 'plain',
     crumbs: 0,
     hairyAnts: 0,

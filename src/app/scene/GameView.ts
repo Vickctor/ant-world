@@ -303,7 +303,7 @@ export class GameView {
     this.#ride?.frame(dt);
     scene.update(dt, this.#input.antBlend());
     this.picture.focus(dt, isOrdering(this.#input));
-    if (!this.#pace.still) this.picture.pace(dt);
+    if (!this.#pace.still) this.picture.pace(dt / this.#pace.stretch);
     this.picture.draw();
   };
 

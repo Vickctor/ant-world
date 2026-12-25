@@ -180,12 +180,14 @@ export const hu = {
     tierAutoNow: 'Ehhez a géphez most: {tier}.',
     tier: {
       low: 'alacsony',
+      light: 'egyszerű',
       medium: 'közepes',
       high: 'magas',
     },
     tierHint: {
       low: 'Árnyék és képhatások nélkül, ritkább fűvel, nagy képernyőn kisebb felbontással, gyengébb gépekre.',
-      medium: 'Árnyékkal, közeli mélységélességgel és közepes fűvel, a legtöbb gépre.',
+      light: 'Árnyékkal és közepes fűvel, de képhatások nélkül, átlagos gépekre.',
+      medium: 'Árnyékkal, közeli mélységélességgel és közepes fűvel, gyorsabb gépekre.',
       high: 'Finomabb árnyékkal, nagyobb felbontással és sűrű fűvel, erős gépekre.',
     },
     eased:
@@ -193,6 +195,9 @@ export const hu = {
     sparing: 'Takarékos rajzolás',
     sparingHint:
       'Gyors képernyőn is elég körülbelül 60 kép másodpercenként, szünetben a fele: hűvösebb és csendesebb marad a gép. Kikapcsolva a képernyő teljes sebességével rajzol. Ehhez a géphez tartozik.',
+    halfRate: 'Kevesebb képkocka',
+    halfRateHint:
+      'Körülbelül 30 kép másodpercenként. Kevésbé folyamatos, de egyenletes, és nagyjából feleannyi munka a gépnek. Akkor kapcsold be, ha a játék alacsony minőségen is szaggat. Ehhez a géphez tartozik.',
     reloadNeeded: 'Az oldal újratöltése után érvényes.',
     reload: 'Újratöltés most',
     colony: 'A kolónia',

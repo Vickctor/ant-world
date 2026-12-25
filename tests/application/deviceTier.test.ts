@@ -21,9 +21,10 @@ function storeOf(settings: Partial<DeviceSettings>) {
 }
 
 describe('the quality for this machine (ADR-0150)', () => {
-  it('is medium on a fast card, low on a slow one or without any', () => {
+  it('is medium on a fast card, light on an average one, low on a slow one or without any', () => {
     expect(tierFor(FAST)).toBe('medium');
-    expect(tierFor({ software: false, testMs: DEVICE_SPEED.mediumMaxMs * 1.1 })).toBe('low');
+    expect(tierFor({ software: false, testMs: DEVICE_SPEED.mediumMaxMs * 1.1 })).toBe('light');
+    expect(tierFor({ software: false, testMs: DEVICE_SPEED.lightMaxMs * 1.1 })).toBe('low');
     expect(tierFor({ software: false, testMs: Number.POSITIVE_INFINITY })).toBe('low');
     expect(tierFor({ ...FAST, software: true })).toBe('low');
   });
