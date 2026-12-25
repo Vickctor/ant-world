@@ -18,6 +18,7 @@ import {
 import type { PickTarget } from '@view3d/picking/pickInstance';
 import { SelectionHighlight } from '@view3d/picking/SelectionHighlight';
 import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
+import { PREY_ASSETS } from './preyAssets';
 
 /** The camera goes to an insect this long, this close (mm), closing this share a second. */
 const LEAD_S = 1.6;
@@ -25,18 +26,6 @@ const LEAD_MM = 190;
 const LEAD_PER_S = 5;
 /** It looks down on it steeply: from the side the grass hides it. */
 const LEAD_PITCH = 1.35;
-
-/** The insects' models, in the snapshot's order (PREY_KINDS). */
-const PREY_ASSETS = [
-  'prey_beetle',
-  'prey_nymph',
-  'prey_larva',
-  'prey_caterpillar',
-  'prey_spider',
-  'prey_carabus',
-  'prey_grub',
-  'prey_elater',
-] as const;
 
 /** An insect is hit within this many pixels of its centre, or on its drawn body (mm)… */
 const PICK_RADIUS_PX = 14;

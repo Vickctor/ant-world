@@ -53,6 +53,24 @@ describe('buildTerrainMesh', () => {
   });
 });
 
+describe('the normals (ADR-0152)', () => {
+  it('from the height grid are as good as the continuous shape’s', () => {
+    const { normals, positions } = mesh;
+    const e = 0.5;
+    let far = 0;
+    const count = positions.length / 3;
+    for (let v = 0; v < count; v++) {
+      const [x, z] = [positions[v * 3] ?? 0, positions[v * 3 + 2] ?? 0];
+      const hx = ground.shapeHeight(x + e, z) - ground.shapeHeight(x - e, z);
+      const hz = ground.shapeHeight(x, z + e) - ground.shapeHeight(x, z - e);
+      const [nx = 0, ny = 0, nz = 0] = normals.subarray(v * 3, v * 3 + 3);
+      const cos = (ny - hx * nx - hz * nz) / Math.hypot(hx, 1, hz);
+      if (Math.acos(Math.min(1, cos)) > (2 * Math.PI) / 180) far++;
+    }
+    expect(far / count).toBeLessThan(0.01);
+  });
+});
+
 describe('buildTerrainSkirt', () => {
   it('leaves a hole where the patch is', () => {
     const skirt = buildTerrainSkirt(ground, 1_000, [0.4, 0.4, 0.3]);
