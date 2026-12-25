@@ -127,6 +127,7 @@ function slownessOf({ settings }: GameContainer): Pick<GameViewInput, 'onEase' |
 function paceOf(game: GameContainer, repeat: number): PaceSources {
   return {
     sparing: () => repeat === 1 && game.settings.sparing,
+    halved: () => repeat === 1 && game.settings.halfRate,
     paused: () => game.loop.paused,
   };
 }

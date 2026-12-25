@@ -33,3 +33,15 @@ test('thrifty drawing can be turned off and on, and stays so after a reload', as
   await toggle.click();
   await expect(toggle).toBeChecked();
 });
+
+test('fewer frames are kept on the device', async ({ page }) => {
+  const url = '/?backend=webgl2&seed=5&nest=ready&debug&scene=off';
+  await openColony(page, url);
+  const toggle = page.getByTestId('settings-half-rate');
+  await page.getByTestId('settings-open').click();
+  await expect(toggle).not.toBeChecked();
+  await toggle.click();
+  await page.goto(url);
+  await page.getByTestId('settings-open').click();
+  await expect(toggle).toBeChecked();
+});

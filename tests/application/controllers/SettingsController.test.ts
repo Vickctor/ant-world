@@ -12,6 +12,7 @@ const SOUND = {
   muted: false,
   calmMotion: false,
   sparing: true,
+  halfRate: false,
   forestNewsRead: false,
 } as const;
 /** What of it the settings page shows. */
@@ -170,6 +171,16 @@ describe('SettingsController', () => {
     expect(store.saved[0]).toMatchObject({ forestNewsRead: true });
   });
 
+  it('keeps half the frames on the device (ADR-0154)', () => {
+    const store = new MemoryStore({ quality: 'low', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(port(null).fake, store);
+    controller.setHalfRate(false);
+    controller.setHalfRate(true);
+    expect(controller.halfRate).toBe(true);
+    expect(store.saved).toHaveLength(1);
+    expect(store.saved[0]).toMatchObject({ halfRate: true });
+  });
+
   describe('the quality the game picks (ADR-0150)', () => {
     const start = (settings: Partial<DeviceSettings>) => {
       const store = new MemoryStore({
@@ -204,7 +215,7 @@ describe('SettingsController', () => {
       controller.tooSlow();
       controller.tooSlow();
       expect(store.saved).toHaveLength(1);
-      expect(store.saved[0]).toMatchObject({ quality: 'low', qualityFrom: 'measured' });
+      expect(store.saved[0]).toMatchObject({ quality: 'light', qualityFrom: 'measured' });
       expect(controller.needsReload).toBe(true);
     });
 

@@ -10,8 +10,10 @@ export const DEVICE_SPEED = {
   /** The whole test ends about here, however slow the machine is (ms). */
   limitMs: 400,
   /**
-   * Slower than this (ms for one test picture): the low tier. An Apple M5 Pro takes 0.145 ms and
+   * Slower than this (ms for one test picture): the light tier. An Apple M5 Pro takes 0.145 ms and
    * draws the medium tier in at most about 6.3 ms, so twice slower still keeps 60 frames.
    */
   mediumMaxMs: 0.3,
+  /** Slower than this: the low tier. The light one takes about 1 ms there, a sixth of the medium. */
+  lightMaxMs: 1,
 } as const;

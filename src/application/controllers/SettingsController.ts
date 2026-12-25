@@ -102,6 +102,17 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
+  /** Half the frames, evenly (ADR-0154); at once, kept on the device. */
+  get halfRate(): boolean {
+    return this.#settings.halfRate;
+  }
+
+  setHalfRate(halfRate: boolean): void {
+    if (halfRate === this.#settings.halfRate) return;
+    this.#settings = { ...this.#settings, halfRate };
+    this.#store?.save(this.#settings);
+  }
+
   /** Whether the player read that the garden is a forest now (M7-02c3); kept on the device. */
   get forestNewsRead(): boolean {
     return this.#settings.forestNewsRead;

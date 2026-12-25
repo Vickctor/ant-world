@@ -101,6 +101,13 @@ function SettingsRows(
         hint={t('settings.sparingHint')}
         testId="settings-sparing"
       />
+      <ToggleRow
+        checked={vm.halfRate}
+        onChange={(on) => controller.setHalfRate(on)}
+        label={t('settings.halfRate')}
+        hint={t('settings.halfRateHint')}
+        testId="settings-half-rate"
+      />
       <ColonyRow
         vm={vm}
         onNewColony={

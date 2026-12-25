@@ -11,7 +11,8 @@ export interface GraphicsSpeed {
 
 /** The tier a machine this fast starts with. The high one is only ever the player's choice. */
 export function tierFor({ software, testMs }: GraphicsSpeed): QualityTier {
-  return !software && testMs <= DEVICE_SPEED.mediumMaxMs ? 'medium' : 'low';
+  if (software || testMs > DEVICE_SPEED.lightMaxMs) return 'low';
+  return testMs <= DEVICE_SPEED.mediumMaxMs ? 'medium' : 'light';
 }
 
 /**

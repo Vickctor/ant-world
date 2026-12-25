@@ -68,7 +68,7 @@ export class GamePicture {
     this.#show(RENDER_QUALITY[tier]);
   }
 
-  /** The frame came `dt` s after the last one; measuring draws slowly on purpose. */
+  /** The frame came `dt` s after the last one, as at the full pace; measuring draws slowly on purpose. */
   pace(dt: number): void {
     if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
   }
