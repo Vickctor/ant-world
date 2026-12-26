@@ -43,14 +43,18 @@ export class GraphicsProbe {
     });
   }
 
+  /** The graphics card's name; null where WebGL 2 is missing. */
+  get name(): string | null {
+    const gl = this.#gl;
+    if (!gl) return null;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+  }
+
   /** Whether the processor does the drawing; so it is taken where WebGL 2 is missing too. */
   get software(): boolean {
-    const gl = this.#gl;
-    if (!gl) return true;
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    return isSoftwareRenderer(
-      String(gl.getParameter(info?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)),
-    );
+    const { name } = this;
+    return name === null || isSoftwareRenderer(name);
   }
 
   /** Takes up to about `DEVICE_SPEED.limitMs`; the page stands meanwhile. */

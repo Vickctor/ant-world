@@ -1,7 +1,7 @@
 name: Smoke
 
-# The Playwright smoke test, apart from CI (ADR-0058): without a GPU its scenes run slowly on
-# the runners, and it must not hold back the publishing, which waits for CI only. Locally,
+# The Playwright smoke test, apart from CI (ADR-0058, ADR-0156): it may wait long for a macOS
+# runner, and must not hold back the publishing, which waits for CI only. Locally,
 # `pnpm test:e2e` decides.
 on:
   pull_request:
@@ -21,8 +21,10 @@ env:
 jobs:
   e2e:
     name: Smoke test (Playwright)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The Linux runners have no graphics card, and the processor draws the scenes too slowly.
+    # One job, not shards: macOS runners are scarce, and a job that gets none fails.
+    runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6

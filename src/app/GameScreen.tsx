@@ -1,3 +1,4 @@
+import type { FeedbackFacts } from '@application/feedback';
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
@@ -21,6 +22,8 @@ export interface GameScreenProps {
   readonly antEye?: () => AntEye | null;
   /** The browser draws without the graphics card (ADR-0150). */
   readonly softwareDrawing?: boolean;
+  /** What goes with a report of a problem (ADR-0156). */
+  readonly feedback?: () => FeedbackFacts;
   readonly names: NameOffers;
   /** Starts a new colony over this one (M2-03). */
   readonly onNewGame: (choice: NewGameChoice) => void;
@@ -45,6 +48,7 @@ export function GameScreen(props: GameScreenProps) {
           settings: game.settingsPresenter,
           controller: game.settings,
           onReload: props.onReload,
+          feedback: props.feedback,
         }}
         departures={{
           presenter: game.departures,

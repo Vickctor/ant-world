@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
@@ -26,6 +27,19 @@ function appVersion(): string {
   return String(manifest.version);
 }
 
+/** The commit the build was made from, for a report of a problem (ADR-0156). */
+function buildCommit(): string {
+  try {
+    const args = ['rev-parse', '--short=8', 'HEAD'];
+    return execFileSync('git', args, {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return 'dev';
+  }
+}
+
 /** Holds a time budget (docs/ARCHITECTURE.md "Teljesítménykeret"). */
 const TIMED_TEST = 'tests/scenario/catchUpPerf.test.ts';
 
@@ -33,6 +47,7 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
+    __BUILD_COMMIT__: JSON.stringify(buildCommit()),
   },
   resolve: {
     alias: layerAliases(),

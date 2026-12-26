@@ -8,7 +8,7 @@ test('the sound starts on the first click, mutes from the HUD and keeps its volu
   test.setTimeout(120_000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug');
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug&scene=off');
 
   // The browser lets the page sound only after a gesture; the speaker is on the HUD from the start.
   const mute = page.getByTestId('sound-mute');

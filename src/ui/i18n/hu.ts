@@ -6,6 +6,7 @@ import { HU_CHRONICLE } from './huChronicle';
 import { HU_CONSOLE } from './huConsole';
 import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
 import { HU_FEAST } from './huFeast';
+import { HU_FEEDBACK } from './huFeedback';
 import { HU_GAUGES } from './huGauges';
 import { HU_GROUNDS } from './huGrounds';
 import { HU_GROWTH } from './huGrowth';
@@ -400,6 +401,7 @@ export const hu = {
   minimap: {
     hint: 'Kattints oda, ahová a kamera nézzen',
   },
+  feedback: HU_FEEDBACK,
   softwareDrawing: {
     text: 'A böngésző most videokártya nélkül rajzol, ezért a játék lassú lehet. Kapcsold be a böngésző beállításaiban a hardveres (grafikus) gyorsítást, majd indítsd újra a böngészőt.',
     dismiss: 'Rendben, ne mutasd most',

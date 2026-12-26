@@ -1,4 +1,5 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
+import type { FeedbackFacts } from '@application/feedback';
 import { CREW_UNITS, QUALITY_TIERS } from '@application/ports/SettingsStore';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
@@ -7,6 +8,7 @@ import { useId, useState } from 'react';
 import { useRoomBelow } from '../hooks/useRoomBelow';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
+import { FeedbackRow } from './FeedbackRow';
 import styles from './SettingsMenu.module.css';
 import { SoundRows } from './SoundSettings';
 import { SavesStatus } from './saves/SavesStatus';
@@ -16,6 +18,8 @@ export interface SettingsMenuProps {
   readonly controller: SettingsController;
   /** Loads the page again, so a new quality takes effect. */
   readonly onReload: () => void;
+  /** What goes with a report of a problem (ADR-0156); without it none can be written. */
+  readonly feedback?: (() => FeedbackFacts) | undefined;
   /** Opens the new-game dialog (M2-03); without it no new colony can be started from here. */
   readonly onNewColony?: () => void;
   /** When the game last saved, and the way to the saves page (M2-04); absent without saving. */
@@ -65,7 +69,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
 function SettingsRows(
   props: SettingsMenuProps & { readonly vm: SettingsViewModel; readonly onLeave: () => void },
 ) {
-  const { vm, controller, onReload, onNewColony, saves, onLeave } = props;
+  const { vm, controller, onReload, onNewColony, saves, feedback, onLeave } = props;
   return (
     <div className={styles.page}>
       {vm.followDay !== null && (
@@ -127,6 +131,7 @@ function SettingsRows(
           }}
         />
       )}
+      {feedback && <FeedbackRow facts={feedback} />}
     </div>
   );
 }
