@@ -2,10 +2,10 @@ import type { Hashable, StateHasher } from '../core/StateHasher';
 import type { Guards } from '../guard/Guards';
 import { Squad, type SquadData, type SquadOrder } from './Squad';
 
-export const SQUAD_END_REASONS = ['done', 'disbanded', 'lost'] as const;
+export const SQUAD_END_REASONS = ['done', 'disbanded', 'lost', 'backToWork'] as const;
 /**
  * Why a squad is no more: the food it was sent for is all taken (or gone), the player disbanded
- * it, or none of its ants is left.
+ * it, none of its ants is left, or all it had were borrowed for a hunt that is over (M8-15).
  */
 export type SquadEndReason = (typeof SQUAD_END_REASONS)[number];
 
@@ -153,6 +153,17 @@ export class Squads implements Hashable {
     if (at < 0) return;
     this.#list.splice(at, 1);
     for (const id of squad.ants) this.#byAnt.delete(id);
+    this.#release();
+    this.#version++;
+  }
+
+  /** The last `count` of `squad` go back to their work (M8-15), not its leader: none is lost. */
+  giveBack(squad: Squad, count: number): void {
+    const able = [...squad.ants].filter((id) => id !== squad.leader);
+    for (const id of able.slice(Math.max(0, able.length - count))) {
+      squad.leave(id);
+      this.#byAnt.delete(id);
+    }
     this.#release();
     this.#version++;
   }

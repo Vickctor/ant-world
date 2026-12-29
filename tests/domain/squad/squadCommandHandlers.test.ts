@@ -16,6 +16,7 @@ function setup(crew = 5) {
   const free = () => crew - squads.size;
   const recruits = {
     forSquad: free,
+    forHunt: () => free() + 3,
     pickSquad: (_: unknown, count: number) =>
       [11, 12, 13, 14, 15].filter((id) => !squads.has(id)).slice(0, Math.min(count, free())),
   } as unknown as SquadRecruits;
@@ -126,6 +127,13 @@ describe('squad commands', () => {
     expect(run(form())).toBe('avoided');
     expect(squads.list).toEqual([]);
     expect(setup(0).run(form())).toBe('no-free-ants');
+  });
+
+  it('for a hunt count the workers it may borrow too (M8-15)', () => {
+    const { state, run } = setup(0);
+    state.prey = { byId: (id: number) => (id === 5 ? { id } : null), spot() {} } as never;
+    expect(run(form())).toBe('no-free-ants');
+    expect(run(form({ preyId: 5 }))).toBeNull();
   });
 
   it('disband a squad', () => {

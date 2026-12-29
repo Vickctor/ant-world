@@ -6,6 +6,7 @@ import { mainOf } from '@domain/labor/DemandPlanner';
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import { guardsToScare } from '@domain/projects/upgradeEffects';
 import type { Simulation } from '@domain/sim/Simulation';
+import { LentWorkers } from '@domain/squad/LentWorkers';
 import type { Carried, Squad } from '@domain/squad/Squad';
 import type { Squads } from '@domain/squad/Squads';
 import type { FoodKind } from '@domain/world/FoodItem';
@@ -64,6 +65,10 @@ export interface SquadsInfo {
   readonly free: number;
   /** The soldiers among those (M8-01b): they go first. */
   readonly freeSoldiers: number;
+  /** The outside workers a hunt may borrow beside them (M8-15). */
+  readonly lendable: number;
+  /** The soldiers a hunt can have: of those working outside too. */
+  readonly huntSoldiers: number;
   /** The ants hurt in a hunt, resting in the nest (MS-09): in no squad, but not free. */
   readonly resting: number;
   readonly squads: readonly SquadInfo[];
@@ -103,6 +108,7 @@ export class SquadAnswers {
   readonly #simulation: Simulation;
   readonly #labor: ColonyLabor;
   readonly #pos = new Float32Array(3);
+  readonly #lent = new LentWorkers();
   /** How many of each squad are there, by slot; counted anew for every answer. */
   readonly #there = new Map<number, number>();
   /** How many soldiers each squad and watch has, by slot (M8-01b); counted with `#there`. */
@@ -129,11 +135,14 @@ export class SquadAnswers {
     const reserve = shares.crewOf(colony.population.countBy('worker')).reserve;
     const idle = Math.max(0, reserve - squads.size - (trails?.size ?? 0));
     const guards = squads.guards ? squads.guards.size - squads.guards.called : 0;
+    const lendable = this.#lent.more(this.#simulation);
+    const guardSoldiers = this.#guardSoldiers(squads);
     return {
       version: squads.version,
       resting: squads.resting,
-      ...{ idle, guards, free: idle + guards },
-      freeSoldiers: Math.min(free, idle) + this.#guardSoldiers(squads),
+      ...{ idle, guards, free: idle + guards, lendable },
+      freeSoldiers: Math.min(free, idle) + guardSoldiers,
+      huntSoldiers: Math.min(free, idle + lendable) + guardSoldiers,
       squads: squads.list.map((squad) => this.#squad(squad, squads.sheltering)),
       posts: this.#posts(squads),
       might: colony.projects.skills.might,

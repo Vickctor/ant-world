@@ -42,6 +42,13 @@ describe('CrewPlan', () => {
     }
   });
 
+  it('borrows of the outside works what the squads have beyond the reserve (M8-15)', () => {
+    // 30 free: 40 in squads take 10 of the 35 outside, from each work its part; no nurse goes.
+    expect(row(plan(100, { squads: 30 }))).toEqual([[15, 10, 5, 5], 35, 35, 0, 0]);
+    expect(row(plan(100, { squads: 40 }))).toEqual([[11, 7, 4, 3], 25, 35, 0, 0]);
+    expect(row(plan(100, { squads: 90 }))).toEqual([[0, 0, 0, 0], 0, 35, 0, 0]);
+  });
+
   it('lets only gatherers and tenders out under a roof in rain (M8-02)', () => {
     expect(plan(100, { sheltering: true }).outside).toBe(0);
     const dry = plan(100, { sheltering: true, dryWays: true });

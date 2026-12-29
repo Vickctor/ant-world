@@ -23,6 +23,13 @@ export const DIRECTIVES_BALANCE = {
     foodReachMm: 12,
     /** The number of ants a plan starts at, if so many are free. */
     startCount: 15,
+    /**
+     * A hunt short of free ants borrows of the outside workers (M8-15, ADR-0159): at most this
+     * share of them at a time, and a squad with no hunt or food to fetch gives them back after
+     * this long (motion time). The game's own numbers.
+     */
+    lentShare: 0.5,
+    lentMs: 120_000,
   },
   /**
    * The player's pheromone trails (MS-06, ADR-0070; the owner's choices): so many at a time,

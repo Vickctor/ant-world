@@ -1084,6 +1084,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Időrésenként két további futóbogár, poloskalárva vagy hernyó jön a tisztásra; szinte mindig van mire vadászni.
 - [x] **M8-14 A rovarok jelölése** · `m8-14-insect-marks` ([ADR-0158](adr/0158-rovarok-jelolese.md))
   - Az ismert rovarok fölött messziről is látható, kattintható tű; a farkaspóké piros háromszög.
+- [x] **M8-15 Vadászok a kinti munkából** · `m8-15-hunters` ([ADR-0159](adr/0159-vadaszok-a-kinti-munkabol.md))
+  - Kevés szabad hangyánál a kinti dolgozók legfeljebb fele átjön a vadászatra, utána visszamegy; a csúszka a jó esélyhez elég hangyánál áll.
 
 ## M9 – Hangya-mód
 

@@ -35,7 +35,10 @@ function setup() {
   const port = fakePort(answers);
   const foes = new FoeController();
   const picked = new PreyController();
-  const squads = new SquadController(port, { radiusMm: 25, foodReachMm: 12, startCount: 5 });
+  const squads = new SquadController(port, {
+    ...{ radiusMm: 25, foodReachMm: 12, startCount: 5 },
+    antsForGoodOdds: () => 5,
+  });
   const presenter = new FoePresenter(port, foes, picked, squads, {
     rankOf: () => 'medium',
     oddsOf: (_, ants) => (ants < 11 ? 'few' : 'good'),

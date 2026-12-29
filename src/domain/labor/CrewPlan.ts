@@ -22,7 +22,10 @@ export interface CrewConditions {
    * nobody goes out in their place. Optional: false when not given.
    */
   readonly digging?: boolean;
-  /** Workers in the player's squads (MS-05b): not the reserve's while they are. 0 if not given. */
+  /**
+   * Workers in the player's squads (MS-05b): not the reserve's while they are, and beyond it not
+   * the outside works' either (M8-15). 0 if not given.
+   */
   readonly squads?: number;
 }
 
@@ -32,7 +35,8 @@ export interface CrewConditions {
  * of day lets (fewer at night, none in rain); those held in rest in the nest. Nursing does not
  * stop. When a meter is urgent, or on a note's rally, the reserve goes out too, for that work;
  * the player's split is not changed. With nothing marked to dig, the diggers rest with the
- * reserve, and eat as little as it does (M3-01). Who does which is the ants' ages' business
+ * reserve, and eat as little as it does (M3-01). What the squads have beyond the reserve they
+ * borrow of the outside works, each giving its part (M8-15). Who does which is the ants' ages' business
  * (`WorkerOrder`): the oldest go out, the youngest nurse.
  *
  * The same plan serves the walking ants and the time-away labour. Worked out again only when
@@ -105,8 +109,10 @@ export class CrewPlan {
     // With nothing marked to dig, the diggers rest with the reserve (M3-01).
     if (digging) shares.quotas(workers, this.#crew);
     else shares.quotasIdleDig(workers, this.#crew);
-    const reserve = Math.max(0, (this.#crew[SHARE_INDEX.reserve] ?? 0) - this.#lastSquads);
+    const left = (this.#crew[SHARE_INDEX.reserve] ?? 0) - this.#lastSquads;
+    const reserve = Math.max(0, left);
     this.#crew[SHARE_INDEX.reserve] = reserve;
+    if (left < 0) this.#lend(-left);
     this.#helpers = help !== null || rally ? reserve : 0;
     let total = 0;
     for (let k = 0; k < OUTSIDE_KINDS; k++) {
@@ -120,6 +126,14 @@ export class CrewPlan {
     this.#outside = able === 0 ? 0 : Math.max(1, Math.round(able * outsideShare));
     this.#held = total - this.#outside + this.#guardsIn(sheltering);
     apportion(this.#outside, this.#weights, OUTSIDE_KINDS, this.#out, this.#scratch);
+  }
+
+  /** The outside works go on with `lent` fewer, shared out among them. */
+  #lend(lent: number): void {
+    let outside = 0;
+    for (let k = 0; k < OUTSIDE_KINDS; k++) outside += this.#crew[k] ?? 0;
+    apportion(outside - lent, this.#crew, OUTSIDE_KINDS, this.#out, this.#scratch);
+    for (let k = 0; k < OUTSIDE_KINDS; k++) this.#crew[k] = this.#out[k] ?? 0;
   }
 
   /** In rain only the gatherers and the tenders go, and only under a roof (M8-02). */

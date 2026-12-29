@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openColony } from './support/newColony';
+import { startAt } from './support/startAt';
 
 /** Raw number behind a debug value (the panel refreshes at 4 Hz). */
 async function value(page: Page, testId: string): Promise<number> {
@@ -195,6 +196,10 @@ test.describe('debug panel (/?debug)', () => {
   });
 
   test('speeds up the simulation clock', async ({ page }) => {
+    // At some hours a decision note or a visitor slows the game to 1×, as it should: not at this.
+    await startAt(page, '2026-12-29T07:23:20Z');
+    await page.goto('/?debug&scene=off&seed=42&nest=ready');
+    await expect(page.getByTestId('debug-panel')).toBeVisible();
     await page.getByTestId('debug-speed-20').click();
     await page.waitForTimeout(400);
     const start = await value(page, 'debug-sim-ms');

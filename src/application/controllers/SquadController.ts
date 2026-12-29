@@ -1,5 +1,6 @@
 import type { PreyKind } from '@domain/prey/PreyBalance';
 import type { FoodKind } from '@domain/world/FoodItem';
+import { antsWorth } from '../huntInfo';
 import type { SimulationPort } from '../SimulationPort';
 import type { SquadInfo } from '../squadsInfo';
 import { Controller } from './Controller';
@@ -11,6 +12,8 @@ export interface SquadAim {
   readonly foodReachMm: number;
   /** How many ants the slider starts at, if there are so many free. */
   readonly startCount: number;
+  /** The workers that have a good chance against an insect: a hunt's slider starts there (M8-15). */
+  readonly antsForGoodOdds: (kind: PreyKind) => number;
 }
 
 /** A circle on the garden (mm). */
@@ -48,6 +51,8 @@ export class SquadController extends Controller {
   #draft: SquadDraft | null = null;
   #selected: number | null = null;
   #count: number;
+  /** How many go on the planned hunt; other plans keep the player's own number. */
+  #hunters = 1;
 
   constructor(port: SimulationPort, aim: SquadAim) {
     super();
@@ -88,9 +93,12 @@ export class SquadController extends Controller {
     return this.#port.query({ type: 'Squads' })?.might ?? 1;
   }
 
-  /** How many ants to send, as the player last set it: as many of them go as are free. */
+  /**
+   * How many ants to send, as the player last set it, for a hunt as many as have a good chance
+   * until set: as many of them go as can.
+   */
   get count(): number {
-    return this.#count;
+    return this.#draft?.prey ? this.#hunters : this.#count;
   }
 
   get radiusMm(): number {
@@ -156,12 +164,15 @@ export class SquadController extends Controller {
     const target = this.#preyAt(id);
     if (!target) return false;
     this.#selected = null;
+    if (target.prey) this.#hunters = this.#huntersFor(target.prey);
     this.#plan({ ...target, radiusMm: this.#aim.radiusMm });
     return true;
   }
 
   setCount(count: number): void {
-    this.#count = Math.max(1, Math.round(count));
+    const ants = Math.max(1, Math.round(count));
+    if (this.#draft?.prey) this.#hunters = ants;
+    else this.#count = ants;
     this.changed();
   }
 
@@ -207,6 +218,11 @@ export class SquadController extends Controller {
     if (slot === null) return false;
     this.#port.send({ type: 'SendSquad', slot, x, z, foodId, preyId });
     return true;
+  }
+
+  #huntersFor(prey: PreyKind): number {
+    const info = this.#port.query({ type: 'Squads' });
+    return antsWorth(this.#aim.antsForGoodOdds(prey), info?.huntSoldiers ?? 0, info?.might);
   }
 
   #plan(draft: SquadDraft): void {

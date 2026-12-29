@@ -91,10 +91,13 @@ export interface SquadsViewModel {
   readonly planned: SquadTarget | null;
   /** What the planned hunt can expect with `count` ants; null for any other plan. */
   readonly odds: HuntOdds | null;
-  /** How many ants are free, and how many would go. */
+  /** How many ants can go, for a hunt the borrowed ones too (M8-15), and how many would. */
   readonly free: number;
   /** How many of those are guards at their posts: they are the first to go (MS-10). */
   readonly guards: number;
+  /** How many of those a hunt may borrow of the outside workers, and how many of `count` it would. */
+  readonly lendable: number;
+  readonly lent: number;
   /** How many of the ants going are soldiers (M8-01b): they go first. */
   readonly soldiers: number;
   readonly count: number;
@@ -119,6 +122,8 @@ const NOTHING: SquadsViewModel = {
   odds: null,
   free: 0,
   guards: 0,
+  lendable: 0,
+  lent: 0,
   soldiers: 0,
   count: 0,
   resting: 0,
@@ -185,7 +190,10 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       this.#rules.oddsOf(prey, fightStrength(ants, soldiers, info.might));
     const fulls = storeFulls(this.#port);
     const full = this.#port.query({ type: 'Chambers' })?.full ?? NONE_FULL;
-    const going = Math.min(count, info.free);
+    const lendable = draft?.prey ? info.lendable : 0;
+    const able = info.free + lendable;
+    const going = Math.min(count, able);
+    const pool = draft?.prey ? info.huntSoldiers : info.freeSoldiers;
     return {
       available: true,
       squads: info.squads.map((squad) =>
@@ -195,10 +203,11 @@ export class SquadPresenter extends Presenter<SquadsViewModel> {
       full: info.squads.length >= this.#rules.most,
       armed,
       planned: draft && (draft.prey ?? draft.food ?? 'place'),
-      odds: draft?.prey ? oddsOf(draft.prey, going, info.freeSoldiers) : null,
-      free: info.free,
+      odds: draft?.prey ? oddsOf(draft.prey, going, pool) : null,
+      free: able,
       guards: info.guards,
-      soldiers: Math.min(going, info.freeSoldiers),
+      ...{ lendable, lent: Math.max(0, going - info.free) },
+      soldiers: Math.min(going, pool),
       count: going,
       resting: info.resting,
       hunt: this.#hunt.current,
