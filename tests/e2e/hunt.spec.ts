@@ -145,3 +145,34 @@ test('sends a standing squad from the card, and follows the hunt', async ({ page
   await expect(page.getByTestId('squad-hunt')).toBeVisible({ timeout: 180_000 });
   await fullSize();
 });
+
+/** With two free ants the card still sends enough: outside workers go along (ADR-0159). */
+test('borrows outside workers for a hunt, and says so', async ({ page }) => {
+  test.setTimeout(300_000);
+  await startAt(page, '2026-07-01T10:00:00Z');
+  await openColony(page, '/?backend=webgl2&seed=5&debug&nest=ready');
+  await page.getByTestId('debug-weather-clear').evaluate((b) => (b as HTMLElement).click());
+  for (let k = 0; k < 10; k++) {
+    await page.getByTestId('debug-prey-nymph').evaluate((b) => (b as HTMLElement).click());
+  }
+  await page.getByTestId('debug-panel').evaluate((panel) => {
+    (panel as HTMLElement).style.display = 'none';
+  });
+  await liveThrough(page, 4_500);
+  expect(await openPreyCard(page)).toBe(true);
+  await page.getByTestId('prey-hunt').click();
+
+  const lent = page.getByTestId('squad-who');
+  await expect(lent).toHaveAttribute('data-lent', /^[1-9]/);
+  await expect(lent).toContainText('visszamegy');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/lent.png` });
+  // The free ones alone: nobody leaves their work.
+  await page.getByTestId('squad-slider').fill('1');
+  await expect(lent).toHaveAttribute('data-lent', '0');
+  await page.getByTestId('squad-slider').fill('4');
+  const free = page.getByTestId('crew-free');
+  await page.getByTestId('squad-form').click();
+  await expect(page.getByTestId('squad-1')).toHaveAttribute('data-ants', '4');
+  await expect(free).toHaveAttribute('data-count', '0');
+  if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/lentSent.png` });
+});

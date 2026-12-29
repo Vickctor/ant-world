@@ -76,6 +76,9 @@ export const HU_SQUADS = {
   count: '{count} hangya',
   free: '{free} szabad hangyád van',
   guards: 'és {guards} őröd; az őrök mennek elsőnek.',
+  /** The outside workers who go along on a hunt (M8-15). */
+  lent: '{lent} hangya a munkájából jön, majd visszamegy.',
+  lendable: 'A kinti munkából még {lendable} jöhet.',
   /** The soldiers of those going, or in a squad (M8-01b). */
   soldiers: 'Ebből {soldiers} katona: harcban mind kettőnek számít.',
   fewer: 'Kevesebb hangya',
@@ -140,6 +143,7 @@ export const HU_SQUADS = {
     done: '{name}: az élelem elfogyott, az osztag feloszlott.',
     disbanded: '{name}: feloszlattad, a hangyák hazamennek.',
     lost: '{name}: egy hangyája sem maradt.',
+    backToWork: '{name}: a vadászat véget ért, a hangyái visszamentek a munkájukhoz.',
   },
   endedLoads: '{loads} falatot szedtek fel.',
 } as const;

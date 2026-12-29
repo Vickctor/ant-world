@@ -19,7 +19,10 @@ function setup() {
     }),
     send: (command: Command) => void sent.push(command),
   } as unknown as SimulationPort;
-  const squads = new SquadController(port, { radiusMm: 25, foodReachMm: 12, startCount: 5 });
+  const squads = new SquadController(port, {
+    ...{ radiusMm: 25, foodReachMm: 12, startCount: 5 },
+    antsForGoodOdds: () => 5,
+  });
   const looked: number[] = [];
   const selection = { clear: () => {}, look: (id: number) => looked.push(id) };
   const pointer = new SquadPointer(squads, selection as unknown as SelectionController);

@@ -21,9 +21,9 @@ export async function openPreyCard(page: Page): Promise<boolean> {
 /**
  * Clicks, all in one go in the page, every place where the pointer turns into a hand, until an
  * insect's card opens: a round trip for every place would take minutes with software WebGL, and
- * since the forest (M7-02) a big plant alone is hundreds of such places. Food, plants and forest
- * things (M5-02e) are passed over by the canvas's `data-over`; any other card (an ant's, a
- * squad's) is let go of as soon as it shows. True when an insect's card is open.
+ * since the forest (M7-02) a big plant alone is hundreds of such places. Only an
+ * insect's places count, by the canvas's `data-over`; any other card is let go of as soon as it
+ * shows. True when an insect's card is open.
  */
 async function clickThrough(page: Page): Promise<boolean> {
   return page.getByTestId('game-canvas').evaluate(async (element) => {
@@ -44,14 +44,15 @@ async function clickThrough(page: Page): Promise<boolean> {
       const at = { clientX: x, clientY: y, bubbles: true, pointerId: 1, isPrimary: true };
       canvas.dispatchEvent(new PointerEvent('pointermove', { ...at, buttons: 0 }));
       if (canvas.style.cursor !== 'pointer') continue;
-      // Food, a plant or a forest thing (M5-02e): the clearing is full of them, none an insect.
-      if (canvas.dataset.over === 'ground') continue;
+      // Food, a plant, a forest thing (M5-02e) or an ant: none an insect, and the camera would go
+      // along with an ant, to where there may be no insect at all.
+      if (canvas.dataset.over !== 'prey') continue;
       canvas.dispatchEvent(new PointerEvent('pointerdown', { ...at, button: 0, buttons: 1 }));
       canvas.dispatchEvent(new PointerEvent('pointerup', { ...at, button: 0, buttons: 0 }));
       // Waiting the full six frames on every plant took minutes in the forest's clearing.
       for (let f = 0; f < 6 && !anyCard(); f++) await frame();
       if (open('prey-card')) return true;
-      // An ant, a plant, food or a forest thing: let go of it, and look on past it.
+      // Another card after all: let go of it, and look on past it.
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await frame();
       k += 3;

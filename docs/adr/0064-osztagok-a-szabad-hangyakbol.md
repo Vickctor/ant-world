@@ -2,6 +2,7 @@
 
 - **Állapot:** Elfogadva (MS-05b; felülírja: [ADR-0063](0063-gyulekezo-a-szabad-hangyakbol.md) egyetlen, egyórás gyülekezőjét; pontosítja: [ADR-0060](0060-strategiai-irany-a-kert-mint-ellenfel.md))
 - **Dátum:** 2026-12-16
+- **Módosítja:** [ADR-0159](0159-vadaszok-a-kinti-munkabol.md) (vadászathoz kinti dolgozók is)
 
 ## Kontextus
 

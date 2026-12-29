@@ -371,7 +371,10 @@ function trailPresenters(port: SimulationPort): Presenters['trails'] {
 /** The squads' panel, with the spider's news and the alarm above it (MS-05b, MS-11). */
 function squadPresenters(port: SimulationPort): Presenters['squads'] {
   const { toldMs } = HUD_BALANCE.squadEnded;
-  const controller = new SquadController(port, DIRECTIVES_BALANCE.squads);
+  const controller = new SquadController(port, {
+    ...DIRECTIVES_BALANCE.squads,
+    antsForGoodOdds: FOE_RULES.antsForGoodOdds,
+  });
   const presenter = new SquadPresenter(port, controller, {
     most: DIRECTIVES_BALANCE.squads.most,
     toldMs,

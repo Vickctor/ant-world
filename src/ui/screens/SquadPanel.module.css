@@ -35,10 +35,6 @@
   color: var(--ink-soft);
 }
 
-.count + .hint {
-  margin: 2px 0 0;
-}
-
 .count {
   display: flex;
   align-items: center;

@@ -52,12 +52,13 @@ export function squadCommandHandlers(
       validate: (state, command) =>
         badCount(command.count) ??
         badTarget(state, command, garden.halfMm) ??
-        noSquad(state, rules.most, recruits),
+        noSquad(state, rules.most, recruits, isHunt(command)),
       apply(state, command) {
         const { squads } = state;
         const slot = squads?.freeSlot(rules.most) ?? null;
         const order = orderOf(state, command, rules.radiusMm, garden);
-        const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z) : [];
+        const hunt = isHunt(command);
+        const ants = order ? recruits.pickSquad(state, command.count, order.x, order.z, hunt) : [];
         if (!squads || slot === null || !order || ants.length === 0) return;
         const pursuit = { sent: ants.length, attacking: false, waitedMs: 0 };
         const fresh = { loads: 0, carried: NOTHING_CARRIED, leader: null };
@@ -203,10 +204,16 @@ function badMaterial(state: SimState, item: FoodItem | null): RejectionCode | nu
   return (state.zones?.count('treasury') ?? 0) > 0 ? null : 'no-treasury';
 }
 
-function noSquad(state: SimState, most: number, recruits: SquadRecruits): RejectionCode | null {
+function noSquad(
+  state: SimState,
+  most: number,
+  recruits: SquadRecruits,
+  hunt: boolean,
+): RejectionCode | null {
   if (!state.squads) return 'no-change';
   if (state.squads.freeSlot(most) === null) return 'too-many';
-  return recruits.forSquad(state) === 0 ? 'no-free-ants' : null;
+  const able = hunt ? recruits.forHunt(state) : recruits.forSquad(state);
+  return able === 0 ? 'no-free-ants' : null;
 }
 
 /** Where there is no colony (the measurement scene): nobody to send. */

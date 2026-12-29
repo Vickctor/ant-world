@@ -9,7 +9,7 @@ import { NOTHING_CARRIED } from '@domain/squad/Squad';
 import { describe, expect, it } from 'vitest';
 import { fakePort } from '../../support/fakePort';
 
-const AIM = { radiusMm: 25, foodReachMm: 12, startCount: 15 };
+const AIM = { radiusMm: 25, foodReachMm: 12, startCount: 15, antsForGoodOdds: () => 10 };
 const APPLE = { id: 4, kind: 'apple', x: 50, z: 50, spoiled: false, left: 1 };
 const SQUAD: SquadInfo = {
   slot: 1,
@@ -35,7 +35,10 @@ const SQUAD: SquadInfo = {
 
 function setup(free = 20, squads: SquadInfo[] = []) {
   const answers = {
-    Squads: { version: 0, free, freeSoldiers: 0, resting: 0, squads },
+    Squads: {
+      ...{ version: 0, free, lendable: 0, freeSoldiers: 0, huntSoldiers: 0 },
+      ...{ might: 1, resting: 0, squads },
+    },
     Prey: { id: 48, kind: 'beetle', doing: 'walking', x: -40, z: 12, leftMs: 1 } as PreyInfo | null,
     Food: { items: [APPLE, { ...APPLE, id: 5, x: 0, spoiled: true }] },
     Time: { wallMs: 0 },
@@ -90,7 +93,7 @@ describe('forming a squad', () => {
   it('plans a hunt that follows the insect, with the odds of as many ants as would go', () => {
     const { answers, controller, presenter, sent, model } = setup();
     expect(controller.aimAtPrey(48)).toBe(true);
-    expect(model()).toMatchObject({ planned: 'beetle', count: 15, odds: 'sure' });
+    expect(model()).toMatchObject({ planned: 'beetle', count: 10, odds: 'sure' });
     controller.setCount(4);
     expect(model().odds).toBe('few');
     answers.Prey = answers.Prey && { ...answers.Prey, x: -10 };
@@ -110,13 +113,29 @@ describe('forming a squad', () => {
     controller.aimAtPrey(48);
     controller.setCount(4);
     expect(model()).toMatchObject({ odds: 'few', soldiers: 0 });
-    answers.Squads = { ...answers.Squads, freeSoldiers: 9 };
+    answers.Squads = { ...answers.Squads, huntSoldiers: 9 };
     controller.setCount(8);
     const eight = model();
     expect(eight.soldiers).toBe(8);
-    answers.Squads = { ...answers.Squads, freeSoldiers: 0 };
+    answers.Squads = { ...answers.Squads, huntSoldiers: 0 };
     controller.setCount(16);
     expect(model()).toMatchObject({ odds: eight.odds, soldiers: 0 });
+  });
+
+  it('starts a hunt with as many as have a good chance, borrowed ones too (M8-15)', () => {
+    const { answers, controller, model } = setup(3);
+    answers.Squads = { ...answers.Squads, lendable: 12 };
+    controller.aimAtPrey(48);
+    expect(model()).toMatchObject({ free: 15, lendable: 12, count: 10, lent: 7, odds: 'sure' });
+    controller.setCount(2);
+    expect(model()).toMatchObject({ count: 2, lent: 0 });
+    // Only a hunt borrows, and its number is its own: the food's plan starts at the player's.
+    controller.aimAtFood(50, 50);
+    expect(model()).toMatchObject({ free: 3, lendable: 0, count: 3, lent: 0 });
+    // A soldier is worth two: with four of them six go.
+    answers.Squads = { ...answers.Squads, huntSoldiers: 4 };
+    controller.aimAtPrey(48);
+    expect(model()).toMatchObject({ count: 6, soldiers: 4 });
   });
 
   it('never offers more ants than are free, and says when there can be no more squads', () => {
