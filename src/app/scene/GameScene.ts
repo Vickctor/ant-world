@@ -155,8 +155,9 @@ export class GameScene {
     return this.eye.open ? this.eye.rig : this.#selection.cameraRig;
   }
 
-  /** The id of the ant drawn at (ndcX, ndcY), or −1. */
+  /** The id of the ant drawn at (ndcX, ndcY), or −1; an insect's pin lies over the ants. */
   pick(ndcX: number, ndcY: number): number {
+    if ((this.#prey?.pickMark(ndcX, ndcY) ?? -1) >= 0) return -1;
     return this.#selection.pick(ndcX, ndcY);
   }
 
@@ -264,7 +265,7 @@ export class GameScene {
     if (garden) this.focus.update(dt);
     this.#switcher.apply();
     this.eye.apply(dt);
-    this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx);
+    this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx, !this.eye.open);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
       this.#foodPollS = 0;

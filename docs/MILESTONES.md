@@ -1082,6 +1082,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 
 - [x] **M8-13 Több rovar a fészek körül** · `m8-13-more-prey` ([ADR-0157](adr/0157-tobb-rovar-a-feszek-korul.md))
   - Időrésenként két további futóbogár, poloskalárva vagy hernyó jön a tisztásra; szinte mindig van mire vadászni.
+- [x] **M8-14 A rovarok jelölése** · `m8-14-insect-marks` ([ADR-0158](adr/0158-rovarok-jelolese.md))
+  - Az ismert rovarok fölött messziről is látható, kattintható tű; a farkaspóké piros háromszög.
 
 ## M9 – Hangya-mód
 
