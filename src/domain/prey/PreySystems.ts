@@ -50,6 +50,9 @@ export class PreyArrivals implements SimSystem {
       if (visit.arrivesAt > now) break;
       herd.drawnUpTo(slot);
       this.#letIn(state, visit, REGION_SURFACE, first);
+      for (const near of this.#visits.drawNear(slot, visit.arrivesAt)) {
+        this.#letIn(state, near, REGION_SURFACE, first);
+      }
       const far = this.#farRegion;
       const wild =
         far === null ? null : this.#visits.drawFar(slot, state.sight?.far ?? null, visit.arrivesAt);

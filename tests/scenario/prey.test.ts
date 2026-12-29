@@ -5,6 +5,7 @@ import { PREY_BALANCE } from '@content/balance/prey';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { MS_PER_HOUR } from '@domain/core/units';
 import { PREY_KINDS } from '@domain/prey/PreyBalance';
+import { isNearPrey } from '@domain/prey/PreyVisits';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { REGION_PLANT } from '@domain/world/Region';
@@ -44,11 +45,12 @@ const preyOf = (game: GameContainer) => saveOf(game).world.prey?.items ?? [];
 const worldMs = (game: GameContainer) => saveOf(game).time.worldMs;
 
 describe('the living prey', () => {
-  it('is in a new garden from the start, two or three of them, and walks about', () => {
+  it('is in a new garden from the start, most of it round the nest, and walks about', () => {
     const { game, frames } = boot();
     const before = preyOf(game);
     expect(before.length).toBeGreaterThanOrEqual(1);
-    expect(before.length).toBeLessThanOrEqual(4);
+    expect(before.length).toBeLessThanOrEqual(12);
+    expect(before.filter(({ id }) => isNearPrey(id)).length).toBeGreaterThanOrEqual(2);
     frames.frames(60 * FPS);
     const after = preyOf(game);
     const moved = after.filter((prey) => {

@@ -144,11 +144,13 @@ function taught(options: GameOptions, platform: GamePlatform): GameContainer {
   );
 }
 
-/** Sends a squad of a sure size after an insect, if none is out and enough ants are free. */
+/** Sends a squad of a sure size after the nearest insect, if none is out and enough ants are free. */
 function hunt(game: GameContainer): void {
   const squads = game.port.query({ type: 'Squads' });
   if (!squads || squads.squads.length > 0) return;
-  for (const { id, kind } of (game.port as LocalSimulationPort).save().world.prey?.items ?? []) {
+  const insects = (game.port as LocalSimulationPort).save().world.prey?.items ?? [];
+  const farMm = ({ pose }: (typeof insects)[number]) => Math.hypot(pose[0] ?? 0, pose[2] ?? 0);
+  for (const { id, kind } of [...insects].sort((a, b) => farMm(a) - farMm(b))) {
     const count = Math.ceil(HUNT_BALANCE.kinds[kind].need * HUNT_BALANCE.odds.good);
     if (count > squads.free) continue;
     game.port.send({ type: 'FormSquad', x: 0, z: 0, foodId: null, preyId: id, count });

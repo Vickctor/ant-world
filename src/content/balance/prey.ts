@@ -5,8 +5,8 @@ import { AREA_PREY } from './areas';
  * an ant comes near. Times of coming and going are the garden's time; distances mm, speeds mm/s.
  *
  * Each slot brings exactly one insect, at a drawn moment within it, so two or three are about at
- * a time (a stay of three hours over a slot of an hour and a quarter) without a cap on their
- * number: a count that depends on the past would let an absence end differently from live play.
+ * a time (a stay of three hours over a slot of an hour and a quarter), and with it those round the
+ * nest (`near`) and in the 20 m forest (`far`), without a cap on their number: a count that depends on the past would let an absence end differently from live play.
  */
 export const PREY_BALANCE = {
   slotMs: 75 * 60_000,
@@ -164,8 +164,14 @@ export const PREY_BALANCE = {
    * metre of the regions the ants know, at this chance once 24 of them are known (less before).
    */
   far: { chance: 0.8, fullRegions: 24, bandMm: 1000, tries: 8 },
+  /**
+   * Round the nest (M8-13, ADR-0157): the slot's own insect may be anywhere on the 2 m ground, so
+   * the foragers seldom met one. These keep to the clearing, where the ants walk: two or more
+   * in sight nearly all the time with 60 workers (measured; at 300 mm half as many).
+   */
+  near: { perSlot: 2, reachMm: 240 },
   /** A time step longer than this is an absence's: the insects are put where they may be by then. */
   awayStepMs: 5_000,
-  /** Room for this many at once (the garden's own and the debug panel's). */
-  capacity: 16,
+  /** Room for this many at once (the garden's own, 17 at the very most, and the debug panel's). */
+  capacity: 32,
 } as const;

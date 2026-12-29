@@ -16,6 +16,15 @@ import { PREY_KINDS, type PreyBalance, type PreyKind } from './PreyBalance';
 export const PREY_IDS_PER_SLOT = 16;
 /** The 20 m forest's insect of a slot takes the id before the spider's (M7-02c2c1). */
 export const FAR_PREY_PLACE = PREY_IDS_PER_SLOT - 2;
+/** Those round the nest take the ids before that, at most this many a slot (M8-13). */
+export const MAX_NEAR_PREY = 4;
+export const NEAR_PREY_PLACE = FAR_PREY_PLACE - MAX_NEAR_PREY;
+
+/** Whether insect `id` is one of those round the nest (M8-13). */
+export function isNearPrey(id: number): boolean {
+  const place = id % PREY_IDS_PER_SLOT;
+  return place >= NEAR_PREY_PLACE && place < FAR_PREY_PLACE;
+}
 
 /** Where the 20 m forest's insects come (M7-02c2c1): the band, and its coarse cells. */
 export interface FarPreyGround {
@@ -32,6 +41,7 @@ export interface PreyAreas {
 }
 
 const SALT = hashString('prey-slot');
+const NEAR_SALT = hashString('near-prey-slot');
 const FAR_SALT = hashString('far-prey-slot');
 const RARE_SALT = hashString('rare-prey-slot');
 const AREA_SALT = hashString('area-prey');
@@ -63,6 +73,10 @@ export class PreyVisits {
     far: FarPreyGround | null = null,
     areas: PreyAreas | null = null,
   ) {
+    const { perSlot } = balance.near;
+    if (!Number.isInteger(perSlot) || perSlot < 0 || perSlot > MAX_NEAR_PREY) {
+      throw new RangeError(`Bad number of insects round the nest: ${perSlot}`);
+    }
     this.#seed = seed >>> 0;
     this.#ground = ground;
     this.#halfMm = halfMm;
@@ -89,6 +103,24 @@ export class PreyVisits {
     const arrivesAt = wholeMinute(slot * slotMs + rng.float() * slotMs);
     const visit = this.#visit(slot * PREY_IDS_PER_SLOT, rare ?? usual, arrivesAt, plants, rng);
     return rare ? visit : this.#ofArea(visit, this.#ground.centreOf(visit.entryCell));
+  }
+
+  /**
+   * The insects slot `slot` brings round the nest besides its own (M8-13, ADR-0157): each from a
+   * stream of its own, so the others stay as they were. They come with the slot's own insect
+   * (`arrivesAt`), only of the usual kinds, and never a ladybird larva: the aphids lose no more.
+   */
+  drawNear(slot: number, arrivesAt: number): PreyVisit[] {
+    const { kinds, near } = this.#balance;
+    const visits: PreyVisit[] = [];
+    for (let k = 0; k < near.perSlot; k++) {
+      const id = slot * PREY_IDS_PER_SLOT + NEAR_PREY_PLACE + k;
+      const rng = drawRng(NEAR_SALT, this.#seed, id);
+      const kind = pick(rng, (one) => (one === 'larva' ? 0 : kinds[one].weight)) ?? 'caterpillar';
+      const visit = this.#visit(id, kind, arrivesAt, [], rng, near.reachMm);
+      visits.push(this.#ofArea(visit, this.#ground.centreOf(visit.entryCell)));
+    }
+    return visits;
   }
 
   /**

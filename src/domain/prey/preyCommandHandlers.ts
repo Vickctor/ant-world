@@ -2,7 +2,7 @@ import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
 import { isPreyKind } from './PreyBalance';
 import { plantsWithAphids } from './PreySystems';
-import { FAR_PREY_PLACE, PREY_IDS_PER_SLOT, type PreyVisits } from './PreyVisits';
+import { NEAR_PREY_PLACE, PREY_IDS_PER_SLOT, type PreyVisits } from './PreyVisits';
 
 /** Debug (MS-08): an insect of the wanted kind comes in at the garden's edge now. */
 export function preyCommandHandlers(visits: PreyVisits): Pick<CommandHandlers, 'DebugCallPrey'> {
@@ -24,12 +24,12 @@ export function preyCommandHandlers(visits: PreyVisits): Pick<CommandHandlers, '
 }
 
 /**
- * A spare id of the open slot: its own insect takes the first, the 20 m forest's the one before
- * the last (M7-02c2c1), the spider the last.
+ * A spare id of the open slot: its own insect takes the first, those round the nest (M8-13), the
+ * 20 m forest's (M7-02c2c1) and the spider the last ones.
  */
 function spareId(state: SimState, visits: PreyVisits): number {
   const base = visits.slotOf(state.clock.worldMs) * PREY_IDS_PER_SLOT;
-  for (let k = 1; k < FAR_PREY_PLACE; k++) {
+  for (let k = 1; k < NEAR_PREY_PLACE; k++) {
     if (!state.prey?.byId(base + k)) return base + k;
   }
   return -1;

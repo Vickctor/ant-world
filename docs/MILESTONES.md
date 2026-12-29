@@ -1078,6 +1078,11 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-12 Visszajelzés gomb és füstteszt videokártyás gépen** · `m8-12-feedback` ([ADR-0156](adr/0156-visszajelzes-es-fustteszt.md))
   - A hiba leírása a gép és a képkockák adataival a vágólapra másolható; a GitHub füsttesztje videokártyás gépen fut.
 
+### Vadászat
+
+- [x] **M8-13 Több rovar a fészek körül** · `m8-13-more-prey` ([ADR-0157](adr/0157-tobb-rovar-a-feszek-korul.md))
+  - Időrésenként két további futóbogár, poloskalárva vagy hernyó jön a tisztásra; szinte mindig van mire vadászni.
+
 ## M9 – Hangya-mód
 
 Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M5-03 előtt készül ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)).
