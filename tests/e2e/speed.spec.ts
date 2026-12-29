@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import { openColony } from './support/newColony';
+import { startAt } from './support/startAt';
 
 const value = async (page: Page, id: string) =>
   Number(await page.getByTestId(id).getAttribute('data-value'));
@@ -7,6 +8,8 @@ const value = async (page: Page, id: string) =>
 /** Pause and the speeds on the HUD (MS-01, ADR-0061). */
 test.describe('the game speed', () => {
   test.beforeEach(async ({ page }) => {
+    // A decision note slows the game, as it should: with no rain on its way none comes.
+    await startAt(page, '2026-07-01T10:00:00Z');
     await openColony(page, '/?debug&seed=42&phase=established&scene=off');
   });
 
