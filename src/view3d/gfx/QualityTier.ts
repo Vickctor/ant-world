@@ -108,3 +108,12 @@ export const RENDER_QUALITY: Readonly<Record<QualityTier, RenderQuality>> = {
     samples: 4,
   },
 };
+
+/**
+ * A tablet's display is finer than a laptop's and held closer (M8-16): the light tier is drawn
+ * finer there. The numbers are estimates; a machine too slow for them gives it back by itself.
+ */
+export function sharperOnTouch(tier: QualityTier): RenderQuality {
+  const quality = RENDER_QUALITY[tier];
+  return tier === 'light' ? { ...quality, maxPixelRatio: 1.5, maxPixels: 2_000_000 } : quality;
+}

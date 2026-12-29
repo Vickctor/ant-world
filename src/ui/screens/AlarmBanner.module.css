@@ -67,3 +67,11 @@
   outline: 3px solid #9fd0f2;
   outline-offset: 2px;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  /* Between the missions and the news. */
+  .banner {
+    max-width: min(720px, calc(100vw - 576px));
+  }
+}

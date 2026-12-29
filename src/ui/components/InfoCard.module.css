@@ -141,3 +141,16 @@
 .pick[aria-pressed="true"] {
   font-weight: 700;
 }
+
+/* A touch screen (M8-16): a fingertip's room round the small cross. */
+@media (pointer: coarse) {
+  .close {
+    font-size: 24px;
+  }
+
+  .close::before {
+    position: absolute;
+    inset: -12px;
+    content: "";
+  }
+}

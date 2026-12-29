@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from '../gfx/three';
-import type { CameraRig } from './CameraRig';
+import { type CameraRig, ZOOM_PER_STEP } from './CameraRig';
 import type { MutableViewFocus, ViewFocus } from './ViewFocus';
 
 /** An orbit around a point on the ground (mm, radians). Yaw 0 looks along −z. */
@@ -31,7 +31,6 @@ const FIELD_OF_VIEW_DEG = 35;
 /** Across the 20 m forest to the horizon behind it (MR-05). */
 const BASE_FAR_MM = 27_000;
 const FAR_PER_DISTANCE = 3;
-const ZOOM_PER_STEP = 1.12;
 /** The camera keeps at least this far above the ground under it. */
 const CLEARANCE_MM = 8;
 

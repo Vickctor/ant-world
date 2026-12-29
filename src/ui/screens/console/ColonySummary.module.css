@@ -180,3 +180,12 @@
     line-height: 16px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .queen {
+    height: 40px;
+    padding: 0 14px;
+    font-size: 15px;
+  }
+}

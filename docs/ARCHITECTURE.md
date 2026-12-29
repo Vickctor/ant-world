@@ -296,7 +296,7 @@ hangyavilag/
                             háttér), broodLayout, SelectionView (kijelölés, gyűrű, követő kamera),
                             GamePicture (renderer, utóeffektek, a kép ára), Lens (mélységélesség),
                             skyInTime (a környezeti fény betöltése), sceneFeedback, isOrdering,
-                            GameCanvas (React-gazda), CameraInput (egér, a mérőjelenet és a nézegető is ezt
+                            GameCanvas (React-gazda), CameraInput (egér és egy ujj; két ujj: PinchGesture, ADR-0160; a mérőjelenet és a nézegető is ezt
                             használja), gardenDecor, grassPlacement, FeedbackFeed, FeedbackFx és
                             feedbackPlaces (a visszajelzések: események → fények, M5-02)
       debug/                külön darab, csak `/?debug` mellett töltődik: DebugPanel (időfolyam, órák, teljesítmény, állapot, mentés; csoportonként egy fájl),

@@ -116,3 +116,31 @@
     height: calc(var(--console-h) - 16px);
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .groove {
+    top: 86px;
+    height: 28px;
+  }
+
+  .crest {
+    bottom: calc(var(--console-h) - 18px);
+    height: 40px;
+    background-size: auto 40px;
+  }
+
+  .hill {
+    display: none;
+  }
+
+  .buttons {
+    bottom: calc(var(--console-h) + 6px);
+  }
+
+  .panels {
+    bottom: 8px;
+    gap: 8px;
+    height: calc(var(--console-h) - 16px);
+  }
+}

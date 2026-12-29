@@ -80,3 +80,11 @@
     --console-h: 180px;
   }
 }
+
+/* A touch screen (M8-16): as `TOUCH_SCREEN` in `src/content/screen.ts`, in every window. */
+@media (pointer: coarse) {
+  :root {
+    --top-bar-h: 50px;
+    --console-h: 214px;
+  }
+}

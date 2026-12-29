@@ -61,6 +61,7 @@ import type { StormSectionProps } from './screens/StormSection';
 import { SavesPage } from './screens/saves/SavesPage';
 import type { ThingCardProps } from './screens/ThingCard';
 import { TopBar } from './screens/topbar/TopBar';
+import { TouchLayer } from './screens/touch/TouchLayer';
 import { UpgradesPage, type UpgradesPageProps } from './screens/upgrades/UpgradesPage';
 import type { WebSectionProps } from './screens/WebSection';
 import type { WildsProps } from './screens/WildsSection';
@@ -203,6 +204,7 @@ export function App(props: AppProps) {
       {props.antMode && <AntModeHud {...props.antMode} />}
       <GameConsole app={props} ui={ui} />
       <Pages app={props} ui={ui} />
+      <TouchLayer />
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       {journal && (
         <JournalPages

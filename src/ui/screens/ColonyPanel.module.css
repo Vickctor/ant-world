@@ -164,3 +164,20 @@ section.panel {
   font-size: 20px;
   font-weight: 800;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  /* Over the console: above it there is no room for a page. */
+  section.panel {
+    right: 14px;
+    bottom: 14px;
+    left: auto;
+    width: 23rem;
+    max-height: calc(100dvh - var(--top-bar-h) - 28px);
+  }
+
+  .tool,
+  .link {
+    min-height: 42px;
+  }
+}

@@ -163,6 +163,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0157](0157-tobb-rovar-a-feszek-korul.md) | Több rovar a fészek körül | Elfogadva |
 | [0158](0158-rovarok-jelolese.md) | A rovarok messziről látható jelölése | Elfogadva |
 | [0159](0159-vadaszok-a-kinti-munkabol.md) | Vadászathoz a kinti dolgozók is átjönnek | Elfogadva |
+| [0160](0160-tablet.md) | Tablet, fektetve: kétujjas kamera, közös panel, súgó hosszú nyomásra | Elfogadva |
 
 ## Sablon
 

@@ -159,3 +159,130 @@ input.count:focus {
     font-size: 15px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  /* Tiles, four by two, the free ants the last of them. */
+  .panel {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    width: auto;
+    min-width: 0;
+    padding: 10px;
+  }
+
+  .rows {
+    display: contents;
+  }
+
+  .row,
+  .head {
+    background: rgb(255 240 210 / 0.05);
+    border-radius: 14px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 3px 2px;
+    height: auto;
+    padding: 5px 4px 4px;
+    font-size: 14px;
+    line-height: 18px;
+  }
+
+  .name {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  /* − and + are the two halves of one button, the count lies over the middle of it. */
+  .step {
+    grid-row: 2;
+    grid-column: 1;
+    width: 100%;
+    height: 100%;
+    padding: 0 10px;
+    font-size: 24px;
+    line-height: 1;
+    text-align: left;
+    border-radius: 14px 4px 4px 14px;
+  }
+
+  .count ~ .step {
+    grid-column: 2;
+    text-align: right;
+    border-radius: 4px 14px 14px 4px;
+  }
+
+  .step + .count {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    z-index: 1;
+    align-self: center;
+    width: 100%;
+    font-size: 20px;
+    pointer-events: none;
+  }
+
+  /* In percent: the slider under the name, the share under it. */
+  .row:has(.slider) {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .slider {
+    grid-column: 1 / -1;
+    align-self: center;
+    width: 100%;
+  }
+
+  .slider + .count {
+    grid-column: 1 / -1;
+    width: 100%;
+    font-size: 17px;
+  }
+
+  .head {
+    flex-direction: column;
+    order: 1;
+    gap: 2px;
+    align-items: stretch;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .title {
+    flex: 1;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    font-size: 16px;
+  }
+
+  .free {
+    flex: 1;
+    font-size: 16px;
+    text-align: center;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 1100px) {
+  .panel {
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .row {
+    padding: 5px 2px 2px;
+  }
+
+  .name {
+    font-size: 12px;
+    letter-spacing: -0.02em;
+  }
+}

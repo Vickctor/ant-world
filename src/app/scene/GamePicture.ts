@@ -1,16 +1,22 @@
 import { FrameLog } from '@application/loop/FrameLog';
 import { PerfGovernor, type PictureEase } from '@application/loop/PerfGovernor';
 import type { QualityTier } from '@application/ports/SettingsStore';
-import { screenFrame } from '@content/screen';
 import { nextDrawing } from '@view3d/gfx/nextDrawing';
 import { NullPostPipeline, type PostPipeline } from '@view3d/gfx/PostPipeline';
-import { filmed, pixelRatioFor, plainerEffects, RENDER_QUALITY } from '@view3d/gfx/QualityTier';
+import {
+  filmed,
+  pixelRatioFor,
+  plainerEffects,
+  RENDER_QUALITY,
+  sharperOnTouch,
+} from '@view3d/gfx/QualityTier';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import { type CinematicOptions, CinematicPipeline } from '@view3d/gfx/realistic/CinematicPipeline';
 import { showHidden } from '@view3d/gfx/showHidden';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import type { GameScene } from './GameScene';
 import { Lens } from './Lens';
+import { frameNow, touchScreen } from './touchScreen';
 
 /** What one drawing of the scene costs (MR-01), for the debug panel and the measurement. */
 export interface FrameCost {
@@ -92,7 +98,7 @@ export class GamePicture {
   }
 
   #refine(): void {
-    const quality = RENDER_QUALITY[this.#tier];
+    const quality = touchScreen() ? sharperOnTouch(this.#tier) : RENDER_QUALITY[this.#tier];
     const ratio = pixelRatioFor(quality, window.devicePixelRatio, this.#width, this.#height);
     this.#renderer?.setPixelRatio(ratio * this.#share);
   }
@@ -169,7 +175,7 @@ export class GamePicture {
     const cropped = !this.#film && !eyeOpen;
     if (cropped === this.#cropped) return;
     this.#cropped = cropped;
-    const free = this.#height - screenFrame(this.#height).bottomPx;
+    const free = this.#height - frameNow(this.#height).bottomPx;
     renderer.setScissor(0, 0, this.#width, Math.max(1, free));
     renderer.setScissorTest(cropped);
   }

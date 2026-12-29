@@ -1,5 +1,5 @@
 import type { PerspectiveCamera } from '../gfx/three';
-import type { CameraRig } from './CameraRig';
+import { type CameraRig, ZOOM_PER_STEP } from './CameraRig';
 import { freeShare } from './SceneRoot';
 import type { MutableViewFocus, ViewFocus } from './ViewFocus';
 
@@ -26,7 +26,6 @@ const FIELD_OF_VIEW_DEG = 30;
 const FRAME_MARGIN = 1.12;
 export const SLICE_MAX_ZOOM = 8;
 const MAX_ZOOM = SLICE_MAX_ZOOM;
-const ZOOM_PER_STEP = 1.12;
 /** The camera tilts at most this far from square on, sideways and up or down (ADR-0011). */
 const MAX_TILT = Math.PI / 6;
 

@@ -24,3 +24,10 @@
   max-width: 100%;
   pointer-events: auto;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .column {
+    max-height: calc(100dvh - var(--top-bar-h) - var(--console-h) - 84px);
+  }
+}

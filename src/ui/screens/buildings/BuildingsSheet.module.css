@@ -137,3 +137,20 @@
   background: var(--bark);
   border-radius: 20px 16px 22px 18px;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .sheet {
+    top: calc(var(--top-bar-h) + 10px);
+    width: 380px;
+    max-height: calc(100dvh - var(--top-bar-h) - 24px);
+  }
+
+  .close {
+    padding: 10px 0 10px 20px;
+  }
+
+  .order {
+    min-height: 42px;
+  }
+}

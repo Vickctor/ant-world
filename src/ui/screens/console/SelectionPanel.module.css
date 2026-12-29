@@ -123,3 +123,21 @@
     border-radius: 32px 22px 20px 28px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .panel {
+    max-width: none;
+  }
+
+  .body,
+  .layer {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* The buttons of every card. */
+  .body button:not([aria-label]),
+  .body select {
+    min-height: 40px;
+  }
+}

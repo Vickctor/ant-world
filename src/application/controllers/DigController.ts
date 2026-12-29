@@ -87,6 +87,11 @@ export class DigController extends Controller {
     if (this.#draft) this.aimAt(x, y);
   }
 
+  /** The press was not meant for the tool (a second finger, M8-16): it stays armed. */
+  drop(): void {
+    this.#draft = null;
+  }
+
   /** Lets go: marks the chamber or the way out, puts the tool away. False with none aimed. */
   finish(): boolean {
     const draft = this.#draft;

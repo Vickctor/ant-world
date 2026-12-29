@@ -1,5 +1,8 @@
 import type { PerspectiveCamera } from '../gfx/three';
 
+/** One step of `zoom` brings the camera this many times closer. */
+export const ZOOM_PER_STEP = 1.12;
+
 /**
  * A camera mode: it owns the pose, takes the player's gestures and places the camera.
  * Gestures are in screen terms (pixels, wheel steps); each rig clamps to its own limits.

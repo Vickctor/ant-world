@@ -111,3 +111,10 @@
     font-size: 15px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .chip {
+    height: 44px;
+  }
+}

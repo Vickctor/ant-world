@@ -30,3 +30,42 @@ button {
   outline: 2px solid var(--water);
   outline-offset: 2px;
 }
+
+/* A touch screen, a tablet (M8-16). */
+@media (pointer: coarse) {
+  /* A little bigger letters and pages: a tablet is small, and held at arm's length. */
+  html {
+    font-size: 17px;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Two fingers move the camera, not the page; a held finger asks, and does not select. */
+  body {
+    touch-action: pan-x pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Safari zooms the page into a field with smaller letters than this. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 22px;
+    height: 22px;
+    vertical-align: middle;
+  }
+}

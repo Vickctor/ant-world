@@ -9,6 +9,7 @@ import { type FormEvent, type KeyboardEvent, useEffect, useState } from 'react';
 import { ObservationFact } from '../components/ObservationFact';
 import { Stamp } from '../components/Stamp';
 import { useKey } from '../hooks/useKey';
+import { useTouch } from '../hooks/useTouch';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
@@ -41,6 +42,7 @@ export function AntCard({ card: source, selection, onTake }: AntCardProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [card, selection]);
+  const touch = useTouch();
   if (!card) return null;
   return (
     <section
@@ -93,7 +95,8 @@ export function AntCard({ card: source, selection, onTake }: AntCardProps) {
       )}
       <AntLifeStory card={card} />
       <div className={styles.actions}>
-        {!card.gone && card.caste !== 'queen' && <TakeButton onTake={onTake} />}
+        {/* Riding her takes a mouse and a keyboard yet (M8-16). */}
+        {!touch && !card.gone && card.caste !== 'queen' && <TakeButton onTake={onTake} />}
         <Actions gone={card.gone !== null} following={following} selection={selection} />
       </div>
     </section>

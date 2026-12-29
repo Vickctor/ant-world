@@ -25,6 +25,7 @@ import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
 import { HU_STORM } from './huStorm';
 import { HU_TIME } from './huTime';
+import { HU_TOUCH } from './huTouch';
 import { HU_TRAILS } from './huTrails';
 import { HU_UPGRADES } from './huUpgrades';
 import { HU_WEB } from './huWeb';
@@ -402,6 +403,7 @@ export const hu = {
     hint: 'Kattints oda, ahová a kamera nézzen',
   },
   feedback: HU_FEEDBACK,
+  touch: HU_TOUCH,
   softwareDrawing: {
     text: 'A böngésző most videokártya nélkül rajzol, ezért a játék lassú lehet. Kapcsold be a böngésző beállításaiban a hardveres (grafikus) gyorsítást, majd indítsd újra a böngészőt.',
     dismiss: 'Rendben, ne mutasd most',

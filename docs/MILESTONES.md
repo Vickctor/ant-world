@@ -1086,6 +1086,12 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Az ismert rovarok fölött messziről is látható, kattintható tű; a farkaspóké piros háromszög.
 - [x] **M8-15 Vadászok a kinti munkából** · `m8-15-hunters` ([ADR-0159](adr/0159-vadaszok-a-kinti-munkabol.md))
   - Kevés szabad hangyánál a kinti dolgozók legfeljebb fele átjön a vadászatra, utána visszamegy; a csúszka a jó esélyhez elég hangyánál áll.
+- [x] **M8-16 Tablet** · `m8-16-tablet` ([ADR-0160](adr/0160-tablet.md))
+  - A kolóniajáték iPaden és Androidon, fektetve: kétujjas kamera, ujjal nyomható konzol, súgó hosszú nyomásra, hang az első érintésre.
+  - Kipróbálás: tableten megnyitod a játékot, közelítesz, osztagot küldesz, kamrát jelölsz.
+- [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
+  - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
+  - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.
 
 ## M9 – Hangya-mód
 

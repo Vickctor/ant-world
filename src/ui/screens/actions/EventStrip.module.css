@@ -90,3 +90,14 @@
   font-size: var(--text-sm);
   border-top: 1px solid var(--paper-edge);
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .strip {
+    font-size: var(--text-sm);
+  }
+
+  .line {
+    min-height: 40px;
+  }
+}

@@ -8,7 +8,7 @@ import { RENDER_QUALITY } from '@view3d/gfx/QualityTier';
 import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { AntRide } from './AntRide';
-import { type DragTool, firstTool } from './CameraInput';
+import { type DragTool, firstTool, type TapHandler } from './CameraInput';
 import { DigPointer } from './DigPointer';
 import { DrawPace } from './DrawPace';
 import { FoePointer } from './FoePointer';
@@ -22,6 +22,8 @@ import { SquadPointer } from './SquadPointer';
 import type { Surfaces } from './surfacesInTime';
 import { TrailPointer } from './TrailPointer';
 
+/** A finger picks from this many times as far as the mouse (M8-16). */
+const FINGER_REACH = 2;
 /** The start waits at most this long for the scene's models, asking this often (ms). */
 const MODELS_WAIT_MS = 10_000;
 const MODELS_POLL_MS = 30;
@@ -204,9 +206,15 @@ export class GameView {
    * otherwise picks the ant under it, or lets go of the picked one; a chamber of the nest
    * opens its card (M3-02c).
    */
-  readonly tap = (ndcX: number, ndcY: number): void => {
+  readonly tap: TapHandler = (ndcX, ndcY, _alternate, finger): void => {
     const scene = this.#scene;
     if (!scene || this.#ride?.tap()) return;
+    scene.reach = finger ? FINGER_REACH : 1;
+    this.#click(scene, ndcX, ndcY);
+    scene.reach = 1;
+  };
+
+  #click(scene: GameScene, ndcX: number, ndcY: number): void {
     const directives = this.#input.directives;
     if (directives.tool) {
       const point = scene.pickGround(ndcX, ndcY);
@@ -217,7 +225,7 @@ export class GameView {
     if (this.#depotPointer.tap(scene, ndcX, ndcY)) return;
     if (this.#squadPointer.tap(scene, ndcX, ndcY)) return;
     this.#open(scene, ndcX, ndcY);
-  };
+  }
 
   /**
    * The card of what is under the pointer: an ant, an insect (MS-08), a chamber, or what lies on

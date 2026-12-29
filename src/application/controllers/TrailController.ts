@@ -74,6 +74,11 @@ export class TrailController extends Controller {
     this.#lengthMm += step;
   }
 
+  /** The press was not meant for the pen (a second finger, M8-16): it stays armed. */
+  drop(): void {
+    this.#draft = null;
+  }
+
   /** The press ended: the line is sent; one too short to be a trail is thrown away. */
   finish(): void {
     const draft = this.#draft;

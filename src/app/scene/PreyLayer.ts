@@ -42,6 +42,8 @@ const SPIDER = PREY_KINDS.indexOf('spider');
  */
 export class PreyLayer {
   readonly object = new Group();
+  /** A finger hits from this many times as far as the mouse (M8-16). */
+  reach = 1;
   readonly #snapshots: SnapshotBuffer;
   readonly #picked: PreyController;
   readonly #foes: FoeController | null;
@@ -108,7 +110,7 @@ export class PreyLayer {
     const pinned = this.pickMark(ndcX, ndcY);
     if (pinned >= 0) return pinned;
     const target = this.#target;
-    target.minRadiusPx = aiming ? AIM_RADIUS_PX : PICK_RADIUS_PX;
+    target.minRadiusPx = aiming ? AIM_RADIUS_PX : PICK_RADIUS_PX * this.reach;
     target.ndcX = ndcX;
     target.ndcY = ndcY;
     target.heightPx = heightPx;

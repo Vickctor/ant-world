@@ -4,7 +4,7 @@
 
 ## Összefoglaló
 
-A Hangyavilág asztali böngészőre szánt, telepíthető PWA játék. Egy aranyos, low-poly 3D hangyakolónia él benne egy kertfoltban, a gyep szélén. A játékos nem gondozza kívülről: ő a kolónia akarata. Ő dönti el, mire fordítsák az erejüket a hangyák, hova küldjenek csapatot, mit építsenek, mire vadásszanak, hogyan védekezzenek a póktól, és mikor induljon a nászrepülés. A kert az ellenfél: a játéknak tétje, győzelme és veresége van ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)).
+A Hangyavilág asztali böngészőre és fektetett tabletre ([ADR-0160](adr/0160-tablet.md)) szánt, telepíthető PWA játék. Egy aranyos, low-poly 3D hangyakolónia él benne egy kertfoltban, a gyep szélén. A játékos nem gondozza kívülről: ő a kolónia akarata. Ő dönti el, mire fordítsák az erejüket a hangyák, hova küldjenek csapatot, mit építsenek, mire vadásszanak, hogyan védekezzenek a póktól, és mikor induljon a nászrepülés. A kert az ellenfél: a játéknak tétje, győzelme és veresége van ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)).
 
 - **A világ magától él:** a felszínen véletlenszerűen jelenik meg az élelem, esik az eső, jön a szárazság, és az évszakok a valós naptárt követik.
 - **A fészek is látszik:** a föld alatti fészek egy függőleges metszetben nézhető meg.
