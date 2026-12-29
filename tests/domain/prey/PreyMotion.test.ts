@@ -4,6 +4,7 @@ import type { PreyKind } from '@domain/prey/PreyBalance';
 import { PreyGround } from '@domain/prey/PreyGround';
 import { PreyHerd } from '@domain/prey/PreyHerd';
 import { PreyMotion } from '@domain/prey/PreyMotion';
+import { NEAR_PREY_PLACE } from '@domain/prey/PreyVisits';
 import { REGION_SURFACE } from '@domain/world/Region';
 import { SurfaceNav } from '@domain/world/SurfaceNav';
 import { SurfaceTerrain } from '@domain/world/SurfaceTerrain';
@@ -15,8 +16,14 @@ const HOUR = 3_600_000;
 const STEP = 100;
 
 /** A flat garden with a stone in it, one insect of `kind` in its middle, and an ant or none. */
-function setup(kind: PreyKind, ant: { x: number; z: number } | null = null) {
-  const terrain = new SurfaceTerrain(100, 5, new Float32Array(101 ** 2));
+function setup(
+  kind: PreyKind,
+  ant: { x: number; z: number } | null = null,
+  id = 32,
+  halfMm = HALF,
+) {
+  const side = (2 * halfMm) / 5;
+  const terrain = new SurfaceTerrain(side, 5, new Float32Array((side + 1) ** 2));
   const surface = new SurfaceNav(terrain, 5, [STONE], 1);
   const paths = new Pathfinder([surface], [], 4);
   const herd = new PreyHerd({ graphs: [surface], paths }, 4);
@@ -29,12 +36,12 @@ function setup(kind: PreyKind, ant: { x: number; z: number } | null = null) {
     },
   };
   const entrance = { x: -150, z: -150 };
-  const shape = { ...PREY_BALANCE.ground, entrance, halfMm: HALF, holeHalfMm: 0 };
+  const shape = { ...PREY_BALANCE.ground, entrance, halfMm, holeHalfMm: 0 };
   const ground = new PreyGround(REGION_SURFACE, surface, shape);
   const places = { ground, far: null, entrance, plants: [] };
   const motion = new PreyMotion(7, herd, places, PREY_BALANCE, near);
   const prey = herd.add({
-    ...{ id: 32, kind, arrivesAt: 0, leavesAt: 3 * HOUR, plant: -1 },
+    ...{ id, kind, arrivesAt: 0, leavesAt: 3 * HOUR, plant: -1 },
     entryCell: surface.cellAt(0, 0),
     exitCell: surface.cellAt(240, 200),
   });
@@ -130,5 +137,36 @@ describe('PreyMotion', () => {
     const again = new PreyHerd({ graphs: [surface], paths }, 4, saved);
     expect(again.save()).toEqual(saved);
     expect(again.byId(prey.id)?.turns).toBe(prey.turns);
+  });
+
+  it('one round the nest turns back when it strays from there (M8-13)', () => {
+    const { reachMm } = PREY_BALANCE.near;
+    const share = (id: number) => {
+      const { place, run } = setup('nymph', null, id, 2 * reachMm);
+      let near = 0;
+      let steps = 0;
+      run(2 * HOUR, () => {
+        const { x, z } = place();
+        const [, longest] = PREY_BALANCE.kinds.nymph.reachMm;
+        if (Math.max(Math.abs(x), Math.abs(z)) <= reachMm + longest) near++;
+        steps++;
+      });
+      return near / steps;
+    };
+    expect(share(NEAR_PREY_PLACE)).toBe(1);
+    expect(share(0)).toBeLessThan(1);
+  });
+
+  it('one round the nest stays where it was while nobody watches, then is at its way out (M8-13)', () => {
+    const { motion, prey, place, run, surface, herd } = setup('beetle', null, NEAR_PREY_PLACE);
+    run(30_000);
+    const { x, z } = place();
+    for (let k = 1; k <= 5; k++) motion.reseat(prey, HOUR + k * 300_000);
+    const after = place();
+    expect(Math.hypot(after.x - x, after.z - z)).toBeLessThan(surface.cellMm);
+    run(30_000);
+    expect(place()).not.toEqual(after);
+    motion.reseat(prey, 3 * HOUR - 60_000);
+    expect(herd.moves.cell[prey.slot]).toBe(prey.exitCell);
   });
 });

@@ -84,10 +84,18 @@ export class HuntSystem implements SimSystem {
     for (const { watch } of squads.guards?.posts ?? []) {
       if (watch.order.prey !== null) this.#hunt(context, watch, herd, labor);
     }
+    this.#fightAll(context, herd, labor);
+  }
+
+  #fightAll(context: SystemContext, herd: PreyHerd, labor: ColonyLabor): void {
+    // Most of the time nobody fights: then there is no need to look for each insect's holders.
+    const fought = anyFighting(labor.agents);
     // Backwards: a killed insect leaves the herd.
     for (let k = herd.items.length - 1; k >= 0; k--) {
       const prey = herd.items[k];
-      if (prey) this.#fight(context, prey, labor);
+      if (!prey) continue;
+      if (fought) this.#fight(context, prey, labor);
+      else this.#struggle.recover(prey, context.dtSim);
     }
   }
 
@@ -208,6 +216,11 @@ export class HuntSystem implements SimSystem {
 }
 
 type Agents = NonNullable<SimState['labor']>['agents'];
+
+function anyFighting(agents: Agents): boolean {
+  for (let i = 0; i < agents.count; i++) if (agents.step[i] === STEP_FIGHT) return true;
+  return false;
+}
 
 function holds(prey: Prey, agents: Agents, i: number): boolean {
   return agents.step[i] === STEP_FIGHT && agents.item[i] === prey.id;

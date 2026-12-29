@@ -78,6 +78,15 @@ export interface PreyBalance {
    * kind is not named.
    */
   readonly areas?: Readonly<Record<ForestArea, Partial<Readonly<Record<PreyKind, number>>>>>;
+  /**
+   * More of the usual insects round the nest (M8-13): so many a slot besides its own, coming and
+   * going no farther from the middle than `reachMm` each way, and turning back when they stray
+   * beyond it.
+   */
+  readonly near: {
+    readonly perSlot: number;
+    readonly reachMm: number;
+  };
   /** The 20 m forest's insects (M7-02c2c1): the band round the known regions; none without. */
   readonly far?: BandBalance;
   readonly ground: {

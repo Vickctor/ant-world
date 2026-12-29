@@ -9,6 +9,7 @@ import type { Prey } from './Prey';
 import type { PreyBalance, PreyKind, PreyReaction } from './PreyBalance';
 import type { PreyGround } from './PreyGround';
 import type { PreyHerd } from './PreyHerd';
+import { isNearPrey } from './PreyVisits';
 
 /** Where the insects can go: the grounds, and each plant's way up to its aphids. */
 export interface PreyPlaces {
@@ -125,14 +126,19 @@ export class PreyMotion {
 
   /**
    * Puts `prey` where it may well be at garden time `worldMs`, after time nobody watched: a
-   * hunting larva at the aphids, one about to leave near its way out, any other anywhere.
+   * hunting larva at the aphids, one about to leave near its way out, one round the nest where
+   * it was (M8-13: it never goes far, and a long absence has many steps), any other anywhere.
    */
   reseat(prey: Prey, worldMs: number): void {
     const { moves, route } = this.#herd;
-    const rng = this.#turn(prey);
     prey.startledUntil = 0;
     prey.restUntil = 0;
     prey.errand = 'roam';
+    if (isNearPrey(prey.id) && !this.#leaving(prey, worldMs)) {
+      if (moves.hasTarget(prey.slot)) this.#halt(prey);
+      return;
+    }
+    const rng = this.#turn(prey);
     const plant = this.#places.plants[prey.plant];
     if (plant && this.#hunting(prey, worldMs)) {
       const cell = aphidCell(prey, plant.aphidCells);
@@ -279,7 +285,7 @@ export class PreyMotion {
     moves.position(prey.slot, this.#at, 0);
     const x = this.#at[0] ?? 0;
     const z = this.#at[2] ?? 0;
-    const atEdge = ground.atEdge(x, z);
+    const atEdge = ground.atEdge(x, z) || this.#strayed(prey, x, z);
     const drift = this.#balance.kinds[prey.kind].driftRad;
     const goal = leaving
       ? ground.cells.centreOf(prey.exitCell)
@@ -291,6 +297,11 @@ export class PreyMotion {
     if (this.#setOff(prey, heading, spread)) return true;
     prey.restUntil = simMs + STUCK_MS;
     return false;
+  }
+
+  /** One round the nest that got farther out than they keep to turns back (M8-13). */
+  #strayed(prey: Prey, x: number, z: number): boolean {
+    return isNearPrey(prey.id) && Math.max(Math.abs(x), Math.abs(z)) > this.#balance.near.reachMm;
   }
 
   /** Sets off about `heading`, within `spread` of it at first; false when no way is free. */
