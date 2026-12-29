@@ -13,6 +13,7 @@ Gyenge gépről csak annyi jut el hozzánk, hogy „szaggat”. A GitHub füstte
 - Az adatok: változat és commit, a kolónia napja, létszáma és módja, sebesség, minőség, képkockák nézetenként (medián és a lassú 5%), videokártya, gép, böngésző, az utolsó öt hiba. A kolónia neve nem kerül bele.
 - A füstteszt a GitHub macOS-gépén fut: ebben van grafikus gyorsítás, amelyet a fej nélküli böngésző csak kérésre használ (`--use-angle=metal`).
 - Ha épp nincs szabad macOS-gép, a futás sokáig vár, vagy el sem indul; ilyenkor újra kell futtatni. A közzététel nem függ tőle.
+- **Csak merge után fut, a `main`-en** (a tulajdonos döntése, 2026-12-29). A PR-eken is futtatva kétszer annyi macOS-gépet kértünk, és az M8-14 és az M8-15 futása gép nélkül maradt. Az ára: a teljes készlet hibája csak merge után látszik; előtte az érintett e2e tesztek helyi futása dönt.
 
 ## Elvetett lehetőségek
 

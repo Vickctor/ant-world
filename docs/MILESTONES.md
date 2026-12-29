@@ -78,7 +78,7 @@ Függőségek az új sorrendben:
 
 ### Mikor kész egy lépés
 
-- [ ] A CI zöld: Biome, típusellenőrzés, architektúra-teszt, egység- és forgatókönyvtesztek, build, füstteszt.
+- [ ] A CI zöld: Biome, típusellenőrzés, architektúra-teszt, egység- és forgatókönyvtesztek, build. A füstteszt csak merge után fut (ADR-0156).
 - [ ] Minden új modellosztálynak van egységtesztje; minden új szabálynak lépésméret-függetlenségi tesztje.
 - [ ] A teljesítménykeret nem romlott (ahol a lépés érinti, a mért számok a PR-ben).
 - [ ] Claude a beépített böngészőben futtatta, és képernyőképpel igazolta.
