@@ -2,7 +2,6 @@ import type { SelectionController } from '@application/controllers/SelectionCont
 import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo, FoodInfo, MarksInfo } from '@application/SimulationPort';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
-import { screenFrame } from '@content/screen';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { REGION_NEST, REGION_SURFACE } from '@domain/world/Region';
@@ -41,6 +40,7 @@ import { feedbackFx } from './sceneFeedback';
 import type { ClimateSources, PreySources } from './sceneSources';
 import { sceneViews } from './sceneViews';
 import { membersShown, NO_SQUADS } from './squadsShown';
+import { frameNow } from './touchScreen';
 
 /** Frames longer than this (s) count as this long: a stalled tab does not jump the camera. */
 const MAX_FRAME_S = 0.1;
@@ -117,7 +117,7 @@ export class GameScene {
     this.#sliceAnts = crowd(REGION_NEST, false);
     this.#sliceQueen = crowd(REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
-    this.root = new SceneRoot(GARDEN_HAZE, screenFrame);
+    this.root = new SceneRoot(GARDEN_HAZE, frameNow);
     this.#stalks = new UprightPicker(plantStalks(ground));
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       ...quality,
@@ -153,6 +153,12 @@ export class GameScene {
   /** Where the player's gestures go. */
   get cameraRig(): CameraRig {
     return this.eye.open ? this.eye.rig : this.#selection.cameraRig;
+  }
+
+  /** From how many times as far as the mouse the next picks hit (a finger's, M8-16). */
+  set reach(times: number) {
+    this.#selection.reach = times;
+    if (this.#prey) this.#prey.reach = times;
   }
 
   /** The id of the ant drawn at (ndcX, ndcY), or −1; an insect's pin lies over the ants. */

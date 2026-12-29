@@ -1,5 +1,6 @@
 import type { CameraRig } from '@view3d/scene/CameraRig';
 import { CameraKeys } from './CameraKeys';
+import { type Finger, PinchGesture } from './PinchGesture';
 
 /** What the gestures steer: the active view's rig and the canvas height. */
 export interface CameraTarget {
@@ -11,18 +12,22 @@ const ORBIT_RAD_PER_PX = 0.006;
 const WHEEL_PX_PER_STEP = 100;
 /** A press that moves less than this (px) in all is a tap, not a drag. */
 const TAP_SLOP_PX = 4;
+/** A fingertip rolls more than a mouse (M8-16). */
+const FINGER_SLOP_PX = 12;
 
-/** A tap at normalised device coordinates; `alternate` when Shift was held. */
-export type TapHandler = (ndcX: number, ndcY: number, alternate: boolean) => void;
+/** A tap at normalised device coordinates; `alternate` when Shift was held, `finger` by touch. */
+export type TapHandler = (ndcX: number, ndcY: number, alternate: boolean, finger: boolean) => void;
 
 /**
  * A tool that takes a left drag instead of the camera (the dig tool, M3-01): `begin` says
- * whether it takes this press; then it gets the moves and the release.
+ * whether it takes this press; then it gets the moves and the release, or `cancel` when
+ * the press turns out to be the first finger of two (M8-16).
  */
 export interface DragTool {
   begin(ndcX: number, ndcY: number): boolean;
   move(ndcX: number, ndcY: number): void;
   end(ndcX: number, ndcY: number): void;
+  cancel(): void;
 }
 
 /** Several drag tools as one: the first that takes the press gets the drag. */
@@ -38,6 +43,10 @@ export function firstTool(...tools: readonly DragTool[]): DragTool {
       active?.end(ndcX, ndcY);
       active = null;
     },
+    cancel() {
+      active?.cancel();
+      active = null;
+    },
   };
 }
 
@@ -46,7 +55,8 @@ export function firstTool(...tools: readonly DragTool[]): DragTool {
  * viewer: wheel zooms, left drag pans, right drag (or Shift + left drag) turns; a left click
  * without dragging is a tap (the spike's dig tool, picking from M1-03); WASD and the arrows
  * slide it (M7-02d). A drag tool, while it
- * takes a press, gets the left drag instead (M3-01).
+ * takes a press, gets the left drag instead (M3-01). A finger is the left button; two of them are
+ * a `PinchGesture` (M8-16).
  */
 export class CameraInput {
   readonly #canvas: HTMLCanvasElement;
@@ -61,6 +71,10 @@ export class CameraInput {
   #lastY = 0;
   #travel = 0;
   #shift = false;
+  #slop = TAP_SLOP_PX;
+  readonly #pinch = new PinchGesture();
+  /** Where the first two fingers are, by pointer id. */
+  readonly #fingers = new Map<number, { x: number; y: number }>();
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -77,7 +91,7 @@ export class CameraInput {
     canvas.addEventListener('pointerdown', this.#onDown);
     canvas.addEventListener('pointermove', this.#onMove);
     canvas.addEventListener('pointerup', this.#onUp);
-    canvas.addEventListener('pointercancel', this.#onUp);
+    canvas.addEventListener('pointercancel', this.#onCancel);
     canvas.addEventListener('contextmenu', this.#onContextMenu);
   }
 
@@ -88,7 +102,7 @@ export class CameraInput {
     canvas.removeEventListener('pointerdown', this.#onDown);
     canvas.removeEventListener('pointermove', this.#onMove);
     canvas.removeEventListener('pointerup', this.#onUp);
-    canvas.removeEventListener('pointercancel', this.#onUp);
+    canvas.removeEventListener('pointercancel', this.#onCancel);
     canvas.removeEventListener('contextmenu', this.#onContextMenu);
   }
 
@@ -101,6 +115,7 @@ export class CameraInput {
   readonly #onDown = (event: PointerEvent): void => {
     // The mouse is lent to the player's ant: its buttons are her jaws and antennae (M9-08).
     if (document.pointerLockElement) return;
+    if (event.pointerType === 'touch' && this.#secondFinger(event)) return;
     if (this.#pointer !== null || (event.button !== 0 && event.button !== 2)) {
       return;
     }
@@ -110,12 +125,59 @@ export class CameraInput {
     this.#turning = event.button === 2 || event.shiftKey;
     this.#shift = event.button === 0 && event.shiftKey;
     this.#travel = event.button === 0 ? 0 : Number.POSITIVE_INFINITY;
+    this.#slop = event.pointerType === 'mouse' ? TAP_SLOP_PX : FINGER_SLOP_PX;
     this.#lastX = event.clientX;
     this.#lastY = event.clientY;
     this.#canvas.setPointerCapture(event.pointerId);
   };
 
+  /** Notes a finger; whether it is not the first one, and so not a press of its own. */
+  #secondFinger(event: PointerEvent): boolean {
+    // The mouse, or a pen, has the view: the hand resting beside it does not count.
+    if (this.#pointer !== null && !this.#fingers.has(this.#pointer)) return true;
+    if (this.#fingers.size >= 2) return true;
+    this.#fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const [a, b] = this.#pair();
+    if (!a || !b) return false;
+    const drawing = this.#toolDrag;
+    if (drawing) this.#tool?.cancel();
+    this.#toolDrag = false;
+    this.#travel = Number.POSITIVE_INFINITY;
+    this.#canvas.setPointerCapture(event.pointerId);
+    this.#pinch.begin(a, b, drawing);
+    return true;
+  }
+
+  #pair(): Finger[] {
+    return [...this.#fingers.values()];
+  }
+
+  /** A finger of two moved; false where there is only one. */
+  #pinched(event: PointerEvent): boolean {
+    const finger = this.#fingers.get(event.pointerId);
+    if (!finger) return false;
+    finger.x = event.clientX;
+    finger.y = event.clientY;
+    const [a, b] = this.#pair();
+    if (!a || !b) return false;
+    this.#pinch.move(a, b, this.#target.cameraRig, this.#target.root.viewportHeight);
+    return true;
+  }
+
+  /** A finger of two is lifted: the other one goes on sliding the view from where it is. */
+  #lifted(event: PointerEvent): boolean {
+    if (!this.#fingers.delete(event.pointerId)) return false;
+    const [rest] = this.#fingers;
+    if (!rest) return false;
+    const [id, { x, y }] = rest;
+    this.#pointer = id;
+    this.#lastX = x;
+    this.#lastY = y;
+    return true;
+  }
+
   readonly #onMove = (event: PointerEvent): void => {
+    if (this.#pinched(event)) return;
     if (event.pointerId !== this.#pointer) {
       return;
     }
@@ -129,7 +191,7 @@ export class CameraInput {
     this.#lastX = event.clientX;
     this.#lastY = event.clientY;
     this.#travel += Math.abs(dx) + Math.abs(dy);
-    if (this.#travel < TAP_SLOP_PX) {
+    if (this.#travel < this.#slop) {
       return;
     }
     const rig = this.#target.cameraRig;
@@ -140,7 +202,18 @@ export class CameraInput {
     }
   };
 
+  /** The browser took the press away: nothing is placed or picked. */
+  readonly #onCancel = (event: PointerEvent): void => {
+    if (event.pointerId === this.#pointer) {
+      if (this.#toolDrag) this.#tool?.cancel();
+      this.#toolDrag = false;
+      this.#travel = Number.POSITIVE_INFINITY;
+    }
+    this.#onUp(event);
+  };
+
   readonly #onUp = (event: PointerEvent): void => {
+    if (this.#lifted(event)) return;
     if (event.pointerId !== this.#pointer) {
       return;
     }
@@ -154,7 +227,8 @@ export class CameraInput {
       this.#tool?.end(x, y);
       return;
     }
-    if (this.#onTap && this.#travel < TAP_SLOP_PX) this.#onTap(x, y, this.#shift);
+    if (!this.#onTap || this.#travel >= this.#slop) return;
+    this.#onTap(x, y, this.#shift, event.pointerType === 'touch');
   };
 
   /** The pointer in normalised device coordinates (−1…1, y up). */

@@ -199,3 +199,22 @@
     height: min(34rem, calc(100vh - var(--top-bar-h) - var(--console-h) - 74px));
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  /* It covers the console too: a tablet has no room above it for a page. */
+  .sheet {
+    top: calc(var(--top-bar-h) + 10px);
+    width: min(46rem, calc(100vw - 40px));
+    min-width: 0;
+  }
+
+  .journal {
+    height: min(42rem, calc(100dvh - var(--top-bar-h) - 40px));
+  }
+
+  .tab {
+    min-height: 42px;
+    padding: var(--space-1) var(--space-3);
+  }
+}

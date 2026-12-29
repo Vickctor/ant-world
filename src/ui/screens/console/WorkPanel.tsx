@@ -6,16 +6,14 @@ import type {
 } from '@application/presenters/DirectivesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ShareTable } from '@domain/labor/WorkShares';
-import { type MouseEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { StepButton } from '../../components/StepButton';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { reasonSentence } from '../../reasonSentence';
 import { CountField } from '../CountField';
 import styles from './WorkPanel.module.css';
-
-/** A button moves one worker, with Shift this many. */
-const BIG_STEP = 10;
 
 export interface WorkPanelProps {
   readonly panel: ViewModelSource<DirectivesViewModel>;
@@ -107,7 +105,6 @@ function Row(props: {
 }) {
   const { row, assigned, free, write, onAssign } = props;
   const work = t(`directives.work.${row.kind}`);
-  const step = (event: MouseEvent) => (event.shiftKey ? BIG_STEP : 1);
   const why = row.reason ? ` ${reasonSentence(row.reason)}` : '';
   const hint = `${t(`directives.workHint.${row.kind}`)} ${nowText(row)}${why}`;
   if (props.percent) {
@@ -135,16 +132,15 @@ function Row(props: {
   return (
     <li className={styles.row} title={hint}>
       <span className={styles.name}>{t(`layout.work.${row.kind}`)}</span>
-      <button
-        type="button"
+      <StepButton
         className={styles.step}
-        aria-label={t('directives.less', { work })}
+        label={t('directives.less', { work })}
         disabled={assigned === 0}
-        data-testid={`crew-less-${row.kind}`}
-        onClick={(event) => onAssign(assigned - step(event))}
+        testId={`crew-less-${row.kind}`}
+        onStep={(count) => onAssign(assigned - count)}
       >
         −
-      </button>
+      </StepButton>
       <CountField
         value={assigned}
         label={t('directives.count', { work })}
@@ -152,16 +148,15 @@ function Row(props: {
         testId={`crew-count-${row.kind}`}
         onCount={onAssign}
       />
-      <button
-        type="button"
+      <StepButton
         className={styles.step}
-        aria-label={t('directives.more', { work })}
+        label={t('directives.more', { work })}
         disabled={free === 0}
-        data-testid={`crew-more-${row.kind}`}
-        onClick={(event) => onAssign(assigned + step(event))}
+        testId={`crew-more-${row.kind}`}
+        onStep={(count) => onAssign(assigned + count)}
       >
         +
-      </button>
+      </StepButton>
     </li>
   );
 }

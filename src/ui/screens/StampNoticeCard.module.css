@@ -65,3 +65,17 @@
     animation: none;
   }
 }
+
+/* A touch screen (M8-16): a fingertip's room round the small cross. */
+@media (pointer: coarse) {
+  .dismiss {
+    position: relative;
+    font-size: 24px;
+  }
+
+  .dismiss::before {
+    position: absolute;
+    inset: -12px;
+    content: "";
+  }
+}

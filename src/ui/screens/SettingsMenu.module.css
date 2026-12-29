@@ -193,3 +193,27 @@
   overflow-wrap: anywhere;
   user-select: text;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .tier {
+    min-height: 42px;
+  }
+
+  .toggle {
+    min-height: 36px;
+  }
+}
+
+/* A touch screen (M8-16): a fingertip's room round the small cross. */
+@media (pointer: coarse) {
+  .close {
+    font-size: 24px;
+  }
+
+  .close::before {
+    position: absolute;
+    inset: -12px;
+    content: "";
+  }
+}

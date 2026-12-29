@@ -38,6 +38,11 @@ export class TrailPointer implements DragTool {
     this.#scene()?.aimTrail(null);
   }
 
+  cancel(): void {
+    this.#trails.drop();
+    this.#scene()?.aimTrail(null);
+  }
+
   /** The cursor with the tool armed; null without. */
   hover(ndcX: number, ndcY: number): 'crosshair' | 'not-allowed' | null {
     if (!this.#trails.armed) return null;

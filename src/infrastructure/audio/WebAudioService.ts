@@ -53,7 +53,13 @@ export class WebAudioService implements AudioPort {
   }
 
   unlock(): void {
-    if (this.#graph) return;
+    if (this.#graph) {
+      // A press that was no permission yet (a finger just put down), or a tablet that took the
+      // sound away while the game was in the background (M8-16).
+      const { context } = this.#graph;
+      if (context.state !== 'running') context.resume().catch(() => undefined);
+      return;
+    }
     this.prepare();
     const context = this.#context;
     if (!context) return;

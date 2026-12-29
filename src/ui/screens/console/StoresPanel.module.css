@@ -201,3 +201,72 @@
     height: 3px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .panel {
+    flex: 0 1 300px;
+    width: auto;
+    min-width: 236px;
+    padding: 8px 14px;
+  }
+
+  .census {
+    margin: 0 0 2px;
+  }
+
+  .ants {
+    font-size: 17px;
+    line-height: 22px;
+  }
+
+  .need {
+    gap: 2px;
+    height: 31px;
+  }
+
+  .line {
+    font-size: 15px;
+    line-height: 19px;
+  }
+
+  .name {
+    width: 86px;
+  }
+
+  /* How long it lasts stays; how many milligrams it is stands in the explanation. */
+  .mg {
+    display: none;
+  }
+
+  .bubble {
+    bottom: calc(100% + 60px);
+    width: 24rem;
+  }
+}
+
+/* A narrow tablet. */
+@media (pointer: coarse) and (max-width: 1100px) {
+  .panel {
+    flex-basis: 244px;
+    min-width: 0;
+    padding: 8px 12px;
+  }
+
+  .line {
+    font-size: 14px;
+  }
+
+  .name {
+    width: 76px;
+  }
+
+  .level {
+    width: 40px;
+    font-size: 15px;
+  }
+
+  .young {
+    display: none;
+  }
+}

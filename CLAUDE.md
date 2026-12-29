@@ -1,6 +1,6 @@
 # Hangyavilág – útmutató Claude-nak
 
-Valós idejű, low-poly 3D hangyakolónia-játék asztali böngészőre (PWA), magyar felülettel: egy kerti kolónia a felszínen és egy váltható fészekszeletben, valós évszakokkal. Hobbiprojekt: a kódot és a Blender-szkripteket Claude írja, lépésenként, a tulajdonos átvételével.
+Valós idejű, low-poly 3D hangyakolónia-játék asztali böngészőre és fektetett tabletre (PWA), magyar felülettel: egy kerti kolónia a felszínen és egy váltható fészekszeletben, valós évszakokkal. Hobbiprojekt: a kódot és a Blender-szkripteket Claude írja, lépésenként, a tulajdonos átvételével.
 
 Olvasd el munka előtt:
 

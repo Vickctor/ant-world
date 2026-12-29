@@ -38,6 +38,9 @@ export function browserSettings(): SettingsStore {
   return new LocalSettingsStore(browserStorage());
 }
 
+/** What lets the page sound: a mouse at its press, a finger only when it is lifted (M8-16). */
+const UNLOCKING = ['pointerdown', 'pointerup', 'keydown'] as const;
+
 /**
  * The game's sound, unlocked by the player's first click or key (the browser's rule); none
  * where the browser has no Web Audio.
@@ -51,16 +54,11 @@ function browserAudio(): WebAudioService | null {
       return null;
     }
   });
-  const unlock = (): void => {
-    audio.unlock();
-    if (!audio.ready) return;
-    window.removeEventListener('pointerdown', unlock, true);
-    window.removeEventListener('keydown', unlock, true);
-  };
+  const unlock = (): void => audio.unlock();
   // While the 3D view loads, once the first screen is up.
   setTimeout(() => audio.prepare(), 0);
-  window.addEventListener('pointerdown', unlock, true);
-  window.addEventListener('keydown', unlock, true);
+  // They stay: a tablet takes the sound away in the background, and the next touch gives it back.
+  for (const type of UNLOCKING) window.addEventListener(type, unlock, true);
   return audio;
 }
 

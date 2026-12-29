@@ -29,3 +29,10 @@
   border-radius: 16px 13px 17px 14px;
   cursor: pointer;
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .app {
+    min-height: 0;
+  }
+}

@@ -1,3 +1,4 @@
+import { useTouch } from '../../hooks/useTouch';
 import { t } from '../../i18n/t';
 import { CommandGlyph } from './CommandGlyph';
 import styles from './CommandGrid.module.css';
@@ -53,9 +54,11 @@ export function CommandGrid({ commands, auto }: CommandGridProps) {
 }
 
 function CommandButton({ command }: { command: Command }) {
-  const hint = command.key
-    ? `${command.hint} (${t('layout.cmd.key', { key: command.key })})`
-    : command.hint;
+  const touch = useTouch();
+  const hint =
+    command.key && !touch
+      ? `${command.hint} (${t('layout.cmd.key', { key: command.key })})`
+      : command.hint;
   return (
     <button
       type="button"

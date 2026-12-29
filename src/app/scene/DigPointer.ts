@@ -40,6 +40,11 @@ export class DigPointer implements DragTool {
     this.#scene()?.aimDig(null);
   }
 
+  cancel(): void {
+    this.#dig.drop();
+    this.#scene()?.aimDig(null);
+  }
+
   /** The outline under the pointer and the cursor; null when the tool is not armed. */
   hover(ndcX: number, ndcY: number): 'crosshair' | 'not-allowed' | null {
     const scene = this.#scene();

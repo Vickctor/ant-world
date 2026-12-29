@@ -60,6 +60,8 @@ export class SelectionView {
     minRadiusPx: PICK_RADIUS_PX,
     bodyRadiusMm: BODY_RADIUS_MM,
   };
+  /** A finger hits from this many times as far as the mouse (M8-16). */
+  reach = 1;
   #framing = 0;
   #lastPicked: number | null = null;
 
@@ -87,6 +89,7 @@ export class SelectionView {
     const { switcher, crowds, camera, viewportHeight } = this.#parts;
     if (switcher.switching) return -1;
     const target = this.#target;
+    target.minRadiusPx = PICK_RADIUS_PX * this.reach;
     target.ndcX = ndcX;
     target.ndcY = ndcY;
     target.heightPx = viewportHeight();

@@ -86,3 +86,42 @@
     font-size: 14px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .well {
+    width: 154px;
+    padding: 5px;
+    border-radius: 54px 50px 22px 26px;
+  }
+
+  .frame {
+    height: 136px;
+    border-radius: 50px 46px 16px 18px;
+  }
+
+  .map {
+    width: 144px;
+    height: 144px;
+    touch-action: none;
+  }
+
+  .switch {
+    margin-top: 5px;
+  }
+
+  .view {
+    height: 47px;
+    font-size: 15px;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 1100px) {
+  .well {
+    width: 138px;
+  }
+
+  .view {
+    font-size: 14px;
+  }
+}

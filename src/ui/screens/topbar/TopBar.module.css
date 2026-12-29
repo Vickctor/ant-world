@@ -157,3 +157,12 @@
     line-height: 13px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .tools > button,
+  .tools > div > button {
+    width: 44px;
+    height: 44px;
+  }
+}

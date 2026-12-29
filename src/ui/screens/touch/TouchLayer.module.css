@@ -1,0 +1,65 @@
+/* The hint by a held finger (M8-16): above everything, and no touch stops at it. */
+.hint {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: 300px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 16px;
+  line-height: 21px;
+  color: var(--cream);
+  background: var(--bark);
+  border: 2px solid var(--bark-frame);
+  border-radius: 16px 13px 17px 14px;
+  box-shadow: 0 6px 16px rgb(20 12 6 / 0.5);
+  pointer-events: none;
+}
+
+/* A tablet held upright: the console has no room there. */
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: none;
+  place-items: center;
+  padding: 24px;
+  background: rgb(42 27 18 / 0.86);
+}
+
+@media (orientation: portrait) {
+  .rotate {
+    display: grid;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  max-width: 26rem;
+  padding: 28px 32px;
+  text-align: center;
+  background: var(--paper);
+  border-radius: 30px 26px 32px 24px;
+  box-shadow: var(--paper-frame);
+}
+
+.card svg {
+  fill: none;
+  stroke: var(--bark-frame);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.card h2,
+.card p {
+  margin: 0;
+}
+
+.card h2 {
+  font-family: var(--font-heading);
+  font-size: 26px;
+}

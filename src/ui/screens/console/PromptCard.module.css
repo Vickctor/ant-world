@@ -128,3 +128,16 @@
     font-size: 14px;
   }
 }
+
+/* A touch screen (M8-16). */
+@media (pointer: coarse) {
+  .prompt .actions > button {
+    height: 42px;
+    padding: 0 18px;
+    font-size: 15px;
+  }
+
+  .key {
+    display: none;
+  }
+}

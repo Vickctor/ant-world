@@ -54,6 +54,20 @@ export function SelectionPanel({ prompts, picks, focus, summary }: SelectionPane
 }
 
 /**
+ * What the panel within `root` shows of its own, as a word that changes with it: '' while there is
+ * only the colony's summary. It looks as the style sheet does.
+ */
+export function pickedIn(root: Element): string {
+  const layers = root.querySelectorAll(`.${styles.layer}`);
+  for (let k = 0; k < layers.length - 1; k++) {
+    const card = layers[k]?.querySelector(`:scope > :not(.${styles.picked}), .${styles.body} > *`);
+    if (!(card instanceof HTMLElement)) continue;
+    return `${k} ${card.dataset.testid} ${card.querySelector('h2, h3')?.textContent}`;
+  }
+  return '';
+}
+
+/**
  * A card with its portrait to the left; the frame hides itself while the card draws nothing.
  * What has no portrait gets its icon there (M5-02j).
  */

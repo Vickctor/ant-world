@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import hill from '../../assets/console/hill.webp';
+import { useTouch } from '../../hooks/useTouch';
 import { t } from '../../i18n/t';
 import styles from './Console.module.css';
+import { SharedWell } from './SharedWell';
 
 export interface ConsoleProps {
   /** The buttons on the mound: the squads, posts and trails. */
@@ -21,6 +23,7 @@ export interface ConsoleProps {
  * stores, the work split, what is picked, and the commands.
  */
 export function Console(props: ConsoleProps) {
+  const touch = useTouch();
   return (
     <div className={styles.console} data-testid="console">
       <div className={styles.soil} aria-hidden="true">
@@ -36,8 +39,14 @@ export function Console(props: ConsoleProps) {
       <section className={styles.panels} aria-label={t('layout.console.label')}>
         {props.map}
         {props.stores}
-        {props.work}
-        {props.selection}
+        {touch && props.work ? (
+          <SharedWell work={props.work} selection={props.selection} />
+        ) : (
+          <>
+            {props.work}
+            {props.selection}
+          </>
+        )}
         {props.commands}
       </section>
     </div>
