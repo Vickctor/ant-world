@@ -2,6 +2,7 @@
 
 - **Állapot:** Elfogadva (MS-09b)
 - **Dátum:** 2026-12-16
+- **Módosítja:** [ADR-0158](0158-rovarok-jelolese.md) (állandó jel az ismert rovarok fölött)
 
 ## Kontextus
 

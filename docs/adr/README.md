@@ -161,6 +161,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0155](0155-kisebb-modellfajlok.md) | Kisebb modellfájlok | Elfogadva |
 | [0156](0156-visszajelzes-es-fustteszt.md) | Visszajelzés gomb és füstteszt videokártyás gépen | Elfogadva |
 | [0157](0157-tobb-rovar-a-feszek-korul.md) | Több rovar a fészek körül | Elfogadva |
+| [0158](0158-rovarok-jelolese.md) | A rovarok messziről látható jelölése | Elfogadva |
 
 ## Sablon
 

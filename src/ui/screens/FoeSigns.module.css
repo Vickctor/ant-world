@@ -11,7 +11,8 @@
 
 .paper {
   position: absolute;
-  bottom: 26px;
+  /* Over the insect's pin (insectMarkShapes.ts). */
+  bottom: 34px;
   left: 0;
   width: max-content;
   max-width: 15rem;

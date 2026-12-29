@@ -2,12 +2,14 @@ import type { FoeController } from '@application/controllers/FoeController';
 import type { PreyController } from '@application/controllers/PreyController';
 import type { ScreenAnchor } from '@application/ScreenAnchor';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
+import { PREY_KINDS } from '@domain/prey/PreyBalance';
 import { SNAPSHOT_POSE_FLOATS } from '@domain/sim/RenderSnapshot';
 import { REGION_SURFACE } from '@domain/world/Region';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { ANT_LOOK_ROWS } from '@view3d/crowd/antColors';
 import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
+import { InsectMarks } from '@view3d/garden/InsectMarks';
 import {
   type DataTexture,
   Group,
@@ -32,10 +34,11 @@ const PICK_RADIUS_PX = 14;
 /** …and from this far while a squad is commanded: it is small, and walks. */
 const AIM_RADIUS_PX = 32;
 const BODY_RADIUS_MM = 3;
+const SPIDER = PREY_KINDS.indexOf('spider');
 
 /**
  * The garden's living insects (MS-08, ADR-0065): a crowd for each kind, drawn like the ants
- * from a snapshot of their own, and the ring round the picked one.
+ * from a snapshot of their own, the pins over them (M8-14), and the ring round the picked one.
  */
 export class PreyLayer {
   readonly object = new Group();
@@ -44,10 +47,12 @@ export class PreyLayer {
   readonly #foes: FoeController | null;
   readonly #crowds: readonly RegionCrowd[];
   readonly #ring = new SelectionHighlight();
+  readonly #marks: InsectMarks;
   readonly #position = new Vector3();
   /** Seconds the camera has been going to the insect to show. */
   #ledS = 0;
   readonly #quaternion = new Quaternion();
+  #drawnKind = -1;
   readonly #target: { -readonly [K in keyof PickTarget]: PickTarget[K] } = {
     ndcX: 0,
     ndcY: 0,
@@ -78,11 +83,21 @@ export class PreyLayer {
           lod,
         }),
     );
+    this.#marks = new InsectMarks(snapshots.current.antId.length);
     this.object.name = 'Prey';
     this.object.add(...this.#crowds.map((crowd) => crowd.object), this.#ring.object);
+    this.object.add(this.#marks.object);
   }
 
-  /** The id of the insect drawn nearest (ndcX, ndcY), or −1; `aiming` reaches farther. */
+  /** The insect whose pin is at (ndcX, ndcY), or −1: the pins are over everything else. */
+  pickMark(ndcX: number, ndcY: number): number {
+    return this.#marks.pick(ndcX, ndcY);
+  }
+
+  /**
+   * The insect whose pin is at (ndcX, ndcY), else the one drawn nearest it, or −1; `aiming`
+   * reaches farther.
+   */
   pick(
     camera: PerspectiveCamera,
     ndcX: number,
@@ -90,6 +105,8 @@ export class PreyLayer {
     heightPx: number,
     aiming: boolean,
   ): number {
+    const pinned = this.pickMark(ndcX, ndcY);
+    if (pinned >= 0) return pinned;
     const target = this.#target;
     target.minRadiusPx = aiming ? AIM_RADIUS_PX : PICK_RADIUS_PX;
     target.ndcX = ndcX;
@@ -114,12 +131,28 @@ export class PreyLayer {
     this.#showRing(dt);
   }
 
-  /** Per frame, once the camera stands: the marks' places on the screen; none without a camera. */
-  placeSigns(camera: PerspectiveCamera | null, heightPx: number): void {
-    if (!this.#foes) return;
+  /**
+   * Per frame, once the camera stands: the pins, and the signs' places on the screen; none
+   * without a camera. `pinned`: false at an ant's eye, where the pins are not there for her.
+   */
+  placeSigns(camera: PerspectiveCamera | null, heightPx: number, pinned: boolean): void {
     camera?.updateMatrixWorld();
+    this.#pin(pinned ? camera : null, heightPx);
+    if (!this.#foes) return;
     this.#placeSign(this.#foes.marked, camera, heightPx);
     this.#placeSign(this.#foes.pointed, camera, heightPx);
+  }
+
+  /** A pin over each insect drawn in this frame. */
+  #pin(camera: PerspectiveCamera | null, heightPx: number): void {
+    const marks = this.#marks;
+    const { antId, antCount } = this.#snapshots.current;
+    marks.begin(camera, heightPx);
+    for (let slot = 0; camera && slot < antCount; slot++) {
+      const id = antId[slot] ?? -1;
+      if (this.#drawnAt(id) >= 0) marks.add(id, this.#position, this.#drawnKind === SPIDER);
+    }
+    marks.end();
   }
 
   #placeSign(anchor: ScreenAnchor, camera: PerspectiveCamera | null, heightPx: number): void {
@@ -132,11 +165,13 @@ export class PreyLayer {
     else anchor.place(((x + 1) * heightPx * camera.aspect) / 2, ((1 - y) * heightPx) / 2);
   }
 
-  /** The drawn pose of insect `id` into the scratch; its scale, or −1 when it is not drawn. */
+  /** The drawn pose and kind of insect `id` into the scratch; its scale, or −1: not drawn. */
   #drawnAt(id: number): number {
-    for (const crowd of this.#crowds) {
-      const scale = crowd.poseOf(id, this.#position, this.#quaternion);
-      if (scale >= 0) return scale;
+    for (let kind = 0; kind < this.#crowds.length; kind++) {
+      const scale = this.#crowds[kind]?.poseOf(id, this.#position, this.#quaternion) ?? -1;
+      if (scale < 0) continue;
+      this.#drawnKind = kind;
+      return scale;
     }
     return -1;
   }
@@ -171,6 +206,7 @@ export class PreyLayer {
   dispose(): void {
     for (const crowd of this.#crowds) crowd.dispose();
     this.#ring.dispose();
+    this.#marks.dispose();
   }
 
   #showRing(dt: number): void {
