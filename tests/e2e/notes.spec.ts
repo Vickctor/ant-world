@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { openColony } from './support/newColony';
+import { startAt } from './support/startAt';
 
 /**
  * Decision notes (M2-06b, ADR-0039): when the larvae want protein, the journal asks among the
@@ -14,6 +15,8 @@ test('a note asks, an answer shifts the work, and a slider ends it', async ({ pa
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  // With rain on its way the journal asks about that first: none comes at this hour.
+  await startAt(page, '2026-07-01T10:00:00Z');
   await openColony(page, '/?debug&backend=webgl2&seed=5&phase=established');
   await expect(page.getByTestId('view-switch')).toHaveAttribute('data-view', 'garden', {
     timeout: 20_000,

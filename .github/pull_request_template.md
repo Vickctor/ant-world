@@ -17,7 +17,8 @@
 
 ## Ellenőrzés
 
-- [ ] CI zöld (Biome, típusellenőrzés, architektúra-teszt, tesztek, build, füstteszt)
+- [ ] CI zöld (Biome, típusellenőrzés, architektúra-teszt, tesztek, build)
+- [ ] Az érintett e2e tesztek helyben zöldek (a füstteszt csak merge után fut)
 - [ ] Új modellosztályokhoz egységteszt, új szabályokhoz lépésméret-függetlenségi teszt
 - [ ] Teljesítménykeret rendben (ha érinti: mért számok lent)
 - [ ] Felületi szöveg csak az `i18n`-ben
