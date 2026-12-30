@@ -128,7 +128,7 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
   /** Lays the scan on the soil, as much as `shows` (crumbs, grit, bumps); returns its colour. */
   #scanned(surface: SoilSurface, shows: Node<'vec3'>): Node<'vec3'> {
     const { scan, close } = surface;
-    if (surface.flat) return this.#flat(scan, shows);
+    if (surface.flat) return this.#flat(surface, shows);
     // The film's earth fills the picture: only what a pixel shows is read (five reads, not fourteen).
     const from = close ? (FILM ? 'steep' : 'round') : 'front';
     const at = positionLocal as Node<'vec3'>;
@@ -154,13 +154,16 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
   }
 
   /** The same crumbs on earth that looks straight at the viewer: laid from the front, no grit. */
-  #flat(scan: ScanMaps, shows: Node<'vec3'>): Node<'vec3'> {
+  #flat({ scan, close }: SoilSurface, shows: Node<'vec3'>): Node<'vec3'> {
     const at = positionLocal as Node<'vec3'>;
     const crumbs = project(scan, TILE_MM.crumbs, at, vec3(0, 0, 1) as Node<'vec3'>, 'front');
     const own = mix(float(1), float(FAR_RELIEF), fromAfar());
     this.aoNode = mix(float(1), softened(crumbs.arm), shows.x.mul(own));
-    const bent = mix(vec3(0, 0, 1), crumbs.normal, shows.z.mul(own));
-    this.normalNode = transformNormalToView(normalize(bent));
+    // As smooth as the slice it goes on from.
+    if (close) {
+      const bent = mix(vec3(0, 0, 1), crumbs.normal, shows.z.mul(own));
+      this.normalNode = transformNormalToView(normalize(bent));
+    }
     const earth = untiled(scan, crumbs.tone, at.xy as Node<'vec2'>, TILE_MM.crumbs);
     return mix(vec3(1), earth, shows.x) as Node<'vec3'>;
   }
