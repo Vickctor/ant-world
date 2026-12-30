@@ -45,6 +45,10 @@ class FakeArchive implements SaveArchive {
     return new Uint8Array([save.savedAt % 256]);
   }
 
+  async latestFile(): Promise<null> {
+    return null;
+  }
+
   async readFile(): Promise<FileResult> {
     return this.file;
   }

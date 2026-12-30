@@ -1,4 +1,3 @@
-import type { ProfileController } from '@application/controllers/ProfileController';
 import { settleQuality } from '@application/deviceTier';
 import type { NewGameChoice } from '@application/newGame';
 import type { SettingsStore } from '@application/ports/SettingsStore';
@@ -11,12 +10,15 @@ import { keepFiles } from '@infrastructure/offline/keepFiles';
 import { IndexedDbSaveRepository } from '@infrastructure/persistence/IndexedDbSaveRepository';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { LoadingScreen, type LoadingStage } from '@ui/screens/LoadingScreen';
+import type { ProfileMenuProps } from '@ui/screens/profile/ProfileMenu';
 import { StartNotice } from '@ui/screens/StartNotice';
+import { TakenNotice } from '@ui/screens/start/TakenNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
 import { browserPlatform, browserProfile, browserSettings } from './browserPlatform';
 import { chooseGame, type Loaded } from './chooseGame';
+import { browserCloud } from './cloud/browserCloud';
 import { feedbackFacts } from './feedbackFacts';
 import { GameContainer } from './GameContainer';
 import { GameScreen } from './GameScreen';
@@ -41,8 +43,9 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 type Show = (node: ReactNode) => void;
 
 /**
- * Starts the game: waits for this tab's turn, loads the save, asks on the start page
- * whether to go on with it (MF-02a), or about a new colony where there is none (M2-03), then runs and saves the colony. A save that cannot be loaded stops
+ * Starts the game: waits for this tab's turn, loads the save, asks on the start page whether to
+ * go on with it or with the cloud's (MF-02a, ADR-0168), or about a new colony where there is none
+ * (M2-03), then runs and saves the colony. A save that cannot be loaded stops
  * the start, so it is never overwritten.
  */
 export async function startGame(root: HTMLElement): Promise<void> {
@@ -57,7 +60,10 @@ export async function startGame(root: HTMLElement): Promise<void> {
 
   const { repository, loaded } = await loadSave();
   const profile = browserProfile();
-  const options = await chooseGame(launch, loaded, startScreens(show, repository, profile));
+  // The debug URL's colonies never go up.
+  const cloud = launch.debug ? null : browserCloud(repository, profile);
+  const screens = startScreens({ show, archive: repository, profile, cloud });
+  const options = await chooseGame(launch, loaded, screens);
   if (!options) return;
 
   const settings = browserSettings();
@@ -65,19 +71,26 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const game = createGame(options, repository, settings);
   if (scene3d) show(<LoadingScreen stage="code" />);
   const { view, scene } = await sceneOf(game, scene3d, launch);
-  const screen = gameScreen(game, view, scene, machine, profile);
+  const screen = gameScreen(game, view, scene, machine, { profile, cloud: cloud?.controller });
   const stopSaving = saveOnLeaving(game);
   // The 3D view warms up first (shaders), so its long first frame is not taken for an
   // absence; a view that takes too long, or fails, does not hold the colony up.
   if (view) await loadView(view, (stage) => show(under(screen, stage)));
   show(under(screen, null));
   game.start();
+  const stopSending = cloud?.play(game, () => {
+    // The other device's turn (ADR-0168): this copy must not run on beside it, nor be saved.
+    game.saves?.stop();
+    game.loop.stop();
+    show(under(screen, null, true));
+  });
   // Asked after a new colony, and at every start until the browser gives it (M2-04).
   void game.savesPage?.controller.checkPersistence(true);
   if (import.meta.env.PROD) void keepFiles(import.meta.env.BASE_URL);
 
   import.meta.hot?.dispose(async () => {
     stopSaving();
+    stopSending?.();
     game.dispose();
     view?.dispose();
     await game.saves?.saveNow();
@@ -108,7 +121,7 @@ function gameScreen(
   view: GameView | null,
   scene: ReactNode,
   machine: BrowserMachine,
-  profile: ProfileController,
+  profile: Pick<ProfileMenuProps, 'profile' | 'cloud'>,
 ): ReactNode {
   return (
     <GameScreen
@@ -120,19 +133,23 @@ function gameScreen(
       onNewGame={(choice) => void startOver(game, choice)}
       onDebugColony={(workers) => void debugColony(game, workers)}
       onReload={reloadStraightOn}
-      profile={{ profile, onToStart: () => window.location.reload() }}
+      profile={{ ...profile, onToStart: () => window.location.reload() }}
       softwareDrawing={machine.software && !game.debug}
       feedback={feedbackFacts(game, machine, view)}
     />
   );
 }
 
-/** The game's screen, under the loading screen while there is a `stage`; the same tree always. */
-function under(screen: ReactNode, stage: LoadingStage | null): ReactNode {
+/**
+ * The game's screen, under the loading screen while there is a `stage`, or under the notice that
+ * another device took the colony over; the same tree always.
+ */
+function under(screen: ReactNode, stage: LoadingStage | null, taken = false): ReactNode {
   return (
     <>
       {screen}
       {stage && <LoadingScreen stage={stage} />}
+      {taken && <TakenNotice onHere={() => window.location.reload()} />}
     </>
   );
 }

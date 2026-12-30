@@ -1,3 +1,4 @@
+import type { CloudController } from '@application/controllers/CloudController';
 import type { ProfileController } from '@application/controllers/ProfileController';
 import {
   type PlayerProfile,
@@ -10,18 +11,21 @@ import { useEscape } from '../../hooks/useEscape';
 import { useRoomBelow } from '../../hooks/useRoomBelow';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
+import { CloudSection } from './CloudSection';
 import styles from './ProfileMenu.module.css';
 
 export interface ProfileMenuProps {
   readonly profile: ProfileController;
+  /** Signing in for several devices (ADR-0168); absent with the debug URL. */
+  readonly cloud?: CloudController | undefined;
   /** Leaves the game for the start page; absent on that page itself. */
   readonly onToStart?: (() => void) | undefined;
 }
 
-/** The player's picture, top right, and the page it opens: the name and the picture (MF-02a). */
-export function ProfileMenu({ profile, onToStart }: ProfileMenuProps) {
+/** The player's picture, top right, and the page it opens: the name, the picture and the other devices. */
+export function ProfileMenu({ profile, cloud, onToStart }: ProfileMenuProps) {
   const vm = useViewModel(profile);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => Boolean(cloud?.getSnapshot().offered));
   const close = useCallback(() => setOpen(false), []);
   useEscape(open ? close : null);
   const fitRoom = useRoomBelow();
@@ -58,7 +62,7 @@ export function ProfileMenu({ profile, onToStart }: ProfileMenuProps) {
           <h2 className={styles.title}>{t('profile.title')}</h2>
           <NameRow vm={vm} profile={profile} />
           <PictureRow vm={vm} profile={profile} />
-          <p className={styles.hint}>{t('profile.hint')}</p>
+          {cloud ? <CloudSection cloud={cloud} /> : null}
           {onToStart && (
             <div className={styles.leave}>
               <button

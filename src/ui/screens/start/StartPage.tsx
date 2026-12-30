@@ -1,4 +1,3 @@
-import type { ProfileController } from '@application/controllers/ProfileController';
 import type { DifficultyId, NameOffers, NewGameChoice } from '@application/newGame';
 import type { SaveSummary } from '@application/saves/saveSummary';
 import { useState } from 'react';
@@ -7,19 +6,23 @@ import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger, formatSavedAt } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { NewGameDialog } from '../NewGameDialog';
-import { ProfileMenu } from '../profile/ProfileMenu';
+import { ProfileMenu, type ProfileMenuProps } from '../profile/ProfileMenu';
+import { type StartNoteId, StartNotes } from './StartNotes';
 import styles from './StartPage.module.css';
 
 export interface StartPageProps {
-  readonly profile: ProfileController;
-  /** The saved colony, and when it was saved. */
-  readonly colony: SaveSummary;
-  readonly savedAt: number;
+  readonly profile: ProfileMenuProps;
+  /** The colony that goes on, and when it was saved; null when there is none to show. */
+  readonly colony: { readonly summary: SaveSummary; readonly savedAt: number } | null;
+  /** What the player has to know before choosing. */
+  readonly notes: readonly StartNoteId[];
   readonly names: NameOffers;
   readonly difficulty: DifficultyId;
   readonly onContinue: () => void;
-  /** Puts the saved colony aside for a new one; false if that failed, and nothing changed. */
-  readonly onNewGame: (choice: NewGameChoice) => Promise<boolean>;
+  /** A new colony, over the one shown; absent where none may start. */
+  readonly onNewGame?: ((choice: NewGameChoice) => void) | undefined;
+  /** Looks again at what there is; absent where that changes nothing. */
+  readonly onAgain?: (() => void) | undefined;
 }
 
 type Step = 'choose' | 'confirm' | 'name';
@@ -30,49 +33,51 @@ type Step = 'choose' | 'confirm' | 'name';
  * game.
  */
 export function StartPage(props: StartPageProps) {
-  const { name } = useViewModel(props.profile);
+  const { profile, colony, notes, onNewGame, onAgain } = props;
+  const { name } = useViewModel(profile.profile);
   const [step, setStep] = useState<Step>('choose');
-  const [failed, setFailed] = useState(false);
-  const start = async (choice: NewGameChoice) => {
-    if (await props.onNewGame(choice)) return;
-    setFailed(true);
-    setStep('choose');
-  };
   return (
     <main className={styles.screen} data-testid="start-page">
       <div className={styles.profile}>
-        <ProfileMenu profile={props.profile} />
+        <ProfileMenu {...profile} />
       </div>
       <div className={styles.middle}>
         <h1 className={styles.title}>{t('startPage.title')}</h1>
         <p className={styles.greeting}>
           {name ? t('startPage.greeting', { name }) : t('startPage.greetingNoName')}
         </p>
-        <ContinueButton {...props} />
-        {step === 'confirm' ? (
-          <ConfirmNew onYes={() => setStep('name')} onNo={() => setStep('choose')} />
-        ) : (
+        <StartNotes notes={notes} />
+        {colony && <ContinueButton {...colony} onContinue={props.onContinue} />}
+        {onAgain && (
           <button
             type="button"
             className={styles.newGame}
-            onClick={() => setStep('confirm')}
+            onClick={onAgain}
+            data-testid="start-again"
+          >
+            {t('startPage.again')}
+          </button>
+        )}
+        {onNewGame && step !== 'confirm' && (
+          <button
+            type="button"
+            className={styles.newGame}
+            onClick={() => setStep(colony ? 'confirm' : 'name')}
             data-testid="start-new-game"
           >
             {t('startPage.newGame')}
           </button>
         )}
-        {failed && (
-          <p className={styles.failed} role="alert">
-            {t('startPage.keepFailed')}
-          </p>
+        {step === 'confirm' && (
+          <ConfirmNew onYes={() => setStep('name')} onNo={() => setStep('choose')} />
         )}
       </div>
       <img className={styles.hill} src={hill} alt="" />
-      {step === 'name' && (
+      {step === 'name' && onNewGame && (
         <NewGameDialog
           names={props.names}
           difficulty={props.difficulty}
-          onStart={(choice) => void start(choice)}
+          onStart={onNewGame}
           onCancel={() => setStep('choose')}
         />
       )}
@@ -81,7 +86,12 @@ export function StartPage(props: StartPageProps) {
 }
 
 /** The colony by its name, its day and its ants, so the player knows which one goes on. */
-function ContinueButton({ colony, savedAt, onContinue }: StartPageProps) {
+function ContinueButton(props: {
+  readonly summary: SaveSummary;
+  readonly savedAt: number;
+  readonly onContinue: () => void;
+}) {
+  const { summary: colony, savedAt, onContinue } = props;
   const line = t('startPage.colonyLine', {
     day: formatInteger(colony.day),
     workers: formatInteger(colony.workers),

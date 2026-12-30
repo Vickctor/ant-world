@@ -66,6 +66,7 @@ Külső csomagok:
 | `three` | csak a `view3d`-ben, és ott is csak a `view3d/gfx/three.ts` kapun át (az addonok, pl. a `GLTFLoader`, a `view3d/gfx` más fájljaiban) |
 | `react`, `react-dom`, `zustand` | `ui`, `app` |
 | `idb` | `infrastructure` |
+| `uqr` | `ui` (a másik eszköz QR-kódja, ADR-0168) |
 | `@fontsource/alegreya`, `@fontsource/alegreya-sans` | `ui` (a konzol betűi helyi fájlból, ADR-0105) |
 | `@gltf-transform/*`, `meshoptimizer` | csak a `tools/` alatt (asset-build); a `src` alatt sehol |
 | `fake-indexeddb` | csak a `tests/` alatt (az IndexedDB a Node-ban); a `src` alatt sehol |
@@ -211,6 +212,7 @@ hangyavilag/
       time/                 BrowserWallClock, BrowserCalendar (a gép időzónája; az M4-től debug dátumeltolással),
                             RafFrameScheduler
       settings/             LocalSettingsStore (a gép beállításai a localStorage-ban, M1-12), LocalProfileStore (a játékos neve és képe, MF-02a)
+      cloud/                HttpCloudVault (a felhő a hálózaton), SaveSealer (titkosítás), LocalCloudAccountStore (a belépés), ADR-0168
       offline/              keepFiles (a public/sw.js service worker bejegyzése, ADR-0153)
       feedback/             BrowserMachine (a gép adatai a visszajelzéshez, ADR-0156)
       graphics/             GraphicsProbe (a gép grafikájának próbája az első induláskor, ADR-0150)
@@ -1254,6 +1256,7 @@ interface Migration { readonly from: number; readonly to: number; migrate(raw: u
 - **Mentések oldala** (`SavesController`, `SavesPresenter`, `ui/screens/saves`): a beállításokból nyílik. Export és import fájlba, a napi másolatok és a csere előtti állapot visszatöltése, kétszeri megerősítéssel. A csere: mentés most → a `SaveService` megáll → a futó játék csere előtti állapot lesz → a következő a gyűrű élére kerül, egy tranzakcióban → újratöltés. Ugyanez az oldal más fejléccel a helyreállító oldal, ahol a gyűrű sérült másolatai nyersen letölthetők.
 - **Több fül:** a `WebLocksTabLock` (`hangyavilag-colony` zár) biztosítja, hogy egyszerre csak egy fül szimuláljon. A második fül üzenetet mutat, és átveszi a játékot, amikor az első bezárul. A zárat nem vesszük el erővel.
 - **Indítás** (`app/chooseGame`): a játékos által a futó játékból kért új kolónia (a futó előbb csere előtti állapot lesz), aztán a debug URL új játéka (`&seed=`, `&phase=`, `&ants=`, `&difficulty=`; párbeszéd és kolónianév nélkül), aztán a mentés a kezdőképernyőről (MF-02a, [ADR-0166](adr/0166-kezdokepernyo-es-profil.md); a `?debug` és a játék saját újratöltése, `app/straightOn`, átugorja), és mentés nélkül az új játék párbeszéd (M2-03). Az új kolónia a futó játék fölött újratöltéssel indul: a játék előbb ment, a választás a lap munkamenet-tárolójában várja meg a következő indulást (`app/newGameRequest`).
+- **Felhő** ([ADR-0168](adr/0168-belepes-es-felhomentes.md)): az `application/cloud` szabályai a `CloudVault` és a `CloudAccountStore` porton át dolgoznak. A `CloudStart` induláskor eldönti, hogy az itteni vagy a felhőben lévő kolónia folytatódik; a `CloudSync` a már elmentett állapotot küldi fel, a `SaveService`-től függetlenül; a `CloudController` léptet be és ki. Az `app/cloud/browserCloud` köti össze őket a lappal; `?debug` címnél nincs felhő.
 - **Tartósság:** minden indulás után, amíg a böngésző meg nem adja, `navigator.storage.persist()` kérés (`BrowserStoragePersistence`); így az első az új kolónia után jön. A beállítások sora mutatja az eredményt, és tartósság nélkül exportot javasol.
 - **Bélyegzők** (17-es séma, M2-07): a `progress.stamps` tartja a megszerzetteket (azonosító és percre kerekített kerti idő), a látottak számát, a megkóstolt élelemfajtákat, az előző lépés esőjét és a napló kezdetét; a `chronicle.lastAbsence.stamps` a távollétben kapottakat. Egy régebbi mentés napló nélkül töltődik be: a napló az első lépéssel kezdődik, és ami bizonyítható (kikelt dolgozó, csúcslétszám, ismert levéltetvek, meglévő fiókák), azonnal jár.
 - **Kamrák** (27-es séma, M3-02, [ADR-0055](adr/0055-feszekepitesz-es-kamrajeloles.md)): a jelölések `purpose` mezőt kapnak, a `world.zones` a kiásott kamrák listája a tervrajzéi után. A `V26_TO_V27` a régi jelöléseket cél nélküli téglalapnak veszi.

@@ -116,11 +116,6 @@
   border-color: var(--gold);
 }
 
-.failed {
-  margin: var(--space-3) 0 0;
-  color: var(--gauge-low);
-}
-
 .hill {
   position: absolute;
   bottom: -12px;

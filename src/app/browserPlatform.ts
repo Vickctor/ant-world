@@ -71,7 +71,7 @@ function browserAudio(): WebAudioService | null {
 }
 
 /** The browser's local storage, or none where it is refused (some private modes). */
-function browserStorage(): KeyValueStorage | null {
+export function browserStorage(): KeyValueStorage | null {
   try {
     return window.localStorage;
   } catch {

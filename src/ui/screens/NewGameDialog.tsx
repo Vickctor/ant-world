@@ -21,14 +21,17 @@ export interface NewGameDialogProps {
   readonly difficulty: DifficultyId;
   readonly onStart: (choice: NewGameChoice) => void;
   /** Closes the dialog; absent where there is no colony to go back to. */
-  readonly onCancel?: () => void;
+  readonly onCancel?: (() => void) | undefined;
+  /** The way to a colony on another device (ADR-0168), where the player may have one. */
+  readonly onSignIn?: (() => void) | undefined;
 }
 
 /**
  * The new-game dialog (M2-03, ADR-0035): the colony's and the queen's name, the mode and the
  * year (M4-01: a garden year or the real calendar), which hold for the colony's whole life.
  */
-export function NewGameDialog({ names, difficulty: first, onStart, onCancel }: NewGameDialogProps) {
+export function NewGameDialog(props: NewGameDialogProps) {
+  const { names, difficulty: first, onStart, onCancel, onSignIn } = props;
   const [colony, setColony] = useState(() => names.colony());
   const [queen, setQueen] = useState(() => names.queen());
   const [difficulty, setDifficulty] = useState(first);
@@ -82,22 +85,42 @@ export function NewGameDialog({ names, difficulty: first, onStart, onCancel }: N
         />
         <DifficultyChoice value={difficulty} onChange={setDifficulty} />
         <YearChoice value={year} onChange={setYear} />
-        <div className={styles.actions}>
-          <button
-            type="submit"
-            className={styles.start}
-            disabled={!(colonyOk && queenOk)}
-            data-testid="new-game-start"
-          >
-            {t('newGame.start')}
-          </button>
-          {onCancel && (
-            <button type="button" className={styles.cancel} onClick={onCancel}>
-              {t('newGame.cancel')}
-            </button>
-          )}
-        </div>
+        <Actions ready={colonyOk && queenOk} onCancel={onCancel} onSignIn={onSignIn} />
       </form>
+    </div>
+  );
+}
+
+function Actions(props: {
+  ready: boolean;
+  onCancel: NewGameDialogProps['onCancel'];
+  onSignIn: NewGameDialogProps['onSignIn'];
+}) {
+  return (
+    <div className={styles.actions}>
+      <button
+        type="submit"
+        className={styles.start}
+        disabled={!props.ready}
+        data-testid="new-game-start"
+      >
+        {t('newGame.start')}
+      </button>
+      {props.onCancel && (
+        <button type="button" className={styles.cancel} onClick={props.onCancel}>
+          {t('newGame.cancel')}
+        </button>
+      )}
+      {props.onSignIn && (
+        <button
+          type="button"
+          className={styles.cancel}
+          onClick={props.onSignIn}
+          data-testid="new-game-sign-in"
+        >
+          {t('cloud.haveColony')}
+        </button>
+      )}
     </div>
   );
 }

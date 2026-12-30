@@ -47,6 +47,7 @@ const CONFINED_PACKAGES: Readonly<Record<string, readonly Layer[]>> = {
   'react-dom': ['ui', 'app'],
   zustand: ['ui', 'app'],
   idb: ['infrastructure'],
+  uqr: ['ui'],
   '@fontsource/alegreya': ['ui'],
   '@fontsource/alegreya-sans': ['ui'],
   '@gltf-transform/core': [],

@@ -1,4 +1,4 @@
-import { chooseGame, type Loaded, type StartScreens } from '@app/chooseGame';
+import { chooseGame, type Loaded, type SavedGame, type StartScreens } from '@app/chooseGame';
 import type { LaunchOptions } from '@app/launchOptions';
 import type { NewGameChoice } from '@application/newGame';
 import type { SaveProblem } from '@application/ports/SaveRepository';
@@ -58,13 +58,10 @@ function screens(
   const shown: string[] = [];
   const failed: SaveProblem[][] = [];
   const start: StartScreens = {
-    welcome: () => {
-      shown.push('welcome');
-      return Promise.resolve(welcomed);
-    },
-    askNewGame: () => {
-      shown.push('new-game');
-      return Promise.resolve(choice);
+    welcome: (saved) => {
+      shown.push(saved ? 'welcome' : 'new-game');
+      if (saved && !welcomed) return Promise.resolve({ kind: 'go-on', saved });
+      return Promise.resolve({ kind: 'new', choice: welcomed ?? choice });
     },
     restore: (problems) => {
       shown.push('restore');
@@ -94,6 +91,13 @@ describe('chooseGame', () => {
 
     expect(game).toMatchObject({ ...CHOICE, resume: null });
     expect(shown).toEqual(['welcome']);
+  });
+
+  it("goes on with the other device's colony where there is none here", async () => {
+    const { start } = screens();
+    const saved: SavedGame = { ...LOADED.result, copy: 0 } as SavedGame;
+    start.welcome = () => Promise.resolve({ kind: 'go-on', saved });
+    expect((await chooseGame(launch(), EMPTY, start))?.resume).toMatchObject({ game: SAVED });
   });
 
   it('goes straight on after a reload the game asked for, once, and with the debug URL', async () => {

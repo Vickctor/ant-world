@@ -114,13 +114,6 @@
   cursor: pointer;
 }
 
-.hint {
-  margin: 0;
-  font-size: var(--text-xs);
-  font-style: italic;
-  color: var(--ink-soft);
-}
-
 .leave {
   margin-top: var(--space-3);
   padding-top: var(--space-3);
