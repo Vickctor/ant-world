@@ -1,5 +1,9 @@
 import type { ChamberController } from '@application/controllers/ChamberController';
-import type { ChamberCardModel, ChamberViewModel } from '@application/presenters/ChamberPresenter';
+import type {
+  ChamberCardModel,
+  ChamberViewModel,
+  MouldCause,
+} from '@application/presenters/ChamberPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useCallback } from 'react';
 import { Fact, InfoCard } from '../components/InfoCard';
@@ -38,6 +42,7 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
         {t(`chamber.about.${kind}`)} {card.queen && t('chamber.queen')}{' '}
         {card.winter && <span data-testid="chamber-card-winter">{t('chamber.winter')}</span>}
       </p>
+      {card.mould && <Mould mould={card.mould} />}
       <dl className={styles.facts}>
         <Contents card={card} />
         {card.winter && (
@@ -72,11 +77,6 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           {t('chamber.winterCrowded')}
         </p>
       )}
-      {card.mouldy && (
-        <p className={styles.state} data-testid="chamber-card-mould">
-          {t('chamber.mouldy')}
-        </p>
-      )}
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
@@ -84,6 +84,29 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
         </p>
       )}
     </InfoCard>
+  );
+}
+
+/** Why mould grows in the nest, and what helps against it (M10-03). */
+function Mould({ mould }: { readonly mould: MouldCause }) {
+  const { wet, waste } = mould;
+  const from = formatInteger(mould.wetFromPercent);
+  return (
+    <p className={styles.state} data-testid="chamber-card-mould">
+      {wet &&
+        t(wet.here ? 'chamber.mould.wetHere' : 'chamber.mould.wetOther', {
+          name: t(`chamber.name.${wet.sunny ? 'sun' : wet.use}`),
+          cm: formatInteger(wet.depthCm),
+          percent: formatInteger(wet.percent),
+          from,
+        })}{' '}
+      {waste &&
+        t('chamber.mould.waste', {
+          waste: formatInteger(waste.mg),
+          from: formatInteger(waste.fromMg),
+        })}
+      {!wet && !waste && t('chamber.mould.left')}
+    </p>
   );
 }
 

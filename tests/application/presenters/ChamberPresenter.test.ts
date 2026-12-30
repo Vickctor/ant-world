@@ -36,6 +36,7 @@ function setup() {
     crowded: false,
     full: { sugar: false, protein: false },
     treasury: null,
+    mould: null,
   };
   const port = { query: () => info } as unknown as SimulationPort;
   const controller = new ChamberController(port);
@@ -68,6 +69,34 @@ describe('the chamber card', () => {
     food.sugar.mg = 62;
     presenter.refresh();
     expect(presenter.getSnapshot().card?.food?.sugarMg).toBe(62);
+  });
+});
+
+describe('why mould grows, on the card', () => {
+  const store = (moisture: number) => chamber(0, 10, { use: 'store', mouldy: true, moisture });
+  const brood = (moisture: number) => chamber(1, 40, { use: 'brood', depthMm: 36, moisture });
+  const cause = (here: number, there: number, wasteMg = 9) => {
+    const mould = { wetFrom: 0.8, wasteMg, wasteFromMg: 185 };
+    const info = { chambers: [store(here), brood(there)], treasury: null, mould };
+    const port = { query: () => info } as unknown as SimulationPort;
+    const controller = new ChamberController(port);
+    const presenter = new ChamberPresenter(port, controller);
+    controller.openAt(10, 10);
+    return presenter.getSnapshot().card?.mould;
+  };
+
+  it('names this chamber when it is soaked, else the wettest one that is', () => {
+    expect(cause(0.82, 0.95)?.wet).toMatchObject({ here: true, use: 'store', percent: 82 });
+    expect(cause(0.72, 0.88)).toMatchObject({
+      wet: { here: false, use: 'brood', depthCm: 4, percent: 88 },
+      waste: null,
+      wetFromPercent: 80,
+    });
+  });
+
+  it('blames piled up waste, and nothing once the nest is dry and clean', () => {
+    expect(cause(0.5, 0.5, 200)).toMatchObject({ wet: null, waste: { mg: 200, fromMg: 185 } });
+    expect(cause(0.72, 0.79)).toMatchObject({ wet: null, waste: null });
   });
 });
 
