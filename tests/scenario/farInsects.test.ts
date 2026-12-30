@@ -1,9 +1,12 @@
 import { GameContainer } from '@app/GameContainer';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
+import { HUNT_BALANCE } from '@content/balance/hunt';
+import { PREY_BALANCE } from '@content/balance/prey';
 import { BIG_FOREST } from '@content/blueprints/bigForest';
 import { FOREST } from '@content/blueprints/forest';
 import type { DomainEvent } from '@domain/core/DomainEvent';
 import { PREY_MEAT } from '@domain/hunt/preyMeat';
+import { STEP_FIGHT } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { ForestRegions } from '@domain/world/ForestRegions';
 import { REGION_PLANT } from '@domain/world/Region';
@@ -46,6 +49,24 @@ function bootKnowing() {
   );
 }
 
+/** Each ant's distance from insect `id` when it first bites it (mm), noted by `look`. */
+function firstBites(game: GameContainer, id: number) {
+  const { agents, moves } = game.work.labor;
+  const gaps = new Map<number, number>();
+  const at = new Float32Array(3);
+  const look = () => {
+    const prey = game.port.query({ type: 'Prey', id });
+    if (!prey) return;
+    for (let i = 0; i < agents.count; i++) {
+      const ant = agents.ids[i] ?? 0;
+      if (agents.step[i] !== STEP_FIGHT || gaps.has(ant)) continue;
+      moves.position(i, at, 0);
+      gaps.set(ant, Math.hypot((at[0] ?? 0) - prey.x, (at[2] ?? 0) - prey.z));
+    }
+  };
+  return { gaps, look };
+}
+
 describe('insects in the 20 m forest (M7-02c2c1)', () => {
   it('come round the known regions, walk there, and a squad sent after one hunts it', () => {
     const run = bootKnowing();
@@ -68,10 +89,19 @@ describe('insects in the 20 m forest (M7-02c2c1)', () => {
     });
     const ended = () =>
       events.find((e): e is Extract<DomainEvent, { type: 'HuntEnded' }> => e.type === 'HuntEnded');
-    for (let k = 0; k < 20 * 4 && !ended(); k++) run.frames.frames(15 * FPS);
+    const { gaps, look } = firstBites(run.game, insect.id);
+    for (let k = 0; k < 20 * 60 * 6 && !ended(); k++) {
+      run.frames.frames(FPS / 6);
+      look();
+    }
     expect(events.some(({ type }) => type === 'HuntBegan')).toBe(true);
     // Twenty ants take the insect that comes, whichever it is; the body lies out there, and they carry it home.
     expect(ended()).toMatchObject({ prey: insect.kind, outcome: 'killed' });
+    // They step up to its side before they bite, as on the fine forest (M8-20): half a millimetre
+    // of the insect's own stirring is let go.
+    expect(gaps.size).toBeGreaterThan(5);
+    const side = PREY_BALANCE.bodyRadiusMm[insect.kind] + HUNT_BALANCE.reachMm;
+    for (const gap of gaps.values()) expect(gap).toBeLessThan(side + 0.5);
     const body = () =>
       (saveOf(run.game).world.food?.items ?? []).find(
         (item) => item.kind === PREY_MEAT[insect.kind],
