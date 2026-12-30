@@ -1105,6 +1105,15 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-21 A királynő panelje** · `m8-21-queen-care` ([ADR-0165](adr/0165-a-kiralyno-panelje.md))
   - A királynő kamráról kamrára jár, és elkerüli az elázottat. Saját panelje van: mi gyengíti, mi fogja vissza a petézést, ütem, katonák, etetési elsőbbség, kíséret.
   - Kipróbálás: a lenti sávban megnyitod a „Királynő” lapot, növeled a kíséretet, majd a fészekben a királynőre kattintasz.
+- [x] **M8-22 A fészek áttekintője** · `m8-22-nest-overview` ([ADR-0168](adr/0168-a-feszek-attekintoje.md))
+  - „Fészek” lap térképpel, mérőkkel és a kamrák listájával; felirat minden kamra fölött; a királynő lapja a valódi foglaltságot írja.
+  - Kipróbálás: a lenti sávban megnyitod a „Fészek” lapot, rákattintasz egy kamrára, majd a fészekben egy kamra feliratára.
+- [ ] **M8-23 Pihenőkamra és átalakítás** · `m8-23-rest-chamber`
+  - Új kamratípus, amely sokkal több hangyának ad helyet; egy meglévő kamra új célt kaphat, a tartalmát előbb kihordják. Új mentési séma.
+  - Kipróbálás: egy üres fiókakamrát pihenőkamrává alakítasz, és nézed, ahogy nő a hangyák helye.
+- [ ] **M8-24 Királynőkamra és hulladékkamra** · `m8-24-queen-and-waste-chambers`
+  - A királynőnek saját kamra jelölhető, a hulladékkamra pedig valódi, kiásott üreg lesz.
+  - Kipróbálás: kijelölsz egy királynőkamrát és egy hulladékkamrát, és nézed, ahogy a kolónia használni kezdi őket.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.

@@ -277,6 +277,7 @@ A királynőnek saját naplóoldala van (M2-07d, [ADR-0040](adr/0040-kronika-kir
 - **Ásás:** a kolónia növekedésével a dolgozók maguk ássák az új járatokat és kamrákat. A kijelölt kamrahelyeket előnyben részesítik. A kiásott földet golyókban hordják ki, és az a bejárat körül kráterszerű kupacot képez. Az ásás a játékos távollétében is halad, ugyanabban a tempóban, és a visszatéréskor az összefoglaló megmondja, mi készült el és mennyi földet hordtak ki (M3-03, [ADR-0076](adr/0076-tavolleti-asas.md)).
 - **Láthatóság:** a fészek mindig a metszetsíkhoz ér, hogy látható legyen.
 - **Kamra-adatlap** (M3-02c, [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)): egy kamrára kattintva látszik, mire használja a kolónia, mennyi a férőhely és a foglaltság, milyen nedves és meleg. A zsúfolt fiókakamra lassítja a petézést, ezért az ásás és a kamrajelölés valódi döntés. Ha elfogy a hely, egy hírsor új kamrát javasol, a helyét a játékos választja (M3-02d, [ADR-0059](adr/0059-javaslat-uj-kamrara.md)).
+- **Fészek lap** (M8-22, [ADR-0168](adr/0168-a-feszek-attekintoje.md)): kis metszettérkép, a hangyák, a fiókák és a készletek helye, és a kamrák típusonként; a fészeknézetben minden kamra fölött felirat mutatja a típust és a telítettséget.
 - **Stabilitás:** a tervezés már számol a talaj stabilitásával, hogy a későbbi beomlás-szabály ne tegye tönkre a meglévő fészkeket.
 
 ### Fajok

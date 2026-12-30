@@ -1,0 +1,91 @@
+/* Moved by the scene on every frame; hidden until it has a place. */
+.sign {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Its measures are `SIGN` in app/scene/ChamberSignPlacer.ts, where a click finds it. */
+.badge {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: max-content;
+  min-height: 26px;
+  padding: 2px 8px 2px 6px;
+  color: var(--cream);
+  background: rgb(42 27 18 / 0.9);
+  border: 1px solid var(--bark-frame);
+  border-radius: 13px;
+  transform: translateX(-50%);
+}
+
+.badge[data-state="filling"] {
+  border-color: var(--gauge-low);
+}
+
+.badge[data-state="full"] {
+  border: 2px solid #ff6a4a;
+}
+
+.badge[data-open] {
+  background: var(--bark-button);
+  border-color: var(--cream);
+}
+
+.badge svg {
+  flex: none;
+  color: var(--gold);
+}
+
+/* A colour for each kind, beside its icon. */
+.badge[data-kind="brood"] svg:first-child {
+  color: var(--cream);
+}
+
+.badge[data-kind="wintering"] svg:first-child {
+  color: #9fd0f2;
+}
+
+.badge[data-kind="rest"] svg:first-child {
+  color: var(--gauge-ok);
+}
+
+.gauges {
+  display: flex;
+  flex-direction: column;
+}
+
+.gauge {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 14px;
+}
+
+/* What it is of, where there are two. */
+.gauge[data-gauge="sugar"]::before,
+.gauge[data-gauge="protein"]::before {
+  width: 7px;
+  height: 7px;
+  content: "";
+  background: var(--gauge-low);
+  border-radius: 50%;
+}
+
+.gauge[data-gauge="protein"]::before {
+  background: #e58a7a;
+}
+
+.gauge[data-state="full"] {
+  color: #ff9a80;
+}

@@ -1,0 +1,25 @@
+import { expect, test } from '@playwright/test';
+import { openColony } from './support/newColony';
+
+/** M8-22 (ADR-0168): the nest page counts the chambers, and each one leads to its card. */
+test('the nest is on one page', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openColony(page, '/?backend=webgl2&seed=5&nest=ready&debug');
+  await page.getByTestId('debug-panel').evaluate((panel) => {
+    (panel as HTMLElement).style.display = 'none';
+  });
+
+  await page.getByTestId('nest-panel-toggle').click();
+  const panel = page.getByTestId('nest-panel');
+  await expect(panel).toBeVisible();
+  await panel.getByRole('button', { name: /cukor/ }).first().click();
+  await expect(page.getByTestId('chamber-card')).toHaveAttribute('data-use', 'store');
+  await page.screenshot({ path: 'test-results/nest-panel.png' });
+
+  // The way to a new chamber leads to the buildings.
+  await panel.getByTestId('nest-dig').click();
+  await expect(page.getByTestId('buildings-sheet')).toBeVisible();
+  expect(errors).toEqual([]);
+});

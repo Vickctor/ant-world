@@ -1,5 +1,6 @@
 import type { FavouritesViewModel } from '@application/presenters/FavouritesPresenter';
 import type { MissionsViewModel } from '@application/presenters/MissionsPresenter';
+import type { NestViewModel } from '@application/presenters/NestPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { UpgradesViewModel } from '@application/presenters/UpgradesPresenter';
@@ -12,13 +13,15 @@ import styles from './ConsoleDock.module.css';
 import type { CommandIcon } from './commandIcons';
 
 /** The pages the dock opens over the scene (ADR-0105). */
-export type DockPage = 'upgrades' | 'buildings' | 'queen' | null;
+export type DockPage = 'upgrades' | 'buildings' | 'nest' | 'queen' | null;
 
 export interface ConsoleDockProps {
   /** The upgrades, for the points on their button; omitted where none can be made. */
   readonly upgrades?: ViewModelSource<UpgradesViewModel>;
   /** Whether the buildings page can open. */
   readonly buildings: boolean;
+  /** The nest's page (M8-22), for the dot when something is full; omitted without a 3D view. */
+  readonly nest?: ViewModelSource<NestViewModel>;
   /** Whether the queen's panel can open (M8-21). */
   readonly queen?: boolean;
   readonly page: DockPage;
@@ -46,6 +49,7 @@ export interface ConsoleDockProps {
 export function ConsoleDock({
   upgrades,
   buildings,
+  nest,
   queen,
   page,
   onPage,
@@ -71,6 +75,7 @@ export function ConsoleDock({
           onClick={toggle('buildings')}
         />
       )}
+      {nest && <NestButton nest={nest} open={page === 'nest'} onClick={toggle('nest')} />}
       {queen && (
         <DockButton
           icon="queen"
@@ -104,6 +109,28 @@ function UpgradesButton(props: {
       dot={model.building !== null}
       open={props.open}
       testId="upgrades-sheet"
+      onClick={props.onClick}
+    />
+  );
+}
+
+/** The nest's page, with a dot while something has no more room. */
+function NestButton(props: {
+  nest: ViewModelSource<NestViewModel>;
+  open: boolean;
+  onClick: () => void;
+}) {
+  const { available, advice } = useViewModel(props.nest);
+  if (!available) return null;
+  const full = advice?.state === 'full' && !advice.digging;
+  return (
+    <DockButton
+      icon="nest"
+      label={t('layout.dock.nest')}
+      hint={t(full ? 'layout.dock.nestFull' : 'layout.dock.nestHint')}
+      dot={full}
+      open={props.open}
+      testId="nest-panel-toggle"
       onClick={props.onClick}
     />
   );

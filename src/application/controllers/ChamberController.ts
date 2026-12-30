@@ -1,3 +1,4 @@
+import { ChamberSigns } from '../ChamberSigns';
 import type { ChamberInfo } from '../chamberInfo';
 import type { DigMarkInfo } from '../diggingInfo';
 import type { SimulationPort } from '../SimulationPort';
@@ -14,6 +15,9 @@ export class ChamberController extends Controller {
   readonly #port: SimulationPort;
   #opened: number | null = null;
   #openedMark: number | null = null;
+  #toShow: number | null = null;
+  /** The signs over the chambers (M8-22). */
+  readonly signs = new ChamberSigns();
 
   constructor(port: SimulationPort) {
     super();
@@ -28,6 +32,27 @@ export class ChamberController extends Controller {
   /** The open dig mark's id (`DigMarkInfo.id`), or null. */
   get openedMark(): number | null {
     return this.#openedMark;
+  }
+
+  /** The chamber the camera is asked to go to (M8-22), until it is there. */
+  get toShow(): number | null {
+    return this.#toShow;
+  }
+
+  /** Opens the card of chamber `id`. */
+  open(id: number): void {
+    this.#set(id, null);
+  }
+
+  /** Opens the card of chamber `id`, and asks for the camera to go there. */
+  show(id: number): void {
+    this.#toShow = id;
+    this.open(id);
+  }
+
+  /** The camera is there. */
+  shown(): void {
+    this.#toShow = null;
   }
 
   /** The chamber at nest voxel (x, y) of the cut face, or null. */

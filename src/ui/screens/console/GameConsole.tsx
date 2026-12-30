@@ -122,6 +122,7 @@ function Dock({ app, ui }: { app: AppProps; ui: AppUi }) {
     <ConsoleDock
       upgrades={upgrades}
       buildings={Boolean(directives?.dig || upgrades)}
+      nest={app.nest?.overview}
       queen={Boolean(journal)}
       page={ui.page}
       onPage={ui.setPage}
