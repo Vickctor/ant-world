@@ -25,6 +25,7 @@ import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { skyAbove } from '@view3d/soil/skyAbove';
 import { broodLayout, storeLayout } from './broodLayout';
+import type { SeasonMirror } from './SeasonMirror';
 import { soilWetArea } from './wetAreas';
 
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
@@ -64,6 +65,8 @@ export class SliceLayer {
   readonly #digMarks: DigMarkView;
   /** The garden's flat stone over the sun chamber (M3-02b). */
   readonly #stone: GardenDecorView;
+  /** The strip of garden over the slice, in the film look (ADR-0173). */
+  #above: ReturnType<typeof skyAbove> | null = null;
   /** The cut face as a wall; made when an ant's eye first looks in (M9-03). */
   #front: Mesh | null = null;
   readonly #picker = new SlicePicker();
@@ -131,10 +134,8 @@ export class SliceLayer {
   /** The film look goes on past the slice: earth to the picture's edges, and garden over it. */
   #surround(width: number, depth: number, thick: number): void {
     const soilAt = (x: number, y: number) => frontSoil(this.#nest, x, y);
-    this.object.add(
-      this.#soil.surroundings(width, depth, thick, soilAt),
-      skyAbove(width, depth, thick),
-    );
+    this.#above = skyAbove(width, depth, thick);
+    this.object.add(this.#soil.surroundings(width, depth, thick, soilAt), this.#above);
   }
 
   /** Closes the cut face for the ant inside (M9-03), or opens it to the player again. */
@@ -164,9 +165,13 @@ export class SliceLayer {
     this.#soil.setMoisture(values, version);
   }
 
-  /** The snow on the garden (M4-01b), 0 … 1: a white band along the slice's top. */
-  setSnow(cover: number): void {
-    this.#soil.setSnow(cover);
+  /**
+   * The garden's season (M4-01b): its snow is a white band along the slice's top, and the film
+   * look's garden over it turns with it, and with the day's `brightness`.
+   */
+  setSeason({ key, snow }: Pick<SeasonMirror, 'key' | 'snow'>, brightness: number): void {
+    this.#soil.setSnow(snow);
+    this.#above?.material.setSeason(key, snow, brightness);
   }
 
   /** The colony's young (M2-01): the brood chambers' piles follow them, and the stores' heaps. */

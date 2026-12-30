@@ -43,7 +43,11 @@ class Painting {
  * A soft strip of garden over the nest in the film look (ADR-0173): light through leaves, and the
  * grass's feet. `width` and `height` are the slice's, `z` its cut face (mm).
  */
-export function skyAbove(width: number, height: number, z: number): Mesh {
+export function skyAbove(
+  width: number,
+  height: number,
+  z: number,
+): Mesh<BufferGeometry, PaintedMaterial> {
   const painting = new Painting();
   paintLight(painting, width, height, z);
   paintGrass(painting, width, height, z);
