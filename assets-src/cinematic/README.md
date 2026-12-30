@@ -15,7 +15,7 @@ A tulajdonos kérése (2026-12-30): ezeket a modelleket meg kell tartani, és a 
 
 Futtatás: Python 3.13, `pip install bpy==5.3.1 scipy scikit-image pillow`. A szkriptek a szkennelt anyagokat a saját mappájuk melletti `ph/` mappában keresik.
 
-Laptopon a `gentle.sh`-val rendereld a filmet: a magok felét használja, a legalacsonyabb prioritással, és 10 perc munka után 5 percet pihen. Állítható: `THREADS=4 WORK_MIN=8 REST_MIN=8 ./gentle.sh`. Bármikor megszakítható, a kész képkockákat kihagyja.
+Laptopon a `gentle.sh`-val rendereld a filmet: a magok felét használja, a legalacsonyabb prioritással, és 20 perc munka után 5 percet pihen. Állítható: `THREADS=4 WORK_MIN=10 REST_MIN=10 ./gentle.sh`. Bármikor megszakítható, a kész képkockákat kihagyja.
 
 A teljesítménymérést (`pnpm test:perf`) szintenként, szünetekkel futtasd (`-g medium`, majd később `-g high`), és ne render közben.
 
