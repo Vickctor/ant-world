@@ -39,15 +39,16 @@ const SHELL: SurfaceLook = {
   part: PART.body,
 };
 export const LIMB: SurfaceLook = {
-  color: [0.05, 0.024, 0.012],
+  // The film's sun is stronger: legs that let it through take on the soil's own brown.
+  color: FILM ? [0.022, 0.012, 0.008] : [0.05, 0.024, 0.012],
   roughness: 0.38,
-  soft: 0.35,
+  soft: FILM ? 0.12 : 0.35,
   part: PART.limb,
 };
 export const FOOT: SurfaceLook = {
-  color: [0.12, 0.058, 0.026],
+  color: FILM ? [0.052, 0.027, 0.015] : [0.12, 0.058, 0.026],
   roughness: 0.45,
-  soft: 0.5,
+  soft: FILM ? 0.22 : 0.5,
   part: PART.limb,
 };
 const JAW: SurfaceLook = {
@@ -317,7 +318,7 @@ function addLeg(
     limb(
       {
         length: size.femur,
-        radii: FILM ? [0.045, 0.074, 0.088, 0.07, 0.04] : [0.05, 0.088, 0.092, 0.07, 0.056],
+        radii: FILM ? [0.048, 0.08, 0.09, 0.07, 0.048] : [0.05, 0.088, 0.092, 0.07, 0.056],
         look: LIMB,
         bow: 0.03,
         hairs: 30,
@@ -331,7 +332,7 @@ function addLeg(
     limb(
       {
         length: size.tibia,
-        radii: FILM ? [0.036, 0.046, 0.054, 0.053, 0.04] : [0.045, 0.054, 0.056, 0.058, 0.046],
+        radii: FILM ? [0.042, 0.05, 0.055, 0.056, 0.044] : [0.045, 0.054, 0.056, 0.058, 0.046],
         look: LIMB,
         tip: FOOT,
         hairs: 34,

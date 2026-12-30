@@ -1,4 +1,21 @@
-import { abs, float, mix, normalize, positionView, smoothstep, vec2, vec3 } from 'three/tsl';
+import {
+  abs,
+  bool,
+  cross,
+  dFdx,
+  dFdy,
+  Fn,
+  float,
+  If,
+  mat3,
+  mix,
+  normalize,
+  positionView,
+  select,
+  smoothstep,
+  vec2,
+  vec3,
+} from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { ScanMaps } from './ScanMaps';
 
@@ -6,9 +23,11 @@ const BUMP = 1.15;
 
 /**
  * How a scan is laid on a surface: `round` from all three axes (nine reads; nothing stretches),
- * `top` from above, `front` from the viewer's side (three reads, for what faces that way).
+ * `top` from above, `front` from the viewer's side (three reads, for what faces that way);
+ * `steep` from the two axes the drawn face looks along the most (six reads); `side` from the first
+ * of them alone (three reads), for fine grain, whose seams are not seen.
  */
-export type Projection = 'round' | 'top' | 'front';
+export type Projection = 'round' | 'top' | 'front' | 'steep' | 'side';
 
 export interface Projected {
   readonly color: Node<'vec3'>;
@@ -20,16 +39,20 @@ export interface Projected {
   readonly normal: Node<'vec3'>;
 }
 
-/** Lays `scan` on the surface at `position` (mm) with the geometry's `normal`. */
+/**
+ * Lays `scan` on the surface at `position` (mm) with the geometry's `normal`. Where not `seen`, the
+ * `steep` and `side` ones read nothing and give the scan's mean.
+ */
 export function project(
   scan: ScanMaps,
   tileMm: number,
   position: Node<'vec3'>,
   normal: Node<'vec3'>,
   from: Projection = 'round',
+  seen: Node<'bool'> = bool(true),
 ): Projected {
   const p = position.div(tileMm);
-  const laid = from === 'round' ? laidRound(scan, p, normal) : laidFlat(scan, p, normal, from);
+  const laid = laidFrom(from, scan, p, normal, seen);
   return { ...laid, tone: laid.color.div(vec3(...scan.mean)) as Node<'vec3'> };
 }
 
@@ -69,6 +92,90 @@ export function underfoot(): Node<'float'> {
 }
 
 type Laid = Omit<Projected, 'tone'>;
+
+function laidFrom(
+  from: Projection,
+  scan: ScanMaps,
+  p: Node<'vec3'>,
+  n: Node<'vec3'>,
+  seen: Node<'bool'>,
+): Laid {
+  if (from === 'round') return laidRound(scan, p, n);
+  if (from === 'steep' || from === 'side') return laidSteep(scan, p, n, from === 'steep', seen);
+  return laidFlat(scan, p, n, from);
+}
+
+/** How much the drawn face counts against the smoothed normal in choosing the sides. */
+const DRAWN_SHARE = 0.55;
+/** Below this no side counts: where the second and the third side change places. */
+const LEAST_FACING = 0.5774;
+/** A second side weaker than this is not read at all: on even ground there is none. */
+const LEAST_SHARE = 0.02;
+/** How narrow the blend between two sides is. */
+const SIDE_SHARPNESS = 2;
+
+/** One of the three axes, as conditions: up, else along x, else along z. */
+interface Side {
+  readonly up: Node<'bool'>;
+  readonly x: Node<'bool'>;
+}
+
+/**
+ * Laid from the two axes the face looks along the most (six reads). The sides are chosen mostly by
+ * the face as it is drawn: between a hole's even rim and its even floor the smoothed normal looks
+ * up even on the steepest wall, and what is laid from above is drawn out along it. The
+ * gradients are the chosen side's own, so its seams do not show as lines.
+ */
+function laidSteep(
+  scan: ScanMaps,
+  p: Node<'vec3'>,
+  n: Node<'vec3'>,
+  blended: boolean,
+  seen: Node<'bool'>,
+): Laid {
+  const [dx, dy] = [dFdx(p).toVar() as Node<'vec3'>, dFdy(p).toVar() as Node<'vec3'>];
+  const drawn = abs(normalize(cross(dx, dy)));
+  const f = normalize(mix(abs(n), drawn, DRAWN_SHARE));
+  const first: Side = { up: f.y.greaterThan(f.x.max(f.z)), x: f.x.greaterThan(f.z) };
+  const second: Side = {
+    up: first.up.not().and(f.y.greaterThan(f.x.min(f.z))),
+    x: select(first.up, f.x.greaterThan(f.z), f.z.greaterThan(f.x)) as Node<'bool'>,
+  };
+  const of = (side: Side, up: Node, x: Node, z: Node) => select(side.up, up, select(side.x, x, z));
+  const weightOf = (side: Side) =>
+    (of(side, f.y, f.x, f.z) as Node<'float'>).sub(LEAST_FACING).max(0).pow(SIDE_SHARPNESS);
+  /** Its columns: colour, arm, bump. */
+  const layer = (side: Side): Node<'mat3'> => {
+    const pick = (v: Node<'vec3'>) => of(side, v.xz, v.zy, v.xy) as Node<'vec2'>;
+    const [at, gx, gy] = [pick(p), pick(dx), pick(dy)];
+    const read = (map: ScanMaps['color']) => map.sample(at).grad(gx, gy);
+    const b = read(scan.normal).xy.mul(2).sub(1).mul(BUMP);
+    const bump = of(side, vec3(b.x, 0, b.y), vec3(0, b.y, b.x), vec3(b.x, b.y, 0)) as Node<'vec3'>;
+    return mat3(read(scan.color).rgb, read(scan.arm).rgb, bump) as unknown as Node<'mat3'>;
+  };
+  const laid = Fn(() => {
+    // Worked out before the branches: the graphics card allows no derivatives inside them.
+    const [one, two] = [weightOf(first).toVar(), weightOf(second).toVar()];
+    const out = mat3(vec3(...scan.mean), vec3(1), vec3(0)).toVar();
+    If(seen, () => {
+      out.assign(layer(first));
+      if (!blended) return;
+      const share = two.div(one.add(two));
+      If(share.greaterThan(LEAST_SHARE), () => {
+        out.assign(out.mul(float(1).sub(share)).add(layer(second).mul(share)));
+      });
+    });
+    return out;
+  })().toVar();
+  // The types know no `element` of a matrix.
+  const columns = laid as unknown as { element(k: number): Node<'vec3'> };
+  const column = (k: number) => columns.element(k);
+  return {
+    color: column(0),
+    arm: column(1),
+    normal: normalize(n.add(column(2))) as Node<'vec3'>,
+  };
+}
 
 function bumpAt(scan: ScanMaps, at: Node<'vec2'>): Node<'vec3'> {
   return scan.normal

@@ -47,7 +47,7 @@ const OCCLUSION_FADE_MM = [900, 1_400] as const;
 /** Three directions, three steps each: more is not seen in the finished picture (ADR-0120). */
 const OCCLUSION_SAMPLES = 9;
 /** Crevices are never darker than this, so the black ants stay readable in them. */
-const MIN_LIGHT = FILM ? 0.16 : 0.35;
+const MIN_LIGHT = FILM ? 0.28 : 0.35;
 const VIGNETTE = 0.62;
 /** The sharp layer's depth (mm): its thinnest, and its growth with the distance. */
 const SHARP_MM = 6;

@@ -15,6 +15,7 @@ import { expect, type Page, test } from '@playwright/test';
  * Results go to the console and to perf-results/ (gitignored).
  * Run: `pnpm test:perf gameView` (needs Google Chrome installed); `-g medium` measures one tier.
  * `HV_VIEWS=eye` measures only the views whose name starts so.
+ * `HV_LOOK=film` measures the film look's prototype, into files of its own.
  * Never two at once: they would share the GPU. `HV_BACKEND=webgl2` measures the fallback.
  */
 const OUT_DIR = 'perf-results';
@@ -22,6 +23,11 @@ const TIERS = ['low', 'medium', 'high'] as const;
 const BACKEND = process.env.HV_BACKEND === 'webgl2' ? 'webgl2' : 'webgpu';
 /** `HV_ANTS=1000` measures the biggest colony (M8-05). */
 const ANTS = Number(process.env.HV_ANTS ?? 300);
+/** The look measured, and the start of its files' names. */
+const LOOK =
+  process.env.HV_LOOK === 'film'
+    ? { query: '&look=film', prefix: 'film-' }
+    : { query: '', prefix: '' };
 const SETTLE_MS = 1_200;
 const MEASURE_MS = 1_500;
 /** The camera's way between the garden and the nest. */
@@ -146,7 +152,7 @@ async function openGame(page: Page, tier: string, query: string): Promise<void> 
     tier,
   );
   await page.goto(
-    `/?debug&seed=42&phase=established&nest=ready&difficulty=normal&backend=${BACKEND}&${query}`,
+    `/?debug&seed=42&phase=established&nest=ready&difficulty=normal&backend=${BACKEND}&${query}${LOOK.query}`,
   );
   await expect(page.getByTestId('view-switch')).toBeVisible({ timeout: 60_000 });
   for (const id of ['debug-weather-clear', 'debug-time-noon', 'debug-see-garden']) {
@@ -166,7 +172,10 @@ function gpuCost(saturated: Reading): string {
 
 function report(name: string, rows: readonly Row[]): void {
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(`${OUT_DIR}/${name}-${BACKEND}.json`, `${JSON.stringify(rows, null, 2)}\n`);
+  writeFileSync(
+    `${OUT_DIR}/${LOOK.prefix}${name}-${BACKEND}.json`,
+    `${JSON.stringify(rows, null, 2)}\n`,
+  );
   const lines = rows.map((r) =>
     [
       r.tier,
@@ -180,7 +189,7 @@ function report(name: string, rows: readonly Row[]): void {
     ].join(' | '),
   );
   const head = 'tier | view | frame p50 / p95 | CPU p50 / p95 | GPU ms | triangles | draws | MB';
-  process.stdout.write(`\n${name} (${BACKEND})\n${[head, ...lines].join('\n')}\n`);
+  process.stdout.write(`\n${LOOK.prefix}${name} (${BACKEND})\n${[head, ...lines].join('\n')}\n`);
 }
 
 for (const tier of TIERS) {
@@ -199,7 +208,7 @@ for (const tier of TIERS) {
         views.push(await measure(page));
         if (repeat === 1) {
           await page.screenshot({
-            path: `${OUT_DIR}/${tier}-${view.name.replaceAll(' ', '-')}.png`,
+            path: `${OUT_DIR}/${LOOK.prefix}${tier}-${view.name.replaceAll(' ', '-')}.png`,
           });
         }
       }
@@ -237,6 +246,6 @@ test('the explored forest, its bushes and young trees drawn', async ({ page }) =
   await page.keyboard.press('KeyD', { delay: 350 });
   await wheel(page, -2_800);
   rows.push({ tier: 'medium', view: 'explored, close', gpu: '–', ...(await measure(page)) });
-  await page.screenshot({ path: `${OUT_DIR}/explored-close.png` });
+  await page.screenshot({ path: `${OUT_DIR}/${LOOK.prefix}explored-close.png` });
   report('explored', rows);
 });
