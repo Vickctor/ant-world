@@ -196,8 +196,7 @@ export class FoodView {
     const spoiled: DecorPlacement[] = [];
     for (const item of this.#items) {
       if (item.kind !== kind) continue;
-      // What the ants took shows: the piece shrinks with its volume, down to a crumb.
-      const scale = item.scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(item.left));
+      const scale = leftSize(item);
       // A rotting fruit is drawn as spoiled food is: darker and browner (M5-02f).
       (item.spoiled || item.rotting ? spoiled : fresh).push({
         id,
@@ -250,6 +249,11 @@ export class FoodView {
     }
     return low;
   }
+}
+
+/** The scale a piece is drawn at: it shrinks with what the ants took, down to a crumb. */
+export function leftSize({ scale, left }: FoodItemInfo): number {
+  return scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(left));
 }
 
 /** Whether two lists of pieces of one kind look the same. */

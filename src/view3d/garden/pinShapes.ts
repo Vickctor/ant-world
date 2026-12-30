@@ -1,17 +1,19 @@
 import { BufferAttribute, BufferGeometry, Color } from '../gfx/three';
 
 /**
- * An amber insect on dark, as on its card, in a cream edge: it stands out from grass, soil and
+ * An amber insect or a pink fruit on dark, in a cream edge: it stands out from grass, soil and
  * litter alike, and is not taken for a flower.
  */
 const PAPER = 0xfff3d2;
 const INK = 0x2b190c;
 const AMBER = 0xffb83d;
+const FRUIT = 0xff6f8e;
+const LEAF = 0x9ee05a;
 /** The spider's own: the minimap's red. */
 const DANGER = 0xd9301a;
 
 /**
- * The marks' measures (px): the tip is this far over the insect's middle, and the head's middle
+ * The marks' measures (px): the tip is this far over the point marked, and the head's middle
  * and radius. All of it stays under the slips of `FoeSigns`, which hang 34 px over the insect.
  */
 const TIP_PX = 3;
@@ -52,15 +54,21 @@ class Pieces {
   }
 }
 
-/** A round pin with a beetle on it: an insect to hunt. */
-export function preyMarkShape(): BufferGeometry {
+/** The dark round pin in its cream edge, for a picture to go on. */
+function roundPin(): Pieces {
   const { atPx, radiusPx } = MARK_HEAD;
   const inner = radiusPx - 1.6;
-  const pieces = new Pieces()
+  return new Pieces()
     .add(PAPER, pointer(6.5, TIP_PX, atPx - 6))
     .add(PAPER, oval(0, atPx, radiusPx, radiusPx))
     .add(INK, pointer(4.2, TIP_PX + 2.8, atPx - 6))
     .add(INK, oval(0, atPx, inner, inner));
+}
+
+/** A round pin with a beetle on it: an insect to hunt. */
+export function preyMarkShape(): BufferGeometry {
+  const { atPx } = MARK_HEAD;
+  const pieces = roundPin();
   for (const side of [-1, 1]) {
     for (const [from, to] of LEGS) {
       pieces.add(AMBER, bar([side, atPx + from], [side * 7.2, atPx + to], 0.8));
@@ -69,6 +77,22 @@ export function preyMarkShape(): BufferGeometry {
   return pieces
     .add(AMBER, oval(0, atPx - 1.4, 3.8, 5.6))
     .add(AMBER, oval(0, atPx + 5.4, 2.4, 2.1))
+    .geometry();
+}
+
+/** A round pin with a fruit and its leaf on it: a plant's food to fetch (M8-18). */
+export function fruitMarkShape(): BufferGeometry {
+  const { atPx } = MARK_HEAD;
+  return roundPin()
+    .add(FRUIT, oval(-2.4, atPx - 1.8, 4.2, 5))
+    .add(FRUIT, oval(2.4, atPx - 1.8, 4.2, 5))
+    .add(PAPER, bar([0, atPx + 2], [-0.8, atPx + 7], 0.7))
+    .add(LEAF, [
+      [-0.2, atPx + 3.6],
+      [2, atPx + 3.6],
+      [6, atPx + 7.6],
+      [2.2, atPx + 7.4],
+    ])
     .geometry();
 }
 

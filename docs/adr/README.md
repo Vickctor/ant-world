@@ -165,6 +165,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0159](0159-vadaszok-a-kinti-munkabol.md) | Vadászathoz a kinti dolgozók is átjönnek | Elfogadva |
 | [0160](0160-tablet.md) | Tablet, fektetve: kétujjas kamera, közös panel, súgó hosszú nyomásra | Elfogadva |
 | [0161](0161-kamra-a-nedves-homokban.md) | Kamra a nedves homokban, tele kamrának látszó készlet | Elfogadva |
+| [0162](0162-novenyi-elelem-jelolese.md) | A gyümölcs, a termés és a mag messziről látható jelölése | Elfogadva |
 
 ## Sablon
 

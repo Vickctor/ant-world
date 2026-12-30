@@ -19,7 +19,7 @@ export class TrailPointer implements DragTool {
 
   begin(ndcX: number, ndcY: number): boolean {
     const scene = this.#scene();
-    const point = this.#trails.armed ? scene?.pickGround(ndcX, ndcY) : null;
+    const point = this.#trails.armed ? scene?.pickGround(ndcX, ndcY, true) : null;
     if (!scene || !point || !this.#trails.begin(point[0] ?? 0, point[1] ?? 0)) return false;
     scene.aimTrail(this.#trails.draft);
     return true;
@@ -27,7 +27,7 @@ export class TrailPointer implements DragTool {
 
   move(ndcX: number, ndcY: number): void {
     const scene = this.#scene();
-    const point = scene?.pickGround(ndcX, ndcY);
+    const point = scene?.pickGround(ndcX, ndcY, true);
     if (point) this.#trails.drag(point[0] ?? 0, point[1] ?? 0);
     scene?.aimTrail(this.#trails.draft);
   }
@@ -46,6 +46,6 @@ export class TrailPointer implements DragTool {
   /** The cursor with the tool armed; null without. */
   hover(ndcX: number, ndcY: number): 'crosshair' | 'not-allowed' | null {
     if (!this.#trails.armed) return null;
-    return this.#scene()?.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
+    return this.#scene()?.pickGround(ndcX, ndcY, true) ? 'crosshair' : 'not-allowed';
   }
 }
