@@ -1,4 +1,5 @@
 import type { WeatherInfo } from '@application/SimulationPort';
+import { FILM } from '../gfx/filmLook';
 
 type WeatherKind = WeatherInfo['kind'];
 
@@ -201,20 +202,38 @@ export function gardenDaylight(
     GOLDEN.sunColor,
     gold * GOLDEN.haze * grey,
   );
-  return {
-    sun,
-    sunColor: tint(tint(sunColor, shade.tint), season.grade),
-    sky,
-    skyColor: tint(tint(skyColor, shade.tint), season.grade),
-    groundColor: tint(mixRgb(low.groundColor, high.groundColor, t), season.grade),
-    softness: Math.max(
-      mix(SOFTNESS.clouded, SOFTNESS.clear, Math.min(1, shade.sun)),
-      SOFTNESS.night * night,
-    ),
-    haze: tint(hazed, season.grade),
-    brightness: mix(low.brightness, high.brightness, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
-    direction: lightDirection(elevationDeg, azimuthDeg, night),
-  };
+  if (FILM) return filmed();
+  return plain();
+  function filmed(): Daylight {
+    const day = plain();
+    // A lower sun, warmer and stronger against a bluer, weaker sky: longer shadows, more shape.
+    return {
+      ...day,
+      sun: day.sun * 1.75,
+      sunColor: tint(day.sunColor, [1, 0.87, 0.68]),
+      sky: day.sky * 0.62,
+      skyColor: tint(day.skyColor, [0.92, 0.99, 1.1]),
+      softness: day.softness * 0.5,
+      haze: tint(day.haze, [1.25, 1.12, 0.85]),
+      direction: lightDirection(Math.min(34, elevationDeg), azimuthDeg - 38, night),
+    };
+  }
+  function plain(): Daylight {
+    return {
+      sun,
+      sunColor: tint(tint(sunColor, shade.tint), season.grade),
+      sky,
+      skyColor: tint(tint(skyColor, shade.tint), season.grade),
+      groundColor: tint(mixRgb(low.groundColor, high.groundColor, t), season.grade),
+      softness: Math.max(
+        mix(SOFTNESS.clouded, SOFTNESS.clear, Math.min(1, shade.sun)),
+        SOFTNESS.night * night,
+      ),
+      haze: tint(hazed, season.grade),
+      brightness: mix(low.brightness, high.brightness, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
+      direction: lightDirection(elevationDeg, azimuthDeg, night),
+    };
+  }
 }
 
 /**

@@ -10,6 +10,7 @@ import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { SoilPlug } from '@view3d/garden/SoilPlug';
+import { FILM } from '@view3d/gfx/filmLook';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { Group, type Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
@@ -22,6 +23,7 @@ import { SliceViewPath } from '@view3d/scene/SliceViewPath';
 import { type CutFace, NestDetails } from '@view3d/soil/NestDetails';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import { skyAbove } from '@view3d/soil/skyAbove';
 import { broodLayout, storeLayout } from './broodLayout';
 import { soilWetArea } from './wetAreas';
 
@@ -77,7 +79,7 @@ export class SliceLayer {
     soil: RenderQuality['soil'] = 'near',
   ) {
     const close = soil === 'near';
-    this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
+    this.#scans = [groundScan(loader, 'wall'), groundScan(loader, 'forest')];
     const [scan, stone] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
     this.#soil = new SoilView(soilWetArea(), { scan, close });
     this.#details = close ? new NestDetails(cutFace(nest), stone) : null;
@@ -108,6 +110,13 @@ export class SliceLayer {
       this.#stone.object,
       this.#plug.object,
     );
+    if (FILM) {
+      const thick = NEST_SLICE.thicknessVoxels * voxel;
+      this.object.add(
+        this.#soil.surroundings(width, depth, thick, (x, y) => frontSoil(nest, x, y)),
+        skyAbove(width, depth, thick),
+      );
+    }
     for (const crowd of ants) this.object.add(crowd.object);
     this.rig = new SliceCameraRig({
       centreX: 0,

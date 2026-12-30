@@ -1,5 +1,12 @@
+import { TextureLoader } from 'three';
+import { FILM, FILM_FILES } from '../gfx/filmLook';
 import { NatureMaps, type NaturePart } from '../gfx/realistic/NatureMaps';
-import { SCAN_PARTS, ScanMaps, type ScanPart } from '../gfx/realistic/ScanMaps';
+import {
+  configureTiledTexture,
+  SCAN_PARTS,
+  ScanMaps,
+  type ScanPart,
+} from '../gfx/realistic/ScanMaps';
 import type { Texture } from '../gfx/three';
 import type { AssetId, AssetLoader } from './AssetLoader';
 
@@ -27,8 +34,27 @@ export interface ScanHandle {
   release(): void;
 }
 
+/** Prototype: the film's own earth in place of the game's. */
+const FILM_MEANS = { soil: [0.1944, 0.1204, 0.0569], wall: [0.152, 0.0759, 0.0241] } as const;
+const filmScans = new Map<string, ScanMaps>();
+function filmScan(name: 'soil' | 'wall'): ScanMaps {
+  let maps = filmScans.get(name);
+  if (!maps) {
+    const [color, normal, arm] = ['', '_normal', '_arm'].map((end) => {
+      const map = new TextureLoader().load(`${FILM_FILES}${name}${end}.webp`);
+      configureTiledTexture(map, end !== '');
+      return map;
+    }) as [Texture, Texture, Texture];
+    maps = new ScanMaps({ color, normal, arm }, FILM_MEANS[name]);
+    filmScans.set(name, maps);
+  }
+  return maps;
+}
+
 /** The scanned ground `name`: what is loaded of it now, the rest as it comes. */
-export function groundScan(loader: AssetLoader, name: GroundName): ScanHandle {
+export function groundScan(loader: AssetLoader, name: GroundName | 'wall'): ScanHandle {
+  if (FILM && name !== 'forest') return { maps: filmScan(name), release: () => {} };
+  if (name === 'wall') return groundScan(loader, 'soil');
   const ids = GROUNDS[name];
   for (const part of SCAN_PARTS) loader.retain(ids[part]);
   const mean = loader.meanOf(ids.color);

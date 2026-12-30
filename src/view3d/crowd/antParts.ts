@@ -1,3 +1,4 @@
+import { FILM } from '../gfx/filmLook';
 import { type BufferGeometry, Vector3 } from '../gfx/three';
 import { addLoft, type LoftOptions, loftPoint, type Station } from '../shapes/loft';
 import { randomStream, smoothstep } from '../shapes/noise';
@@ -301,7 +302,12 @@ function addLeg(
   parts.set(
     `${pair}_coxa`,
     limb(
-      { length: size.coxa, radii: [coxa * 0.8, coxa, coxa * 0.6], look: LIMB, hairs: 6 },
+      {
+        length: size.coxa,
+        radii: FILM ? [0.085, 0.12, 0.1, 0.065] : [coxa * 0.8, coxa, coxa * 0.6],
+        look: LIMB,
+        hairs: 6,
+      },
       seed,
       detail,
     ),
@@ -311,7 +317,7 @@ function addLeg(
     limb(
       {
         length: size.femur,
-        radii: [0.05, 0.088, 0.092, 0.07, 0.056],
+        radii: FILM ? [0.045, 0.074, 0.088, 0.07, 0.04] : [0.05, 0.088, 0.092, 0.07, 0.056],
         look: LIMB,
         bow: 0.03,
         hairs: 30,
@@ -325,7 +331,7 @@ function addLeg(
     limb(
       {
         length: size.tibia,
-        radii: [0.045, 0.054, 0.056, 0.058, 0.046],
+        radii: FILM ? [0.036, 0.046, 0.054, 0.053, 0.04] : [0.045, 0.054, 0.056, 0.058, 0.046],
         look: LIMB,
         tip: FOOT,
         hairs: 34,

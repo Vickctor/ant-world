@@ -11,6 +11,7 @@ import {
 } from './antParts';
 import type { AntRest, Point } from './antRest';
 import { type AntBone, boneIndex } from './antRig';
+import { type SculptPart, sculpted, sculptOf } from './antSculpt';
 import { type CrowdMeshData, CrowdMeshWriter } from './crowdMesh';
 
 /** How large the parts are on an ant (times `antParts.ts`), and where they sit. */
@@ -67,7 +68,7 @@ const TABLE_COLORS = ANT_PARTS.map((part) => {
  */
 export function buildAntMesh(rest: AntRest, build: AntBuild, level: number): CrowdMeshData {
   const detail = ANT_DETAILS[Math.min(level, ANT_DETAILS.length - 1)] as MeshDetail;
-  return new AntAssembler(rest, build, detail, level >= PLAIN_LEVEL).assemble();
+  return new AntAssembler(rest, build, detail, level >= PLAIN_LEVEL, level).assemble();
 }
 
 class AntAssembler {
@@ -78,7 +79,10 @@ class AntAssembler {
   readonly #detail: MeshDetail;
   readonly #plain: boolean;
 
-  constructor(rest: AntRest, build: AntBuild, detail: MeshDetail, plain: boolean) {
+  readonly #level: number;
+
+  constructor(rest: AntRest, build: AntBuild, detail: MeshDetail, plain: boolean, level: number) {
+    this.#level = level;
     this.#rest = rest;
     this.#build = build;
     this.#detail = detail;
@@ -101,7 +105,20 @@ class AntAssembler {
     return this.#out.finish();
   }
 
+  #sculpt(parts: readonly SculptPart[], bone: AntBone, at: Matrix4): boolean {
+    if (!sculpted()) return false;
+    for (const part of parts) {
+      const geometry = sculptOf(part, this.#level);
+      if (geometry) this.#out.add(geometry, at, boneIndex(bone));
+      geometry?.dispose();
+    }
+    return true;
+  }
+
   #body(part: AntPart, bone: AntBone, at: Matrix4): void {
+    if (part === 'mesosoma' && this.#sculpt(['mesosoma'], bone, at)) return;
+    if (part === 'head' && this.#sculpt(['head'], bone, at)) return;
+    if (part === 'gaster' && this.#sculpt(['petiole', 'gaster'], bone, at)) return;
     const geometry = this.#parts.get(part);
     if (geometry) this.#out.add(geometry, at, boneIndex(bone));
   }
@@ -116,7 +133,15 @@ class AntAssembler {
   /** The jaw and the antenna of one side; `head` places the head's own scale. */
   #face(head: Matrix4, side: Side): void {
     const sign = side === 'L' ? 1 : -1;
-    if (!this.#plain) {
+    if (sculpted()) {
+      const at = new Matrix4().makeRotationY(-0.12 * sign);
+      at.setPosition(0.156 * sign, -0.12, 0.79);
+      this.#sculpt(
+        [side === 'L' ? 'mandible.L' : 'mandible.R'],
+        `mandible.${side}`,
+        at.premultiply(head),
+      );
+    } else if (!this.#plain) {
       // The right jaw is the left one turned over, not mirrored: its faces stay outside.
       const jaw = new Matrix4().makeRotationFromQuaternion(
         new Quaternion()
@@ -129,7 +154,8 @@ class AntAssembler {
       this.#body('mandible', `mandible.${side}`, jaw.premultiply(head));
     }
     // The antenna grows out of the head, wherever the model it was animated with had it.
-    const root = new Vector3(SCAPE_AT[0] * sign, SCAPE_AT[1], SCAPE_AT[2]).applyMatrix4(head);
+    const [sx, sy, sz] = sculpted() ? [0.17, 0.18, 0.695] : SCAPE_AT;
+    const root = new Vector3(sx * sign, sy, sz).applyMatrix4(head);
     const elbow = new Vector3(...this.#rest.joints[`antenna_funiculus.${side}`]);
     const tip = new Vector3(...this.#rest.tips[`antenna_funiculus.${side}`]);
     this.#limb('scape', `antenna_scape.${side}`, root, elbow, SCAPE_MM);

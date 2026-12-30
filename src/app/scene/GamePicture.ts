@@ -27,6 +27,8 @@ export interface FrameCost {
   readonly textureMb: number;
 }
 
+/** Prototype: pictures for comparing are drawn at the full quality, however slow. */
+const HOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hold');
 const BYTES_PER_MB = 1_048_576;
 
 /**
@@ -80,6 +82,14 @@ export class GamePicture {
 
   /** The frame came `dt` s after the last one, as at the full pace; measuring draws slowly on purpose. */
   pace(dt: number): void {
+    if (HOLD) {
+      const share = (window as unknown as { hvShare?: number }).hvShare ?? 0.12;
+      if (share !== this.#share) {
+        this.#share = share;
+        this.#refine();
+      }
+      return;
+    }
     if (this.#repeat === 1) this.#governor.frame(dt * 1_000);
   }
 

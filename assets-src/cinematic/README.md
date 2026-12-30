@@ -16,3 +16,12 @@ A tulajdonos kérése (2026-12-30): ezeket a modelleket meg kell tartani, és a 
 Futtatás: Python 3.13, `pip install bpy==5.3.1 scipy scikit-image pillow`. A szkriptek a szkennelt anyagokat a saját mappájuk melletti `ph/` mappában keresik.
 
 A játék ezeket még nem használja: a hálók ide túl nagyok (egy hangya kb. 400 ezer lap), játékhoz egyszerűsített szintek és sütött normáltérképek kellenek.
+
+## Próbaváltozat a játékban (`?look=film`)
+
+A film hangyája, talaja, fényei és színei a játékmotorban, összehasonlításra; a kapcsoló nélkül a játék a régi. Nem kész lépés: nincs átvéve, a hozzá tartozó ADR és tesztek hiányoznak.
+
+- Kipróbálás: `pnpm dev`, majd `http://localhost:5173/?look=film` (nélküle a mostani kinézet).
+- `bake_game.py`: a filmes szobor négy részletességi szintje a `public/film/ant.bin` fájlba.
+- `compare.cjs`: azonos nézetek képe a két változatból.
+- `public/film/*.webp`: Poly Haven, CC0 (`brown_mud_dry`, `excavated_soil_wall`).

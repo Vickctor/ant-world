@@ -26,16 +26,17 @@ import {
   UnsignedByteType,
 } from 'three/webgpu';
 import type { SoilLook } from '../../soil/soilPalette';
+import { FILM } from '../filmLook';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
 import { closeUp, project, untiled } from '../realistic/project';
 import type { ScanMaps } from '../realistic/ScanMaps';
 import { gritTone, softened } from './GroundMaterial';
 
 /** Ambient occlusion never darkens below this, so the black ants stay readable in tunnels. */
-const MIN_OCCLUSION = 0.55;
+const MIN_OCCLUSION = FILM ? 0.32 : 0.55;
 /** Tunnel walls behind the cut face are lighter and warmer (docs/ASSETS.md "Olvashatóság")… */
-const WALL_GAIN = 1.3;
-const WALL_WARMTH = [0.05, 0.03, 0.012] as const;
+const WALL_GAIN = FILM ? 1.75 : 1.3;
+const WALL_WARMTH = FILM ? ([0.1, 0.056, 0.024] as const) : ([0.05, 0.03, 0.012] as const);
 /** …and smoothed by the ants: this much less of the scan's detail shows on them (MR-02). */
 const WALL_SMOOTH = 0.55;
 /** Dry soil is this much lighter, soaked soil this much darker (M1-09). */
@@ -47,7 +48,7 @@ const SOAKED = 0.8;
 const SNOW_BAND_MM = 4;
 const SNOW_COLOUR = [0.9, 0.93, 0.98] as const;
 /** The scan repeats after this much soil (mm), and once more, tiny. */
-const TILE_MM = { crumbs: 52, grit: 9.5 } as const;
+const TILE_MM = { crumbs: FILM ? 210 : 52, grit: FILM ? 34 : 9.5 } as const;
 const GRIT_BUMP = 0.6;
 const ROUGHNESS = 0.95;
 
@@ -111,6 +112,11 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
       positionLocal.y,
     );
     this.colorNode = mix(soilColour, vec3(...SNOW_COLOUR), this.snow.mul(top));
+    // Earth is not opaque where it is thin: the chambers glow a little, the deeper the redder.
+    if (FILM)
+      this.emissiveNode = vec3(0.085, 0.036, 0.01)
+        .mul(vertexStage(inside))
+        .mul(positionLocal.y.div(area.depthMm).mul(0.6).add(0.4)) as Node<'vec3'>;
     this.roughness = ROUGHNESS;
     this.metalness = 0;
   }

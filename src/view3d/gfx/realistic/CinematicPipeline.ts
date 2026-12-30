@@ -1,7 +1,19 @@
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
-import { float, mix, mrt, normalView, output, pass, screenUV, uniform, vec4 } from 'three/tsl';
+import {
+  float,
+  mix,
+  mrt,
+  normalView,
+  output,
+  pass,
+  screenUV,
+  smoothstep,
+  uniform,
+  vec3,
+  vec4,
+} from 'three/tsl';
 import {
   BlendMode,
   type Camera,
@@ -12,6 +24,7 @@ import {
   type Scene,
   type WebGPURenderer,
 } from 'three/webgpu';
+import { FILM } from '../filmLook';
 import { nextDrawing } from '../nextDrawing';
 import type { PostPipeline } from '../PostPipeline';
 
@@ -34,7 +47,7 @@ const OCCLUSION_FADE_MM = [900, 1_400] as const;
 /** Three directions, three steps each: more is not seen in the finished picture (ADR-0120). */
 const OCCLUSION_SAMPLES = 9;
 /** Crevices are never darker than this, so the black ants stay readable in them. */
-const MIN_LIGHT = 0.35;
+const MIN_LIGHT = FILM ? 0.16 : 0.35;
 const VIGNETTE = 0.62;
 /** The sharp layer's depth (mm): its thinnest, and its growth with the distance. */
 const SHARP_MM = 6;
@@ -187,6 +200,13 @@ export class CinematicPipeline implements PostPipeline {
   }
 }
 
+/** The film's colours: cooler shadows, warm lights, a little less colour. */
+function graded(c: Node<'vec3'>): Node<'vec3'> {
+  const light = c.dot(vec3(0.2126, 0.7152, 0.0722)) as Node<'float'>;
+  const tone = mix(vec3(0.93, 1.0, 1.06), vec3(1.05, 1.0, 0.92), smoothstep(0.03, 0.5, light));
+  return mix(vec3(light), c, 0.88).mul(tone).mul(1.12) as Node<'vec3'>;
+}
+
 /** The glare and the darker frame, last in every variant. */
 function finished(
   renderer: WebGPURenderer,
@@ -197,6 +217,9 @@ function finished(
   const corner = screenUV.sub(0.5).length();
   const frame = float(1).sub(corner.mul(corner).mul(VIGNETTE));
   const pipeline = new RenderPipeline(renderer);
-  pipeline.outputNode = vec4(lit.rgb.mul(frame), 1);
+  pipeline.outputNode = vec4(
+    FILM ? graded(lit.rgb.mul(frame) as Node<'vec3'>) : lit.rgb.mul(frame),
+    1,
+  );
   return pipeline;
 }

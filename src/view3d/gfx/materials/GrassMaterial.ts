@@ -10,6 +10,7 @@ import {
   normalLocal,
   positionGeometry,
   positionLocal,
+  positionView,
   sin,
   smoothstep,
   step,
@@ -17,6 +18,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { Color, DoubleSide, MeshSSSNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
+import { FILM } from '../filmLook';
 import type { GroundVeil } from '../GardenVeil';
 import type { GrassParting } from '../GrassParting';
 import type { SeasonLook } from '../SeasonLook';
@@ -24,7 +26,7 @@ import type { SeasonLook } from '../SeasonLook';
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
 const WIND_SWAY_MM = 3.2;
 /** Dew (M1-12): a dry blade's roughness, a wet tip's, and the share of tips that glint. */
-const DRY_ROUGHNESS = 0.62;
+const DRY_ROUGHNESS = FILM ? 0.46 : 0.62;
 const WET_ROUGHNESS = 0.28;
 const GLINT_SHARE = 0.11;
 const GLINT_STRENGTH = 0.22;
@@ -137,6 +139,28 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
 
 /** Pale at its foot where it comes out of its sheath, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
 function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>): Node<'vec3'> {
+  if (FILM) {
+    const foot = vec3(0.1, 0.105, 0.035);
+    const deep = mix(vec3(0.045, 0.095, 0.018), vec3(0.085, 0.12, 0.026), dryness);
+    const top = mix(vec3(0.13, 0.215, 0.04), vec3(0.24, 0.25, 0.075), dryness);
+    const straw = vec3(0.33, 0.25, 0.12);
+    const old = smoothstep(0.62, 1.02, dryness.mul(0.75).add(t.mul(0.35)));
+    const line = smoothstep(0.12, 0.02, abs(u));
+    // The ribs only where they can be seen: from afar they were noise.
+    const near = smoothstep(420, 120, positionView.z.negate());
+    const rib = line
+      .mul(0.45)
+      .add(sin(u.mul(23)).mul(0.1))
+      .mul(near)
+      .add(1);
+    return mix(
+      mix(mix(foot, deep, smoothstep(0, 0.2, t)), top, smoothstep(0.15, 1, t)),
+      straw,
+      old.mul(0.75),
+    )
+      .mul(t.mul(0.55).add(0.45))
+      .mul(rib) as Node<'vec3'>;
+  }
   const sheath = uniform(new Color(0.42, 0.42, 0.2));
   const base = uniform(new Color(0.15, 0.25, 0.055));
   const tip = uniform(new Color(0.27, 0.4, 0.085));

@@ -79,6 +79,61 @@ export class SoilView {
     return wall;
   }
 
+  /** Prototype: the cut earth goes on past the slice to the picture's edges, fading into the dark. */
+  surroundings(
+    width: number,
+    height: number,
+    z: number,
+    materialAt: (x: number, y: number) => number,
+  ): Mesh {
+    const reach = 460;
+    const cell = 4;
+    const positions: number[] = [];
+    const normals: number[] = [];
+    const soil: number[] = [];
+    const index: number[] = [];
+    const quad = (x0: number, x1: number, y0: number, y1: number) => {
+      const nx = Math.ceil((x1 - x0) / (cell * 4));
+      const ny = Math.ceil((y1 - y0) / cell);
+      const first = positions.length / 3;
+      for (let j = 0; j <= ny; j++)
+        for (let i = 0; i <= nx; i++) {
+          const x = x0 + ((x1 - x0) * i) / nx;
+          const y = y0 + ((y1 - y0) * j) / ny;
+          const wave = 5 * Math.sin(x * 0.021) + 3 * Math.sin(x * 0.057 + 1);
+          const inX = Math.min(width - 1, Math.max(1, x));
+          const out = Math.hypot(x - inX, Math.min(0, y));
+          const shift = Math.min(1, out / 40) * wave;
+          const away = Math.min(1, out / reach);
+          positions.push(x, y, z);
+          normals.push(0, 0, 1);
+          soil.push(
+            materialAt(inX, Math.min(height - 1, Math.max(1, y + shift))),
+            0,
+            255 * (1 - away * 1),
+            0,
+          );
+        }
+      for (let j = 0; j < ny; j++)
+        for (let i = 0; i < nx; i++) {
+          const a = first + j * (nx + 1) + i;
+          index.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1);
+        }
+    };
+    quad(-reach, 0, -reach, height);
+    quad(width, width + reach, -reach, height);
+    quad(0, width, -reach, 0);
+    const made = new BufferGeometry();
+    made.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
+    made.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
+    made.setAttribute('soil', new BufferAttribute(new Uint8Array(soil), 4, true));
+    made.setIndex(index);
+    const mesh = new Mesh(made, this.#material);
+    mesh.name = 'SoilSurroundings';
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
   /** Adds or replaces the chunk with this key; an empty chunk is removed. */
   setChunk(key: number, data: SoilChunkMesh): void {
     const existing = this.#chunks.get(key);
