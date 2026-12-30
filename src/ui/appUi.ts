@@ -10,7 +10,7 @@ export interface AppUi {
   readonly setBook: (book: BookState) => void;
   readonly toggleBook: () => void;
   readonly openBook: (tab: JournalTab) => void;
-  /** The page the dock opened: the upgrades, the buildings or the queen's panel. */
+  /** The page the dock opened: the upgrades, the buildings, the nest or the queen's panel. */
   readonly page: DockPage;
   readonly setPage: (page: DockPage) => void;
   /** Opens the queen's panel (M8-21), the journal put away. */

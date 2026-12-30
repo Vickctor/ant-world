@@ -5,6 +5,7 @@ import type {
   SaveArchive,
   SaveCopy,
   SaveCopyKind,
+  SavedFile,
   TimedSave,
 } from '@application/ports/SaveArchive';
 import type {
@@ -36,7 +37,7 @@ export interface IndexedDbSaveRepositoryOptions {
   readonly onProblem?: (error: unknown) => void;
 }
 
-const CAUSES: readonly ReplaceCause[] = ['new-colony', 'import', 'restore'];
+const CAUSES: readonly ReplaceCause[] = ['new-colony', 'import', 'restore', 'cloud'];
 
 /** The game's saves in the browser's IndexedDB (ADR-0018, ADR-0036). */
 export class IndexedDbSaveRepository implements SaveRepository, SaveArchive {
@@ -122,6 +123,12 @@ export class IndexedDbSaveRepository implements SaveRepository, SaveArchive {
 
   exportFile(save: TimedSave): Promise<Uint8Array> {
     return this.#codec.toFile(save.game, save.savedAt);
+  }
+
+  async latestFile(): Promise<SavedFile | null> {
+    const record = await this.#db.readLatest();
+    const savedAt = envelopeTime(record);
+    return savedAt === null ? null : { file: await encodeSaveFile(record), savedAt };
   }
 
   async readFile(bytes: Uint8Array): Promise<FileResult> {

@@ -9,6 +9,7 @@ import { RendererFactory } from '@view3d/gfx/RendererFactory';
 import type { WebGPURenderer } from '@view3d/gfx/three';
 import { AntRide } from './AntRide';
 import { type DragTool, firstTool, type TapHandler } from './CameraInput';
+import { ChamberSignPlacer, type SignedNest } from './ChamberSignPlacer';
 import { DigPointer } from './DigPointer';
 import { DrawPace } from './DrawPace';
 import { FoePointer } from './FoePointer';
@@ -61,7 +62,10 @@ export class GameView {
   readonly #depotPointer: PostPointer;
   readonly #trailPointer: TrailPointer;
   readonly #foePointer: FoePointer;
+  readonly #chamberSigns: ChamberSignPlacer;
   #over: HoverTarget = '';
+  /** The last click's: a finger hits from farther (M8-16). */
+  #reach = 1;
   #settle: () => void = () => {};
   /**
    * Settles once the first frame is drawn (shaders compiled), or the view failed: the game
@@ -88,6 +92,7 @@ export class GameView {
     this.#depotPointer = new PostPointer(input.works.controller);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
     this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
+    this.#chamberSigns = new ChamberSignPlacer(input.chambers, input.stores);
     this.dragTool = firstTool(this.#trailPointer, this.#digPointer);
     this.#soil = new SoilMeshSync(
       input.nest,
@@ -172,6 +177,7 @@ export class GameView {
   resize(width: number, height: number): void {
     this.picture.resize(width, height);
     this.#scene?.resize(width, height);
+    this.#chamberSigns.resize(width, height);
   }
 
   /** Compiles the visible view's materials and draws the first frame; then `ready`. */
@@ -209,7 +215,8 @@ export class GameView {
   readonly tap: TapHandler = (ndcX, ndcY, _alternate, finger): void => {
     const scene = this.#scene;
     if (!scene || this.#ride?.tap()) return;
-    scene.reach = finger ? FINGER_REACH : 1;
+    this.#reach = finger ? FINGER_REACH : 1;
+    scene.reach = this.#reach;
     this.#click(scene, ndcX, ndcY);
     scene.reach = 1;
   };
@@ -233,14 +240,16 @@ export class GameView {
    */
   #open(scene: GameScene, ndcX: number, ndcY: number): void {
     const { selection, prey, chambers } = this.#input;
-    const id = scene.pick(ndcX, ndcY);
+    const signed = this.#chamberSigns.pick(ndcX, ndcY, this.#reach);
+    const id = signed === null ? scene.pick(ndcX, ndcY) : -1;
     const insect = id < 0 ? scene.pickPrey(ndcX, ndcY) : -1;
     const voxel = id < 0 ? scene.pickVoxel(ndcX, ndcY) : null;
     if (id >= 0) selection.select(id);
     else selection.clear();
     if (insect >= 0) prey.picked.open(insect);
     else prey.picked.close();
-    if (voxel) chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
+    if (signed !== null) chambers?.open(signed);
+    else if (voxel) chambers?.openAt(voxel[0] ?? 0, voxel[1] ?? 0);
     else chambers?.close();
     this.#cards.open(scene, ndcX, ndcY, id < 0 && insect < 0 && !voxel);
   }
@@ -282,6 +291,7 @@ export class GameView {
   }
 
   #target(scene: GameScene, ndcX: number, ndcY: number): HoverTarget {
+    if (this.#chamberSigns.pick(ndcX, ndcY) !== null) return 'chamber';
     if (scene.pick(ndcX, ndcY) >= 0) return 'ant';
     if (scene.pickPrey(ndcX, ndcY) >= 0) return 'prey';
     if (this.#squadPointer.overFlag(scene, ndcX, ndcY)) return 'flag';
@@ -310,6 +320,7 @@ export class GameView {
     this.#foePointer.frame(dt);
     this.#ride?.frame(dt);
     scene.update(dt, this.#input.antBlend());
+    this.#chamberSigns.frame(dt, signedNest(scene));
     this.picture.focus(dt, isOrdering(this.#input));
     if (!this.#pace.still) {
       this.picture.pace(dt / this.#pace.stretch);
@@ -329,6 +340,12 @@ export class GameView {
     this.#scene = null;
     this.picture.dispose();
   }
+}
+
+/** The nest as its chambers' signs see it (M8-22). */
+function signedNest({ root, slice, views, eye }: GameScene): SignedNest {
+  const shown = views.visible === 'slice' && !views.switching && !eye.open;
+  return { camera: root.camera, rig: slice.rig, shown };
 }
 
 /** Takes each tool's preview off the scene when the tool is put away. */

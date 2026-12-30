@@ -93,6 +93,16 @@ export class SaveDatabase {
     return [...(await this.readCopies()).ring];
   }
 
+  /** The latest record alone: read beside the running game, so it reads no more than it must. */
+  async readLatest(): Promise<unknown> {
+    const db = await this.#open();
+    const tx = db.transaction([SAVES, META], 'readonly');
+    const ring = (await tx.objectStore(META).get(RING_KEY)) as RingState | undefined;
+    const slot: unknown = ring && (await tx.objectStore(SAVES).get((ring.next - 1) % this.#slots));
+    await tx.done;
+    return isSlot(slot) ? slot.save : null;
+  }
+
   /** Every stored record. */
   async readCopies(): Promise<StoredCopies> {
     const db = await this.#open();

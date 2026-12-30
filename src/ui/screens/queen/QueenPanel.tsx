@@ -82,7 +82,8 @@ function Place({ care: { place } }: { readonly care: QueenPage['care'] }) {
 }
 
 /** What holds her laying back, the strongest first, each with what helps. */
-function Limits({ care: { limits } }: { readonly care: QueenPage['care'] }) {
+function Limits({ care: { limits, nest } }: { readonly care: QueenPage['care'] }) {
+  const tight = nest !== null && nest.state !== 'ok';
   return (
     <section className={styles.block} data-testid="queen-limits">
       <h3 className={styles.paceLabel}>{t('queen.limits.label')}</h3>
@@ -90,15 +91,31 @@ function Limits({ care: { limits } }: { readonly care: QueenPage['care'] }) {
       <ul className={styles.limits}>
         {limits.map(({ id, percent }) => (
           <li key={id} className={styles.limit} data-testid={`queen-limit-${id}`}>
-            <span className={styles.limitName}>{t(`queen.limits.${id}.name`)}</span>
-            <span className={styles.limitShare}>
-              {t('queen.limits.percent', { percent: formatInteger(percent) })}
+            <span className={styles.limitName}>
+              {t(`queen.limits.${tight && id === 'room' ? 'tight' : id}.name`)}
             </span>
-            <span className={styles.limitHelp}>{t(`queen.limits.${id}.help`)}</span>
+            <span className={styles.limitShare}>
+              {percent > 0
+                ? t('queen.limits.less', { percent: formatInteger(100 - percent) })
+                : t('queen.limits.stops')}
+            </span>
+            <span className={styles.limitHelp}>
+              {id === 'room' ? <RoomHelp nest={nest} /> : t(`queen.limits.${id}.help`)}
+            </span>
           </li>
         ))}
       </ul>
       {limits.length > 0 && <p className={styles.hint}>{t('queen.limits.hint')}</p>}
     </section>
   );
+}
+
+/** How full the nest is of ants: the laying slows long before it is crowded (M8-22). */
+function RoomHelp({ nest }: Pick<QueenPage['care'], 'nest'>) {
+  if (!nest) return null;
+  return t(`queen.limits.${nest.state === 'ok' ? 'room' : 'tight'}.help`, {
+    percent: formatInteger(nest.percent),
+    ants: formatInteger(nest.used),
+    room: formatInteger(nest.room),
+  });
 }

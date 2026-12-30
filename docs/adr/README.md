@@ -170,6 +170,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0165](0165-a-kiralyno-panelje.md) | A királynő panelje, és a királynő jár a kamrák között | Elfogadva |
 | [0166](0166-kezdokepernyo-es-profil.md) | Kezdőképernyő és profil | Elfogadva |
 | [0167](0167-eleven-erdo.md) | Eleven erdő (MV): kismadár, hangyaleső, katica, béka, gyík, dísz-állatok és tápláléklánc a nászrepülés előtt; a nászrepülés az M11-04 után | Elfogadva |
+| [0168](0168-a-feszek-attekintoje.md) | A fészek áttekintője | Elfogadva |
+| [0169](0169-belepes-es-felhomentes.md) | Belépés és titkosított felhőmentés | Elfogadva |
 | [0170](0170-kismadar-a-tisztason.md) | A kismadár kódból készül; seedelt látogatások mentés nélkül, jel a kép szélén, kinyíló növények | Elfogadva |
 
 ## Sablon
