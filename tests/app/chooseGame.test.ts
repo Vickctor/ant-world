@@ -32,7 +32,11 @@ function launch(over: Partial<LaunchOptions> = {}): LaunchOptions {
 
 /** The tab's session storage holding `choice` as the colony just asked for. */
 function asked(choice: NewGameChoice): void {
-  const items = new Map([['hangyavilag-new-game', JSON.stringify(choice)]]);
+  inSession('hangyavilag-new-game', JSON.stringify(choice));
+}
+
+function inSession(key: string, value: string): void {
+  const items = new Map([[key, value]]);
   vi.stubGlobal('window', {
     sessionStorage: {
       getItem: (key: string) => items.get(key) ?? null,
@@ -43,12 +47,21 @@ function asked(choice: NewGameChoice): void {
 
 /**
  * The start's screens: the dialog answers with `choice`, the restore page with `restored` (a
- * new colony, or null for a copy brought back), and what was shown is kept.
+ * new colony, or null for a copy brought back), the start page with `welcomed` (a new colony, or
+ * null to go on), and what was shown is kept.
  */
-function screens(choice: NewGameChoice = CHOICE, restored: NewGameChoice | null = null) {
+function screens(
+  choice: NewGameChoice = CHOICE,
+  restored: NewGameChoice | null = null,
+  welcomed: NewGameChoice | null = null,
+) {
   const shown: string[] = [];
   const failed: SaveProblem[][] = [];
   const start: StartScreens = {
+    welcome: () => {
+      shown.push('welcome');
+      return Promise.resolve(welcomed);
+    },
     askNewGame: () => {
       shown.push('new-game');
       return Promise.resolve(choice);
@@ -67,12 +80,31 @@ afterEach(() => {
 });
 
 describe('chooseGame', () => {
-  it('goes on with the saved game', async () => {
+  it('goes on with the saved game from the start page', async () => {
     const { shown, start } = screens();
     const game = await chooseGame(launch(), LOADED, start);
 
     expect(game?.resume).toEqual({ game: SAVED, copy: 1, problems: ['corrupt'], loadMs: 3 });
+    expect(shown).toEqual(['welcome']);
+  });
+
+  it('starts the new colony chosen on the start page', async () => {
+    const { shown, start } = screens(CHOICE, null, CHOICE);
+    const game = await chooseGame(launch(), LOADED, start);
+
+    expect(game).toMatchObject({ ...CHOICE, resume: null });
+    expect(shown).toEqual(['welcome']);
+  });
+
+  it('goes straight on after a reload the game asked for, once, and with the debug URL', async () => {
+    inSession('hangyavilag-straight-on', '1');
+    const { shown, start } = screens();
+    expect((await chooseGame(launch(), LOADED, start))?.resume?.game).toBe(SAVED);
     expect(shown).toEqual([]);
+    expect((await chooseGame(launch({ debug: true }), LOADED, start))?.resume?.game).toBe(SAVED);
+    expect(shown).toEqual([]);
+    await chooseGame(launch(), LOADED, start);
+    expect(shown).toEqual(['welcome']);
   });
 
   it('asks for the names and the mode when there is no save', async () => {

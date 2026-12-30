@@ -1,5 +1,6 @@
 import type { AppProps } from '../../App';
 import type { AppUi } from '../../appUi';
+import { PORTRAITS } from '../../components/portraits';
 import { AntCard } from '../AntCard';
 import { ChamberCard } from '../ChamberCard';
 import { MarkPrompt } from '../ColonyPanel';
@@ -19,7 +20,7 @@ import { Commands } from './Commands';
 import { Console } from './Console';
 import { ConsoleDock } from './ConsoleDock';
 import { MoundBar, type MoundFocus } from './MoundBar';
-import { AntPicked, Picked, PORTRAITS, PreyPicked, SelectionPanel } from './SelectionPanel';
+import { AntPicked, Picked, PreyPicked, SelectionPanel } from './SelectionPanel';
 import { StoresPanel } from './StoresPanel';
 import { WorkPanel } from './WorkPanel';
 

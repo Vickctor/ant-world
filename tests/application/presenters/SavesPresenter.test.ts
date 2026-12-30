@@ -2,7 +2,7 @@ import type { SaveArchive, SaveCopy, SaveCopyKind } from '@application/ports/Sav
 import { SavesPresenter } from '@application/presenters/SavesPresenter';
 import { SavesController } from '@application/saves/SavesController';
 import { summarizeSave } from '@application/saves/saveSummary';
-import { epochMs } from '@domain/core/units';
+import { epochMs, MS_PER_DAY } from '@domain/core/units';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { describe, expect, it, vi } from 'vitest';
 import { sampleSave } from '../../support/saveFixtures';
@@ -105,10 +105,13 @@ describe('summarizeSave', () => {
     expect(summarizeSave(GAME)).toEqual({
       colonyName: 'Mohavár',
       difficulty: 'realistic',
+      day: 1,
       workers: 3,
       brood: 7,
       queen: true,
     });
+    const later = { ...GAME, time: { ...GAME.time, bioMs: 2.5 * MS_PER_DAY } };
+    expect(summarizeSave(later).day).toBe(3);
     expect(summarizeSave(colonySave(2, 0, false))).toMatchObject({ workers: 2, queen: false });
   });
 });

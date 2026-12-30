@@ -1,0 +1,21 @@
+.picture {
+  display: block;
+  flex: none;
+  object-fit: cover;
+  background: var(--bark-mid);
+  border-radius: 50%;
+}
+
+/* The portraits are tall: a circle over the head and the back of each. */
+.picture[data-picture="ant"] {
+  object-position: 50% 52%;
+}
+
+.picture[data-picture="queen"] {
+  object-position: 50% 45%;
+}
+
+/* Its head is at the very bottom. */
+.picture[data-picture="caterpillar"] {
+  object-position: 50% 100%;
+}

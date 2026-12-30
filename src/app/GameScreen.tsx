@@ -24,6 +24,8 @@ export interface GameScreenProps {
   readonly softwareDrawing?: boolean;
   /** What goes with a report of a problem (ADR-0156). */
   readonly feedback?: () => FeedbackFacts;
+  /** The player's profile, and the way back to the start page (MF-02a). */
+  readonly profile: AppProps['profile'];
   readonly names: NameOffers;
   /** Starts a new colony over this one (M2-03). */
   readonly onNewGame: (choice: NewGameChoice) => void;
@@ -50,6 +52,7 @@ export function GameScreen(props: GameScreenProps) {
           onReload: props.onReload,
           feedback: props.feedback,
         }}
+        profile={props.profile}
         departures={{
           presenter: game.departures,
           onDismiss: (key) => game.departures.dismiss(key),

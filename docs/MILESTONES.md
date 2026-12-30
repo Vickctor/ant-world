@@ -1255,6 +1255,19 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Kiegyensúlyozás II (a tél is), gyorsított végigjátszás módonként egy teljes évre, ismert hibák listája, `v0.1.0` címke.
   - Kipróbálás: az elejétől végigjátszod.
 
+## MF – Egy kolónia több eszközön
+
+Kezdőképernyő, profil és belépés, hogy ugyanaz a kolónia több eszközön is folytatható legyen ([ADR-0166](adr/0166-kezdokepernyo-es-profil.md)). Aki nem lép be, annál a mentés ugyanúgy csak a saját böngészőjében él.
+
+- [x] **MF-02a Kezdőképernyő és profil** · `mf-02-start-and-profile`
+  - Folytatás vagy új játék induláskor; név és kép jobb felül, a kezdőképernyőn és a játékban.
+  - Kipróbálás: megnyitod a játékot, és a saját kolóniádat látod a „Folytatás” gombon.
+- [ ] **MF-02b Belépés és háttérmentés** · `mf-02b-sign-in`
+  - Belépés titkos kóddal vagy QR-kóddal, a böngészőben titkosított háttérmentés, törlés, rövid adatkezelési tájékoztató.
+  - Kipróbálás: a laptopon játszol, a tableten ugyanott folytatod.
+- [ ] **MF-03 Átvétel és ütközés** · `mf-03-handover`
+  - A játék átvétele a másik eszközről; ha mindkettőn hálózat nélkül játszottál, a frissebb folytatódik, a másik visszahozható.
+
 ## MO – Online szomszédok (az MVP után)
 
 Ismerősök meghívóval összekapcsolják a kolóniájukat, cserélnek, segítenek, és a határvidékért vetélkednek ([ADR-0123](adr/0123-online-szomszedok.md)). A részletek az [ONLINE.md](ONLINE.md) fájlban vannak; az M11 után, az M12 előtt jön.
