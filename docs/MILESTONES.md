@@ -1099,6 +1099,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-19 Evés közelről** · `m8-19-eating-up-close` ([ADR-0163](adr/0163-eves-kozelrol.md))
   - A hangyák a rajzolt falat, tócsa és levéltetű szélén állnak, körben és feléje fordulva; a szilárdat harapják és tépik, a folyadékot isszák.
   - Kipróbálás: eső után közelítesz egy tócsára, majd egy elejtett rovarra, amelyen dolgoznak.
+- [x] **M8-20 Vadászok a távoli erdőben** · `m8-20-far-hunters`
+  - A vadászok a távoli erdőben is a rovar oldalához lépnek, köré, és nem 5 mm-rel arrébb, egymásban harapnak.
+  - Kipróbálás: egy messzi rovarra osztagot küldesz, és közelről nézed a harcot.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.

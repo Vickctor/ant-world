@@ -2,7 +2,7 @@ import { isWatch } from '../../guard/Post';
 import type { HuntBalance } from '../../hunt/HuntBalance';
 import type { Prey } from '../../prey/Prey';
 import type { Squad } from '../../squad/Squad';
-import { onGround, REGION_SURFACE } from '../../world/Region';
+import { onGround, REGION_SURFACE, type RegionId } from '../../world/Region';
 import {
   STATE_MOVING,
   STEP_FIGHT,
@@ -14,7 +14,7 @@ import {
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
-import { farAt, type SurfaceCells } from './LaborPlaces';
+import { cellsUnder, farAt, type SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
 /** An ant's own angle on the ring: the golden one, so any few of them stand well spread. */
@@ -174,9 +174,9 @@ export class Hunting implements Errand {
     kit.route.setGoalNear(i, region, cell, x, z, radius, kit.rng.int(1 << 16));
   }
 
-  /** Beside the insect: takes a place of its own at its side. */
+  /** Beside the insect: takes a place of its own at its side, on the grid the ant walks on. */
   #seize(i: number, prey: Prey): void {
-    const { agents, moves, rng } = this.#kit;
+    const { agents, moves, places, rng } = this.#kit;
     const [x = 0, z = 0] = this.#at;
     moves.position(i, this.#own, 0);
     const along = Math.atan2((this.#own[2] ?? 0) - z, (this.#own[0] ?? 0) - x);
@@ -184,7 +184,7 @@ export class Hunting implements Errand {
     const toX = x + Math.cos(angle) * this.#reach(prey);
     const toZ = z + Math.sin(angle) * this.#reach(prey);
     agents.step[i] = STEP_SEIZE;
-    const cells = farAt(this.#kit.places, toX, toZ)?.cells ?? this.#surface;
+    const cells = cellsUnder(places, this.#surface, (moves.region[i] ?? 0) as RegionId);
     const cell = cells.nearestWalkable(toX, toZ, 1);
     if (cell >= 0) moves.aimAt(i, cell, toX, toZ);
   }
