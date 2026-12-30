@@ -25,7 +25,16 @@ export const HU_CHAMBERS = {
   winter: 'Itt telel a kolónia.',
   // "Telelők: 60 / 45"
   wintering: 'Telelők',
-  mouldy: 'Penész nő a hulladék között; a takarítók kihordják.',
+  // Why mould grows, and what helps.
+  mould: {
+    wetHere:
+      'Penész nő, mert ez a kamra beázott: a nedvessége {percent}%, és {from}%-tól penészedik a fészek. Esőben zárd le a bejáratot; eső után néhány óra alatt kiszárad.',
+    wetOther:
+      'Penész nő, mert beázott egy másik kamra ({name}, {cm} cm mélyen): a nedvessége {percent}%, és {from}%-tól penészedik a fészek. Esőben zárd le a bejáratot; eső után néhány óra alatt kiszárad.',
+    waste:
+      'Penész nő, mert sok a hulladék: {waste} mg van a fészekben, és {from} mg-tól penészedik. A takarítók hordják ki, ha kimehetnek.',
+    left: 'Penész maradt a hulladék között, de most nem nő: nincs beázott kamra, és kevés a hulladék. A takarítók kihordják, ha kimehetnek.',
+  },
   pickWinter: 'Itt teleljünk',
   unpickWinter: 'Vissza a legmelegebb kamrába',
   winterCrowded:

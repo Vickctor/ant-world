@@ -53,6 +53,17 @@ export interface ChambersInfo {
   readonly full: { readonly sugar: boolean; readonly protein: boolean };
   /** The rare materials in the treasuries and their room (mg; M5-05a); null without one. */
   readonly treasury: TreasuryInfo | null;
+  /** What breeds the mould in the nest; null without any. */
+  readonly mould: MouldInfo | null;
+}
+
+/** What mould grows from (`rules/Mould`): a chamber too wet, or too much waste. */
+export interface MouldInfo {
+  /** A chamber this wet (0 … 1) breeds it. */
+  readonly wetFrom: number;
+  /** The waste in the nest, and from how much on it breeds mould (mg). */
+  readonly wasteMg: number;
+  readonly wasteFromMg: number;
 }
 
 /** What the treasuries hold (M5-05a), mg to 0.1, and how much fits. */

@@ -2,6 +2,7 @@ import { ChamberAnswers } from '@application/queries/ChamberAnswers';
 import { DiggingAnswers } from '@application/queries/DiggingAnswers';
 import { MoundAnswers } from '@application/queries/MoundAnswers';
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { depthToY } from '@domain/soil/NestBlueprint';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
@@ -46,5 +47,6 @@ function chamberAnswers(world: RestoredWorld): ChamberAnswers {
     voxelMm: NEST_SLICE.voxelMm,
     soil: world.state.season ?? ALWAYS_SUMMER,
     clock: world.state.clock,
+    mould: MOULD_BALANCE,
   });
 }

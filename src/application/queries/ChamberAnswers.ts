@@ -4,9 +4,16 @@ import type { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
+import { type MouldBalance, mouldyWasteFrom } from '@domain/rules/Mould';
 import type { SoilOf } from '@domain/time/Season';
 import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
-import type { ChamberInfo, ChamberState, ChambersInfo, TreasuryInfo } from '../chamberInfo';
+import type {
+  ChamberInfo,
+  ChamberState,
+  ChambersInfo,
+  MouldInfo,
+  TreasuryInfo,
+} from '../chamberInfo';
 
 /** A chamber the colony only rests in: it has no zone. */
 export type RestChamber = Pick<Zone, 'x' | 'y' | 'radiusX' | 'radiusY'>;
@@ -25,6 +32,7 @@ export interface ChamberParts {
   /** The soil's temperature at a chamber's depth (M4-02), and the garden's time. */
   readonly soil: SoilOf;
   readonly clock: { readonly worldMs: number };
+  readonly mould: MouldBalance;
 }
 
 /** The nest's chambers, as the port answers them (M3-02c, ADR-0056). */
@@ -59,7 +67,16 @@ export class ChamberAnswers {
         protein: store.closed(colony.stores, 'protein'),
       },
       treasury: treasuryOf(colony, store),
+      mould: this.#mould(colony),
     };
+  }
+
+  /** What the mould rule goes by, while there is mould. */
+  #mould({ waste, workers }: Colony): MouldInfo | null {
+    if (!(waste.mouldMg > 0)) return null;
+    const { mould } = this.#parts;
+    const wasteFromMg = mouldyWasteFrom(workers, mould);
+    return { wetFrom: mould.wetFrom, wasteMg: waste.nestMg, wasteFromMg };
   }
 
   #zone(
