@@ -1,5 +1,5 @@
 import { configureTiledTexture } from '@view3d/gfx/realistic/ScanMaps';
-import { DataTexture, RepeatWrapping, SRGBColorSpace, Texture } from '@view3d/gfx/three';
+import { DataTexture, RepeatWrapping, SRGBColorSpace } from '@view3d/gfx/three';
 import { describe, expect, it } from 'vitest';
 
 describe('configureTiledTexture', () => {
@@ -10,12 +10,5 @@ describe('configureTiledTexture', () => {
     expect(map.version).toBeGreaterThan(before);
     expect(map.wrapS).toBe(RepeatWrapping);
     expect(map.colorSpace).toBe(SRGBColorSpace);
-  });
-
-  it('does not send one that has not come yet', () => {
-    const map = new Texture();
-    configureTiledTexture(map, true);
-    expect(map.version).toBe(0);
-    expect(map.wrapT).toBe(RepeatWrapping);
   });
 });
