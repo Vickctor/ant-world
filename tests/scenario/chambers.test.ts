@@ -3,8 +3,10 @@ import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { DomainEvent } from '@domain/core/DomainEvent';
+import { STATE_RESTING, TASK_NEST } from '@domain/labor/AntAgents';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { AIR } from '@domain/soil/SoilMaterial';
+import { REGION_NEST } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
 
@@ -40,7 +42,7 @@ function passage(game: GameContainer, x0: number, y0: number, x1: number, y1: nu
   }
 }
 
-function boot(resume?: SaveGame) {
+function boot(resume?: SaveGame, workers?: number) {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
@@ -48,6 +50,7 @@ function boot(resume?: SaveGame) {
       seed: 5,
       phase: 'established',
       debug: true,
+      ...(workers === undefined ? {} : { workers }),
       resume: resume ? { game: resume, copy: 0, problems: [], loadMs: 0 } : null,
     },
     { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
@@ -56,6 +59,25 @@ function boot(resume?: SaveGame) {
   frames.frame(0);
   frames.frames(2 * FPS);
   return { game, frames };
+}
+
+/** How many workers with nothing to do rest in the nest's zone `id`, and in the whole nest. */
+function resting(game: GameContainer, id: number): { there: number; all: number } {
+  const { agents, moves } = game.work.labor;
+  const { sx, sy } = game.world.nest;
+  const zone = game.world.zones[id];
+  if (!zone) throw new Error(`No zone ${id}`);
+  let [there, all] = [0, 0];
+  for (let i = 0; i < agents.count; i++) {
+    if (moves.region[i] !== REGION_NEST || agents.task[i] !== TASK_NEST) continue;
+    if (agents.state[i] !== STATE_RESTING || agents.caste(i) === 'queen') continue;
+    all++;
+    const cell = moves.cell[i] ?? 0;
+    const dx = ((cell % sx) - zone.x) / (zone.radiusX + 1);
+    const dy = ((Math.floor(cell / sx) % sy) - zone.y) / (zone.radiusY + 1);
+    if (dx * dx + dy * dy <= 1) there++;
+  }
+  return { there, all };
 }
 
 describe('chambers', () => {
@@ -169,5 +191,24 @@ describe('chambers', () => {
     hollow(game, 'store', 114, 68);
     frames.frames(3 * FPS);
     expect(closed()).toBe(false);
+  }, 300_000);
+
+  it('the idle workers rest in a dug chamber too, once the game is loaded again', () => {
+    const first = boot(undefined, 300);
+    first.game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 50, y: 12 });
+    first.frames.frames(FPS);
+    passage(first.game, 49, 14, 51, 45);
+    hollow(first.game, 'brood', 50, 12);
+    first.frames.frames(3 * FPS);
+    const dug = first.game.world.zones.length - 1;
+    expect(first.game.world.zones[dug]).toMatchObject({ x: 50, y: 12 });
+    const save = (first.game.port as LocalSimulationPort).save(0);
+
+    const { game, frames } = boot(save);
+    frames.frames(2 * 60 * FPS);
+    const { there, all } = resting(game, dug);
+    expect(all).toBeGreaterThan(50);
+    // An even share of the chambers' floors would be one in as many as there are chambers.
+    expect(there / all).toBeGreaterThan(0.5 / (dug + 1));
   }, 300_000);
 });
