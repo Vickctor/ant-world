@@ -6,6 +6,7 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
+import { PLENTY_BALANCE } from '@content/balance/plenty';
 import { QUEEN_BALANCE } from '@content/balance/queen';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
@@ -13,6 +14,7 @@ import { MOISTURE_BALANCE, WATER_BALANCE } from '@content/balance/weather';
 import { ANT_NAMES_HU } from '@content/names/antNames';
 import { ColonyHatchery } from '@domain/colony/Hatchery';
 import { NameGenerator } from '@domain/colony/NameGenerator';
+import type { NestRoom } from '@domain/colony/NestRoom';
 import { ReserveCount } from '@domain/labor/ReserveCount';
 import { WorkShares } from '@domain/labor/WorkShares';
 import { SunChamber } from '@domain/nest/SunChamber';
@@ -28,15 +30,18 @@ import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
 import { Mould } from '@domain/rules/Mould';
 import { Privation } from '@domain/rules/Privation';
-import type { QueenLaying } from '@domain/rules/QueenLaying';
+import { QueenLaying } from '@domain/rules/QueenLaying';
 import { QueenRoaming } from '@domain/rules/QueenRoaming';
 import { ResinWear } from '@domain/rules/ResinWear';
+import type { Rule } from '@domain/rules/Rule';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import type { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { Spoilage } from '@domain/rules/Spoilage';
 import { SuccessionRule } from '@domain/rules/Succession';
+import { SugarPlenty } from '@domain/rules/SugarPlenty';
 import { Waterlogging } from '@domain/rules/Waterlogging';
 import type { SimState } from '@domain/sim/SimState';
+import { growthLevels } from './growthLevels';
 import type { RestoredWorld } from './restoreWorld';
 import { liveBroodZones } from './zoneFollowers';
 
@@ -88,9 +93,7 @@ export function economy(
       new Mould(MOULD_BALANCE),
       // The treasury's resin is spent keeping the nest clean (M5-05a).
       new ResinWear(UPGRADE_BALANCE.upgrades.treasury.resin.halfLifeBioDays),
-      // The upgrade under way takes its material from what is left above the colony's need,
-      // and the queen her extra ration (M2-08).
-      new ProjectWork(surplusLedger(world)),
+      ...surplusRules(world),
       // The young (M2-01): the queen lays, then the brood grows on what is left. Where each
       // stage belongs is chosen first (M2-02); the nurses carry the young there.
       new BroodSiting(
@@ -119,6 +122,33 @@ export function economy(
     // …and winters in its warmest chamber, sparing less where crowded (M4-02b).
     { chambers: world.warmth, cold: COLD_BALANCE, winter: world.winter },
   );
+}
+
+/** The queen's laying, by the nest's room, the growth levels and the plenty of sugar. */
+export function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
+  const { needs, rooms } = world;
+  return new QueenLaying(
+    BROOD_BALANCE,
+    room,
+    needs,
+    rooms.brood,
+    growthLevels(world),
+    sugarPlenty(world),
+  );
+}
+
+/**
+ * The upgrade under way takes its material from what is left above the colony's need, and the
+ * queen her extra ration (M2-08); then of the sugar still left the colony eats more (M8-25).
+ */
+function surplusRules(world: RestoredWorld): readonly Rule[] {
+  const plenty = sugarPlenty(world);
+  return [new ProjectWork(surplusLedger(world), plenty), plenty];
+}
+
+/** What a plenty of sugar is good for (M8-25). */
+export function sugarPlenty(world: RestoredWorld): SugarPlenty {
+  return new SugarPlenty(surplusLedger(world), PLENTY_BALANCE, UPGRADE_BALANCE.keepBioDays);
 }
 
 /** What the colony has above its need, for the upgrades (M2-08). */

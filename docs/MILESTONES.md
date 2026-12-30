@@ -1114,6 +1114,12 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-22c Csendesebb feliratok** · `m8-22c-quiet-signs`
   - Felirat csak a kiválasztott kamra fölött van; a „Fészek” lap kapcsolója mindet megmutatja.
   - Kipróbálás: a fészekben rákattintasz egy kamrára, majd a „Fészek” lapon bekapcsolod a feliratokat.
+- [x] **M8-25 Cukorbőség** · `m8-25-sugar-plenty` ([ADR-0172](adr/0172-cukorboseg.md))
+  - A fölös cukor hasznot hajt: több pete, gyorsabb fejlesztés. A tele cukorkamra zöld, és csak valódi helyhiánynál jön új kamra javaslata.
+  - Kipróbálás: `/?debug&nest=ready&ants=150`, majd a „Fészek” lap és a készletkamra kártyája.
+- [ ] **M8-25b Kamránként cukor vagy fehérje** · `m8-25b-store-contents`
+  - A készletkamra kártyáján beállítható: cukor, fehérje vagy vegyes. Új mentési séma, ezért az MV-02 után.
+  - Kipróbálás: két készletkamra közül az egyiket fehérjére állítod, és nézed, mi kerül bele.
 - [ ] **M8-23 Pihenőkamra és átalakítás** · `m8-23-rest-chamber`
   - Új kamratípus, amely sokkal több hangyának ad helyet; egy meglévő kamra új célt kaphat, a tartalmát előbb kihordják. Új mentési séma.
   - Kipróbálás: egy üres fiókakamrát pihenőkamrává alakítasz, és nézed, ahogy nő a hangyák helye.

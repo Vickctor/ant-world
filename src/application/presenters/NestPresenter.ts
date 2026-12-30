@@ -23,6 +23,8 @@ export interface NestViewModel {
   readonly marks: readonly NestMark[];
   /** What to dig for next; null while there is room for everything. */
   readonly advice: NestAdvice | null;
+  /** There is plenty of sugar, and what it does is worth telling (M8-25). */
+  readonly plenty: boolean;
   /** The chamber whose card is open. */
   readonly opened: number | null;
   /** Every chamber has its sign, not only the open one. */
@@ -33,7 +35,7 @@ export interface NestViewModel {
 
 const NONE: NestViewModel = {
   ...{ available: false, count: 0, gauges: [], groups: [], marks: [] },
-  ...{ advice: null, opened: null, allSigns: false, dugVersion: -1 },
+  ...{ advice: null, opened: null, allSigns: false, plenty: false, dugVersion: -1 },
 };
 
 /**
@@ -64,6 +66,7 @@ export class NestPresenter extends Presenter<NestViewModel> {
       groups: nestGroups(info),
       marks,
       advice: nestAdvice(gauges, marks),
+      plenty: info.plenty,
       opened: this.#controller.opened,
       allSigns: this.#controller.allSigns,
       dugVersion: digging?.version ?? 0,

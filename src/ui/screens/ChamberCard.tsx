@@ -80,7 +80,9 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
-          {t(`chamber.state.${card.use}.${card.state}`)}
+          {card.state === 'plenty'
+            ? t('chamber.state.plenty')
+            : t(`chamber.state.${card.use}.${card.state}`)}
         </p>
       )}
     </InfoCard>

@@ -81,13 +81,15 @@ export class ChamberSuggestionPresenter extends Presenter<ChamberSuggestionViewM
    * or until a new chamber gives enough.
    */
   #follow(reason: SuggestionReason, chambers: ChambersInfo): void {
-    const full = reason === 'brood' ? chambers.crowded : chambers.full[reason];
+    // Plenty of sugar is no shortage of room (M8-25).
+    const plenty = reason === 'sugar' && chambers.plenty;
+    const full = reason === 'brood' ? chambers.crowded : chambers.full[reason] && !plenty;
     const { used, room } = roomOf(reason, chambers);
     const grown = room > (this.#room.get(reason) ?? room);
     this.#room.set(reason, room);
     if (full) {
       this.#short.add(reason);
-    } else if (grown || used < room * this.#rules.clearsBelow[purposeOf(reason)]) {
+    } else if (plenty || grown || used < room * this.#rules.clearsBelow[purposeOf(reason)]) {
       this.#short.delete(reason);
       this.#away.delete(reason);
     }
