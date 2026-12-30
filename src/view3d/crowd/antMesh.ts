@@ -31,6 +31,13 @@ export interface AntBuild {
   readonly wingStubs: boolean;
 }
 
+interface WingStub {
+  readonly size: number;
+  /** How far it lies down the thorax's side (radians). */
+  readonly tilt: number;
+  readonly at: Point;
+}
+
 /** The levels of detail, nearest first (docs/ASSETS.md): hairy, whole, middle, far. */
 export const ANT_DETAILS: readonly MeshDetail[] = [
   { rows: 0.8, cols: 0.8, minRows: 4, minCols: 6, hairs: true },
@@ -55,6 +62,16 @@ const FUNICULUS_MM = 1.35;
 /** On the head's own scale: where the jaws and the antennae grow. */
 const JAW_AT: Point = [0.13, -0.18, 0.8];
 const SCAPE_AT: Point = [0.15, 0.12, 0.62];
+/** Where a queen's wings broke off, on the thorax's own scale: the fore wing's, the hind wing's. */
+const STUBS: readonly WingStub[] = [
+  { size: 1, tilt: 0.5, at: [0.2, 0.245, 0.14] },
+  { size: 0.75, tilt: 0.5, at: [0.2, 0.245, -0.36] },
+];
+/** On the film's plates, lower down the sides. */
+const SCULPT_STUBS: readonly WingStub[] = [
+  { size: 0.72, tilt: 0.95, at: [0.195, 0.19, 0.08] },
+  { size: 0.5, tilt: 0.95, at: [0.17, 0.12, -0.3] },
+];
 const UP = new Vector3(0, 1, 0);
 const TABLE_COLORS = ANT_PARTS.map((part) => {
   const { r, g, b } = new Color(ANT_LOOKS.lasiusNigerWorker[part]);
@@ -225,14 +242,12 @@ class AntAssembler {
     const [wide, high, long] = this.#build.mesosoma;
     const [x, y, z] = this.#rest.joints.mesosoma;
     const [, dy, dz] = this.#build.mesosomaAt;
-    for (const [along, size] of [
-      [0.14, 1],
-      [-0.36, 0.75],
-    ] as const) {
+    for (const { size, tilt, at: seat } of sculpted() ? SCULPT_STUBS : STUBS) {
       const stub = buildWingStub(this.#detail);
-      const at = new Matrix4().makeRotationZ(-0.5 * sign);
+      const at = new Matrix4().makeRotationZ(-tilt * sign);
       at.scale(new Vector3(wide * size, high * size, long * size));
-      at.setPosition(x + 0.2 * wide * sign, y + dy + 0.245 * high, z + dz + along * long);
+      const [out, up, along] = seat;
+      at.setPosition(x + out * wide * sign, y + dy + up * high, z + dz + along * long);
       this.#out.add(stub, at, boneIndex('mesosoma'));
       stub.dispose();
     }

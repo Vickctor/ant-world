@@ -11,6 +11,7 @@ import {
   positionGeometry,
   positionLocal,
   select,
+  smoothstep,
   textureLoad,
   uniform,
   vec3,
@@ -157,11 +158,12 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     this.colorNode = colour.add(vec3(0.016, 0.011, 0.006).mul(strand)) as Node<'vec3'>;
     this.roughnessNode = rough.add(cells.mul(0.07)).add(strand.mul(0.12)).clamp(0.16, 1);
     this.normalNode = bumpMap(cells.mul(0.0011).add(down.mul(0.0026)) as Node<'float'>, float(1));
-    this.clearcoat = 0.4;
-    this.clearcoatRoughness = 0.22;
-    this.sheen = 0.1;
+    // The varnish is on the smooth plates alone: on the jaws' flat faces it flashed white.
+    this.clearcoatNode = smoothstep(0.58, 0.38, rough).mul(0.4) as Node<'float'>;
+    this.clearcoatRoughness = 0.32;
+    this.sheen = 0.3;
     this.sheenRoughness = 0.38;
-    this.sheenColor = new Color(0.5, 0.36, 0.2);
+    this.sheenColor = new Color(0.24, 0.23, 0.22);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {

@@ -1,10 +1,13 @@
+import { FILM } from '../gfx/filmLook';
 import type { AntBuild } from './antMesh';
 
 /** The queen's length over a worker's proportions (assets-src/recipes/ant_queen.py). */
 const QUEEN = 1.784;
 
+type Builds = Readonly<Record<'ant_worker' | 'ant_queen', AntBuild>>;
+
 /** The realistic ants' proportions (MR-03), by the asset whose skeleton and clips they use. */
-export const ANT_BUILDS: Readonly<Record<'ant_worker' | 'ant_queen', AntBuild>> = {
+const REALISTIC: Builds = {
   ant_worker: {
     mesosoma: [0.8, 0.8, 0.8],
     mesosomaAt: [0, 0, 0.03],
@@ -29,6 +32,20 @@ export const ANT_BUILDS: Readonly<Record<'ant_worker' | 'ant_queen', AntBuild>> 
     wingStubs: true,
   },
 };
+
+/** The film's plates (antSculpt.ts) in the film's proportions (assets-src/cinematic/ant.py). */
+const FILMED: Builds = {
+  ant_worker: { ...REALISTIC.ant_worker, head: 0.84, gaster: [0.73, 0.73, 0.79] },
+  // Of a worker's plates: a thorax as wide as her head, and a long gaster.
+  ant_queen: {
+    ...REALISTIC.ant_queen,
+    mesosoma: [1.36 * QUEEN, 1.3 * QUEEN, 1.08 * QUEEN],
+    head: 0.84 * QUEEN,
+    gaster: [1.06 * QUEEN, 1.02 * QUEEN, 1.42 * QUEEN],
+  },
+};
+
+export const ANT_BUILDS: Builds = FILM ? FILMED : REALISTIC;
 
 /** The build of creature `id`, or null: another animal, drawn with its own model. */
 export function antBuildOf(id: string): AntBuild | null {
