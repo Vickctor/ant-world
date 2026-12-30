@@ -1093,6 +1093,12 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - A megtelt készletkamra tele látszik, külön cukor- és fehérjekupaccal; a homokrétegbe és alá is jelölhető kamra.
 - [x] **M8-16c A penész oka a kamra kártyáján** · `mould-cause-on-card`
   - A penészes készletkamra kártyája megmondja, melyik kamra ázott be, vagy mennyi a hulladék, és mi segít.
+- [x] **M8-18 A növényi élelem jelölése** · `m8-18-food-marks` ([ADR-0162](adr/0162-novenyi-elelem-jelolese.md))
+  - A megtalált gyümölcs, makk, mogyoró és mag fölött messziről is látható, kattintható tű áll, mint a rovarok fölött.
+  - Kipróbálás: nyáron vagy ősszel kizoomolsz, rákattintasz egy rózsaszín gyümölcsös tűre, és osztagot küldesz érte.
+- [x] **M8-19 Evés közelről** · `m8-19-eating-up-close` ([ADR-0163](adr/0163-eves-kozelrol.md))
+  - A hangyák a rajzolt falat, tócsa és levéltetű szélén állnak, körben és feléje fordulva; a szilárdat harapják és tépik, a folyadékot isszák.
+  - Kipróbálás: eső után közelítesz egy tócsára, majd egy elejtett rovarra, amelyen dolgoznak.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.

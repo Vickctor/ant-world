@@ -9,7 +9,8 @@ import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { ANT_LOOK_ROWS } from '@view3d/crowd/antColors';
 import type { CrowdLodOptions } from '@view3d/crowd/CrowdLod';
 import { RegionCrowd } from '@view3d/crowd/RegionCrowd';
-import { InsectMarks } from '@view3d/garden/InsectMarks';
+import { PinMarks } from '@view3d/garden/PinMarks';
+import { dangerMarkShape, preyMarkShape } from '@view3d/garden/pinShapes';
 import {
   type DataTexture,
   Group,
@@ -35,6 +36,8 @@ const PICK_RADIUS_PX = 14;
 const AIM_RADIUS_PX = 32;
 const BODY_RADIUS_MM = 3;
 const SPIDER = PREY_KINDS.indexOf('spider');
+/** The pins' shapes: an insect to hunt, and the spider's. */
+const [HUNTED, HUNTER] = [0, 1];
 
 /**
  * The garden's living insects (MS-08, ADR-0065): a crowd for each kind, drawn like the ants
@@ -49,7 +52,7 @@ export class PreyLayer {
   readonly #foes: FoeController | null;
   readonly #crowds: readonly RegionCrowd[];
   readonly #ring = new SelectionHighlight();
-  readonly #marks: InsectMarks;
+  readonly #marks: PinMarks;
   readonly #position = new Vector3();
   /** Seconds the camera has been going to the insect to show. */
   #ledS = 0;
@@ -85,7 +88,8 @@ export class PreyLayer {
           lod,
         }),
     );
-    this.#marks = new InsectMarks(snapshots.current.antId.length);
+    const shapes = [preyMarkShape(), dangerMarkShape()];
+    this.#marks = new PinMarks(snapshots.current.antId.length, shapes, 1);
     this.object.name = 'Prey';
     this.object.add(...this.#crowds.map((crowd) => crowd.object), this.#ring.object);
     this.object.add(this.#marks.object);
@@ -93,7 +97,7 @@ export class PreyLayer {
 
   /** The insect whose pin is at (ndcX, ndcY), or −1: the pins are over everything else. */
   pickMark(ndcX: number, ndcY: number): number {
-    return this.#marks.pick(ndcX, ndcY);
+    return this.#marks.pick(ndcX, ndcY, this.reach);
   }
 
   /**
@@ -152,7 +156,9 @@ export class PreyLayer {
     marks.begin(camera, heightPx);
     for (let slot = 0; camera && slot < antCount; slot++) {
       const id = antId[slot] ?? -1;
-      if (this.#drawnAt(id) >= 0) marks.add(id, this.#position, this.#drawnKind === SPIDER);
+      if (this.#drawnAt(id) >= 0) {
+        marks.add(id, this.#position, this.#drawnKind === SPIDER ? HUNTER : HUNTED);
+      }
     }
     marks.end();
   }

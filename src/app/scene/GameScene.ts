@@ -26,8 +26,10 @@ import { AntSense } from '../touch/AntSense';
 import { AntEye } from './AntEye';
 import { CameraGlide } from './CameraGlide';
 import type { FeedbackFx } from './FeedbackFx';
+import { FoodPins } from './FoodPins';
 import { plantStalks } from './forest/thingSpots';
 import { GardenLayer, type GardenSources } from './GardenLayer';
+import { GardenPicks } from './GardenPicks';
 import { GrassOpener } from './GrassOpener';
 import { gardenAim, gardenCameraRig } from './gardenFraming';
 import { PreyLayer } from './PreyLayer';
@@ -78,14 +80,12 @@ export class GameScene {
   readonly eye: AntEye;
   /** Where the minimap sends the camera (M7-02d). */
   readonly focus: CameraGlide;
-  /** The crowds drawn in each view. */
   readonly #crowdsIn: Readonly<Record<SceneView, readonly RegionCrowd[]>>;
-  /** The viewport's height (px), for the ants' levels of detail. */
   #heightPx = 1;
   readonly #selection: SelectionView;
   readonly #squadRings: SquadRings;
-  readonly #groundPoint = new Float32Array(2);
-  readonly #stalks: UprightPicker;
+  readonly #foodPins: FoodPins;
+  readonly #picks: GardenPicks;
   readonly #eye = new Float32Array(3);
   /** Starts due, so the first frame shows the food. */
   #foodPollS = FOOD_POLL_S;
@@ -118,7 +118,6 @@ export class GameScene {
     this.#sliceQueen = crowd(REGION_NEST, true);
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE, frameNow);
-    this.#stalks = new UprightPicker(plantStalks(ground));
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
       ...quality,
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
@@ -128,6 +127,8 @@ export class GameScene {
       : null;
     this.#opener = new GrassOpener(ants, prey?.snapshots ?? null);
     if (this.#prey) this.#garden.object.add(this.#prey.object);
+    this.#foodPins = new FoodPins(loader, (x, z) => ground.heightAt(x, z));
+    this.#garden.object.add(this.#foodPins.object);
     this.#slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
     this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
     this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim, sky);
@@ -137,6 +138,10 @@ export class GameScene {
     const { entrance } = ground.blueprint;
     const [garden, slice, light] = [this.#garden, this.#slice, this.#light];
     this.#switcher = sceneViews({ root: this.root, garden, gardenRig, slice, light, entrance });
+    this.#picks = new GardenPicks({
+      ...{ root: this.root, switcher: this.#switcher, garden, prey: this.#prey },
+      ...{ stalks: new UprightPicker(plantStalks(ground)), food: this.#foodPins },
+    });
     this.#director = new CameraDirector(this.#switcher, gardenRig, slice.rig, entrance);
     this.#selection = this.#selectionView(selection);
     this.focus = new CameraGlide(gardenRig, this.#switcher, selection);
@@ -158,51 +163,41 @@ export class GameScene {
   /** From how many times as far as the mouse the next picks hit (a finger's, M8-16). */
   set reach(times: number) {
     this.#selection.reach = times;
-    if (this.#prey) this.#prey.reach = times;
+    this.#picks.reach = times;
   }
 
-  /** The id of the ant drawn at (ndcX, ndcY), or −1; an insect's pin lies over the ants. */
+  /** The id of the ant drawn at (ndcX, ndcY), or −1; the pins lie over the ants. */
   pick(ndcX: number, ndcY: number): number {
-    if ((this.#prey?.pickMark(ndcX, ndcY) ?? -1) >= 0) return -1;
+    if (this.#picks.pinned(ndcX, ndcY)) return -1;
     return this.#selection.pick(ndcX, ndcY);
   }
 
   /** The id of the garden's insect at (ndcX, ndcY), or −1; `aiming` a squad reaches farther. */
   pickPrey(ndcX: number, ndcY: number, aiming = false): number {
-    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
-    return this.#prey?.pick(this.root.camera, ndcX, ndcY, this.#heightPx, aiming) ?? -1;
+    return this.#picks.prey(ndcX, ndcY, aiming);
   }
 
   /**
    * The garden's ground under (ndcX, ndcY), as [x, z] mm in a reused array; null in the nest
-   * slice, while the view switches, or off the garden.
+   * slice or off the garden. A fruit's pin means where the fruit lies (M8-18), unless `bare`.
    */
-  pickGround(ndcX: number, ndcY: number): Float32Array | null {
-    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
-    const point = this.#groundPoint;
-    return this.#garden.pickGround(this.root.camera, ndcX, ndcY, point) ? point : null;
+  pickGround(ndcX: number, ndcY: number, bare = false): Float32Array | null {
+    return this.#picks.ground(ndcX, ndcY, bare);
   }
 
   /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a snail; null where there is none. */
   pickThing(ndcX: number, ndcY: number): ThingKind | null {
-    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
-    const ground = this.pickGround(ndcX, ndcY);
-    return this.#garden.pickThing(this.root.camera, ndcX, ndcY, ground);
+    return this.#picks.thing(ndcX, ndcY);
   }
 
   /** The garden plant whose stalk (or the aphid barn on it) is at (ndcX, ndcY), or −1. */
   pickPlant(ndcX: number, ndcY: number): number {
-    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return -1;
-    const ground = this.pickGround(ndcX, ndcY);
-    return this.#stalks.pick(this.root.camera, ndcX, ndcY, ground);
+    return this.#picks.plant(ndcX, ndcY);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
   pickFlag(ndcX: number, ndcY: number): number | null {
-    if (this.#switcher.switching || this.#switcher.visible !== 'garden') return null;
-    const heightPx = this.root.viewportHeight;
-    const view = { heightPx, widthPx: heightPx * this.root.camera.aspect };
-    return this.#garden.pickFlag(this.root.camera, ndcX, ndcY, view);
+    return this.#picks.flag(ndcX, ndcY);
   }
 
   /** Shows where a `kind` mark of `radiusMm` would go under the pointer; null hides it. */
@@ -272,6 +267,7 @@ export class GameScene {
     this.#switcher.apply();
     this.eye.apply(dt);
     this.#prey?.placeSigns(garden ? this.root.camera : null, this.#heightPx, !this.eye.open);
+    this.#foodPins.place(garden && !this.eye.open ? this.root.camera : null, this.#heightPx);
     this.#foodPollS += dt;
     if (this.#foodPollS >= FOOD_POLL_S) {
       this.#foodPollS = 0;
@@ -317,6 +313,7 @@ export class GameScene {
     this.#sliceQueen.dispose();
     this.#selection.dispose();
     this.#prey?.dispose();
+    this.#foodPins.dispose();
     this.#squadRings.dispose();
     this.#antColors.dispose();
     this.#fx?.dispose();
@@ -346,7 +343,9 @@ export class GameScene {
   #sync(): void {
     this.#garden.sync(this.#sources);
     const works = this.#sources.works?.() ?? null;
-    this.#opener.sync(this.#sources.food(), works);
+    const food = this.#sources.food();
+    this.#opener.sync(food, works);
+    this.#foodPins.sync(food);
     this.#squadRings.sync(membersShown(this.#sources.squads()));
     const { brood, chambers, waste } = this.#climate;
     this.#slice.syncBrood(brood(), chambers?.() ?? null, waste());
