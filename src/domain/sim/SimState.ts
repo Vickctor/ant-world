@@ -1,3 +1,4 @@
+import type { BirdWatch } from '../bird/BirdWatch';
 import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
@@ -89,6 +90,8 @@ export interface SimState {
   readonly webs: WebWatch | null;
   /** The forest's special areas (M7-07); null without a garden. */
   readonly wilds: Wilds | null;
+  /** The birds' visits (MV-02); null without a garden. */
+  readonly birds: BirdWatch | null;
   /** The earthworks in the garden (M8-03): the rampart, the depots; null without a colony. */
   readonly works: Earthworks | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */

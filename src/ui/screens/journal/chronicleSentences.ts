@@ -42,6 +42,7 @@ export function chronicleSentence(line: ChronicleLine): string {
       return stormSentence(line);
     case 'bounty':
       return feastSentence(line);
+    case 'bird':
     case 'peak':
     case 'huntLoss':
     case 'aphidsEaten':
@@ -72,6 +73,7 @@ export function lossReason(line: ChronicleLine): { text: string; source: string 
 
 function lossOf({ kind, param, count }: ChronicleLine): keyof typeof HU_LOSSES | null {
   switch (kind) {
+    case 'bird':
     case 'huntLoss':
     case 'aphidsEaten':
     case 'aphidsGone':

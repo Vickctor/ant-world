@@ -1,7 +1,7 @@
 import type { BirdAct, BirdVisit } from '@domain/bird/BirdVisit';
 import { hash2, smoothstep } from '../shapes/noise';
 import { type BirdPose, STANDING, stand } from './BirdPose';
-import { arrivingAt, type FlightWays, flightWays, leavingAt } from './birdFlight';
+import { arrivingAt, circlingAt, type FlightWays, flightWays, leavingAt } from './birdFlight';
 
 type Ground = (x: number, z: number) => number;
 
@@ -17,6 +17,10 @@ const BEATS = 11;
 const BANK_PER_TURN = 0.32;
 const LOOK_AHEAD = 0.012;
 const PECK_PITCH = -1.12;
+/** Farther to a side than this (radians) its body turns after its beak. */
+const PECK_SIDE = 0.3;
+/** Down to (x, z) goes the beak. */
+type Spot = { readonly x: number; readonly z: number };
 
 /** What the bird does at any moment of its visit: pure functions of the time (MV-01). */
 export class BirdMoves {
@@ -28,6 +32,8 @@ export class BirdMoves {
   readonly #calm: boolean;
   /** The act of the last pose: the next one is most often in it too. */
   #at = 0;
+  /** What the peck going on is for (MV-02); null: just the litter. */
+  aim: Spot | null = null;
 
   /** `calm`: the player asked for less motion: no circling, no beating wings. */
   constructor(
@@ -48,6 +54,40 @@ export class BirdMoves {
     if (ms < (acts[this.#at]?.startMs ?? 0)) this.#at = 0;
     while (this.#at < acts.length - 1 && ms >= (acts[this.#at]?.endMs ?? 0)) this.#at++;
     return acts[this.#at] ?? null;
+  }
+
+  /** Which deed `actAt` last found. */
+  get actIndex(): number {
+    return this.#at;
+  }
+
+  /** Whether it is anywhere at `ms`: a hungry one flies over for `omenMs` before it lands. */
+  isAbout(ms: number, omenMs: number): boolean {
+    if (ms >= this.visit.lengthMs) return false;
+    // Where the player asked for less motion it does not circle.
+    return ms >= (this.visit.hungry && !this.#calm ? -omenMs : 0);
+  }
+
+  /** How it flies over the clearing `ms` (below 0) before its visit begins. */
+  circleAt(ms: number, omenMs: number, pose: BirdPose): void {
+    const act = this.visit.acts[0];
+    if (!act) return;
+    const t = 1 + ms / omenMs;
+    circlingAt(this.#ways, t, this.#here);
+    circlingAt(this.#ways, t + 0.004, this.#next);
+    const floor = this.#heightAt(act.x, act.z);
+    stand(pose, act.x, floor, act.z, act.yaw);
+    this.#fly(floor, 1, act.yaw, pose);
+    // It beats its wings a few times, then glides.
+    const s = ms / 1_000;
+    this.#beat(s, smoothstep(0.35, 0.6, Math.sin(s * 1.9)), pose);
+    pose.wingLeft = pose.wingRight = 1;
+    pose.pitch = 0.08;
+    pose.tuck = 1;
+    pose.tailFan = 0.45;
+    // Banked into its circle.
+    pose.roll = -0.38 * smoothstep(0.06, 0.12, t) * smoothstep(0.92, 0.86, t);
+    pose.headPitch = -0.45;
   }
 
   /** How it holds itself at `ms` of the visit, into `pose`. */
@@ -122,11 +162,15 @@ export class BirdMoves {
   #peck(act: BirdAct, t: number, pose: BirdPose): void {
     const down = Math.max(jab(t, 0.08, 0.2, 0.3), jab(t, 0.32, 0.42, 0.58));
     const stoop = Math.max(down, 0.55 * inside(t, 0.16, 0.24, 0.36, 0.5));
-    const [dx, dz] = [act.toX - act.x, act.toZ - act.z];
-    const [c, s] = [Math.cos(act.yaw), Math.sin(act.yaw)];
+    const { x, z } = this.aim ?? { x: act.toX, z: act.toZ };
+    const [dx, dz] = [x - act.x, z - act.z];
+    const side = angleBetween(act.yaw, Math.atan2(dx, dz));
+    const over = Math.sign(side) * Math.max(0, Math.abs(side) - PECK_SIDE);
+    pose.yaw += over * smoothstep(0, 0.14, t) * smoothstep(1, 0.8, t);
+    const [c, s] = [Math.cos(pose.yaw), Math.sin(pose.yaw)];
     pose.tipX = dx * c - dz * s;
     pose.tipZ = dx * s + dz * c;
-    pose.tipY = this.#heightAt(act.toX, act.toZ) - pose.y - 0.4;
+    pose.tipY = this.#heightAt(x, z) - pose.y - 0.4;
     pose.tipYaw = Math.atan2(pose.tipX, pose.tipZ);
     pose.tipPitch = PECK_PITCH;
     pose.reach = stoop;

@@ -19,7 +19,7 @@ const APART_MS = 1_200;
 const click = (page: Page, id: string) =>
   page.getByTestId(id).evaluate((button: HTMLElement) => button.click());
 
-async function openGame(page: Page, tier: string, repeat: number): Promise<void> {
+async function openGame(page: Page, tier: string, repeat: number, ants = 100): Promise<void> {
   await page.addInitScript(
     (quality) =>
       localStorage.setItem(
@@ -29,7 +29,7 @@ async function openGame(page: Page, tier: string, repeat: number): Promise<void>
     tier,
   );
   await page.goto(
-    `/?debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=100&repeat=${repeat}`,
+    `/?debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=${ants}&repeat=${repeat}`,
   );
   await expect(page.getByTestId('debug-weather')).toBeVisible({ timeout: 60_000 });
   for (const id of ['debug-weather-clear', 'debug-time-noon']) await click(page, id);
@@ -91,5 +91,35 @@ test('pictures of the robin', async ({ page }) => {
     await page.screenshot({ path: `${OUT_DIR}/${String(k).padStart(2, '0')}.png` });
     await page.waitForTimeout(APART_MS);
   }
+  expect(errors).toEqual([]);
+});
+
+test('pictures of the hungry robin', async ({ page }) => {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await openGame(page, 'medium', 1, 300);
+  const warning = page.getByTestId('bird-warning');
+  // No bird comes while another one is there: then that one has to go first.
+  await expect(async () => {
+    await click(page, 'debug-hungry-bird');
+    await expect(warning).toBeVisible({ timeout: 1_500 });
+  }).toPass({ timeout: 90_000 });
+  // From the overview: it circles over the clearing.
+  const shot = (name: string) => page.screenshot({ path: `${OUT_DIR}/${name}.png` });
+  for (let k = 0; k < 8; k++) {
+    await page.waitForTimeout(700);
+    await shot(`over-${k}`);
+  }
+  await expect(warning).toContainText('vadászik', { timeout: 45_000 });
+  await page.waitForTimeout(LANDED_MS);
+  // The camera goes after it now and then, while it is there.
+  for (let k = 0; k < 24; k++) {
+    if (k % 6 === 0 && (await warning.isVisible())) await click(page, 'bird-show');
+    await shot(`hunt-${String(k).padStart(2, '0')}`);
+  }
+  await expect(warning).not.toBeVisible({ timeout: 60_000 });
+  await page.waitForTimeout(4_000);
+  await shot('after');
   expect(errors).toEqual([]);
 });

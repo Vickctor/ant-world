@@ -1,3 +1,4 @@
+import type { SavedBirdWatch } from '../bird/BirdWatch';
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedWeather } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
@@ -54,7 +55,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 76;
+export const SAVE_SCHEMA_VERSION = 77;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -201,6 +202,8 @@ export interface SavedWorld {
   readonly webs: SavedWebWatch | null;
   /** The forest's special areas (M7-07, schema 60); null without a garden, or in older saves. */
   readonly wilds: readonly SavedWild[] | null;
+  /** The birds' visits (MV-02, schema 77); null without a garden, or in older saves. */
+  readonly birds: SavedBirdWatch | null;
   /** The rampart and the depots (M8-03, schema 73); null without a colony, or in older saves. */
   readonly works: SavedWorks | null;
   /** The debug panel's date shift (M4-01, schema 43); null without a garden. */

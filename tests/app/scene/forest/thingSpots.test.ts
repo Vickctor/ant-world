@@ -14,7 +14,7 @@ describe('the forest things a click finds (M5-02e)', () => {
   it('has every kind of thing, each cylinder with its kind', () => {
     expect(spots.cylinders.length).toBe(spots.kinds.length * UPRIGHT_FLOATS);
     // The animals move about (ForestLife), the bird comes and goes (BirdLayer).
-    const moving: readonly string[] = [...CRITTERS, 'robin'];
+    const moving: readonly string[] = [...CRITTERS, 'robin', 'feather'];
     const still = THING_KINDS.filter((kind) => !moving.includes(kind));
     expect(new Set(spots.kinds)).toEqual(new Set(still));
   });

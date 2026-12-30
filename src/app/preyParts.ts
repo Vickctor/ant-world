@@ -1,6 +1,7 @@
 import { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { HUNT_BALANCE } from '@content/balance/hunt';
 import { PREY_BALANCE } from '@content/balance/prey';
+import type { BirdVisits } from '@domain/bird/BirdVisits';
 import type { HuntSystem } from '@domain/hunt/HuntSystem';
 import type { NavGraph } from '@domain/nav/NavGraph';
 import { ColonyAntsNear } from '@domain/prey/AntsNear';
@@ -49,6 +50,7 @@ export function preyParts(
   work: ColonyWork,
   saved: SaveGame | null,
   days: GardenDays,
+  birds: BirdVisits,
 ): PreyParts {
   const { paths } = work;
   const { seed } = world.state.config;
@@ -81,7 +83,7 @@ export function preyParts(
   return {
     herd,
     hunting: huntSystem(world, motion),
-    spider: spiderSystem(world, work, { motion, visits, days }),
+    spider: spiderSystem(world, work, { motion, visits, days, birds }),
     motion,
     arrivals: new PreyArrivals(visits, motion, PREY_BALANCE, places.far?.region ?? null),
     system: new PreySystem(

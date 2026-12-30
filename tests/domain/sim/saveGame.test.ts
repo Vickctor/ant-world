@@ -242,6 +242,7 @@ describe('parseSaveGame', () => {
       story: null,
       webs: null,
       wilds: null,
+      birds: null,
       works: null,
       moisture: null,
       day: null,

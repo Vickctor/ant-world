@@ -58,8 +58,8 @@ export type Command =
   | { readonly type: 'DebugCallFeast' }
   /** The web spider spins its web now (M7-06). */
   | { readonly type: 'DebugSpinWeb' }
-  /** Debug (MV-01): a bird comes to the clearing now. */
-  | { readonly type: 'DebugCallBird' }
+  /** Debug (MV-01): a bird comes to the clearing now, a `hungry` one after the ants (MV-02). */
+  | { readonly type: 'DebugCallBird'; readonly hungry?: boolean }
   /** The ants know the passages of the special areas (M7-07). */
   | { readonly type: 'DebugFindWilds' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */

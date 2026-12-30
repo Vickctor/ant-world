@@ -35,6 +35,16 @@
   outline-offset: 2px;
 }
 
+/* It hunts the ants (MV-02). */
+.mark[data-danger] {
+  border-color: #b2321d;
+  box-shadow: 0 0 0 4px rgb(178 50 29 / 0.4);
+}
+
+.mark[data-danger] .arrow::before {
+  border-bottom-color: #b2321d;
+}
+
 .picture {
   width: 38px;
   height: 38px;

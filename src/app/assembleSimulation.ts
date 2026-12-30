@@ -6,9 +6,7 @@ import { ReasonAnswers } from '@application/queries/reasonAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
-import { BROOD_BALANCE } from '@content/balance/brood';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
-import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
@@ -22,10 +20,10 @@ import { START_BALANCE } from '@content/balance/start';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
 import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
+import type { BirdSystem } from '@domain/bird/BirdSystem';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
-import { NestRoom } from '@domain/colony/NestRoom';
 import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
@@ -49,11 +47,9 @@ import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
-import { roomFactor } from '@domain/projects/upgradeEffects';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
-import { QueenLaying } from '@domain/rules/QueenLaying';
-import { SoldierRearing } from '@domain/rules/SoldierRearing';
+import type { QueenLaying } from '@domain/rules/QueenLaying';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
@@ -79,9 +75,9 @@ import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
-import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
+import { economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
-import { birdVisits } from './birdParts';
+import { birdAnswers, birdSystem, birdVisits } from './birdParts';
 import { chronicleRecorder, stampGroup } from './chronicleRecorder';
 import { PELLET_MM3 } from './colonyLabor';
 import type { ColonyWork } from './colonyWork';
@@ -92,6 +88,7 @@ import { gaugeReading, queenAge } from './journalReadings';
 import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
+import { nurseryRules } from './nurseryRules';
 import { type PlayerCommands, playerCommands } from './playerCommands';
 import { playerAnswers } from './playerParts';
 import { type PreyParts, preyParts } from './preyParts';
@@ -133,12 +130,10 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const events = new EventBus();
   // The game's year (M4-01) over the player's clock; a world without one takes the clock as is.
   const calendar = world.state.season ?? inputs.calendar ?? new FixedOffsetCalendar();
-  const prey = preyParts(world, work, saved, new CalendarDays(calendar));
+  const visits = birdVisits(world, calendar);
+  const prey = preyParts(world, work, saved, new CalendarDays(calendar), visits);
   const state: SimState = { ...world.state, labor: work.labor, prey: prey.herd };
-  const room = new NestRoom(world.nest, COLONY_ROOM, () => roomFactor(world.colony.projects));
-  const laying = queenLaying(world, room);
-  const soldiers = new SoldierRearing(world.needs, world.species);
-  const development = broodDevelopment(world, state, soldiers);
+  const { room, laying, soldiers, development } = nurseryRules(world, state);
   const spawner = new FoodSpawner(
     ...[state.config.seed, world.ground, FOOD_BALANCE, WATER_BALANCE],
     world.state.season ?? undefined,
@@ -151,10 +146,11 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const feast = feastSystem(world, calendar, spawner, prey.visits);
   const web = webSystem(world, work, new CalendarDays(calendar));
   const wilds = wildSystem(world, spawner, work.planner, new CalendarDays(calendar));
+  const birds = birdSystem(world, visits, spawner, work);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
-      ...{ prey, missions, feast, web, wilds },
+      ...{ prey, missions, feast, web, wilds, birds },
       ...{ calendar, state },
       spawner,
       occasions,
@@ -168,8 +164,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const birds = birdVisits(world, calendar);
-  const player = playerCommands(world, work, feast, web, birds);
+  const player = playerCommands(world, work, feast, web, visits);
   const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -178,13 +173,9 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
-  const port = new LocalSimulationPort(simulation, events, { ...parts, birds });
+  const answers = birdAnswers(visits, birds, state);
+  const port = new LocalSimulationPort(simulation, events, { ...parts, birds: answers });
   return { simulation, port, prey };
-}
-
-function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
-  const { needs, rooms } = world;
-  return new QueenLaying(BROOD_BALANCE, room, needs, rooms.brood, growthLevels(world));
 }
 
 /** Where the player's dug soil goes, and who plans the chambers. */
@@ -274,6 +265,7 @@ function gameSystems(
     readonly feast: ReturnType<typeof feastSystem>;
     readonly web: WebSystem;
     readonly wilds: WildSystem;
+    readonly birds: BirdSystem;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -308,6 +300,7 @@ function gameSystems(
     inputs.prey.spider,
     inputs.web,
     inputs.wilds,
+    inputs.birds,
     new RobberySystem(state.config.seed, new CalendarDays(inputs.calendar)),
     new SunChamberWorks(work.dig),
     ...work.systems,

@@ -10,7 +10,17 @@ import { Presenter } from './Presenter';
 
 /** Why the game slowed itself down to its normal speed. */
 export type SlowReason =
-  'gauge' | 'note' | 'room' | 'dug' | 'famine' | 'hunt' | 'spider' | 'storm' | 'feast' | 'web';
+  | 'gauge'
+  | 'note'
+  | 'room'
+  | 'dug'
+  | 'famine'
+  | 'hunt'
+  | 'spider'
+  | 'storm'
+  | 'feast'
+  | 'web'
+  | 'bird';
 
 export interface SpeedViewModel {
   readonly paused: boolean;
@@ -42,8 +52,8 @@ export type SpeedLoop = Pick<GameLoop, 'paused' | 'speed' | 'setPaused' | 'setSp
 /**
  * The game's speed on the HUD (MS-01, ADR-0061): pause and three speeds. When something wants
  * the player (a gauge turns urgent, the journal asks, a marked place is dug, the colony is
- * short of room, the first ant starves, a hunt comes to blows, the spider
- * or a cloudburst comes, a feast falls), the game slows to its normal speed and says why. Each is news once, whatever the speed was then. The speed is not saved: a game starts at 1×.
+ * short of room, the first ant starves, a hunt comes to blows, the spider,
+ * a hungry bird or a cloudburst comes, a feast falls), the game slows to its normal speed and says why. Each is news once, whatever the speed was then. The speed is not saved: a game starts at 1×.
  */
 export class SpeedPresenter extends Presenter<SpeedViewModel> {
   readonly #port: SimulationPort;
@@ -81,6 +91,9 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
       }),
       port.on('SpiderCame', () => {
         this.#pending ??= 'spider';
+      }),
+      port.on('BirdComing', () => {
+        this.#pending = 'bird';
       }),
       port.on('WebSpun', () => {
         this.#pending ??= 'web';

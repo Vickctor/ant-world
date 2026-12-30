@@ -178,6 +178,13 @@ export const HU_NATURE = {
       long: 'Az éti csiga az év 5–6 hónapját téli álomban tölti. Ilyenkor mészfedővel zárja le a háza bejáratát.',
       source: 'Nicolai és Ansart 2017, Conservation Physiology',
     },
+    feather: {
+      name: 'Elhullajtott toll',
+      short: 'Egy vörösbegy hagyta itt. A hangyáknak nem táplálék, a szél hamar továbbviszi.',
+      kid: 'Egy kismadár elhagyott tolla. Nagyon könnyű, elfújja a szél.',
+      long: 'A narancssárga tollak üzenetet hordoznak: egy kísérletben a hím vörösbegy a területére kitett tollcsomót is megtámadta, mintha betolakodó lenne.',
+      source: 'Lack 1943, The Life of the Robin',
+    },
     robin: {
       name: 'Vörösbegy',
       short:

@@ -1,16 +1,52 @@
+import type { BirdSystem, PeckAim } from '@domain/bird/BirdSystem';
 import type { BirdVisit } from '@domain/bird/BirdVisit';
-import type { BirdVisits } from '@domain/bird/BirdVisits';
-import type { GameClockView } from '@domain/time/GameClock';
+import type { BirdVisits, Feather } from '@domain/bird/BirdVisits';
+import type { SimState } from '@domain/sim/SimState';
+import type { BirdDanger } from './alarmInfo';
+import type { Query } from './SimulationPort';
 
-/** The bird on the clearing (MV-01): all it does in this visit. */
+/** The bird on the clearing (MV-01), or the hungry one flying over it (MV-02): all it will do. */
 export interface BirdInfo {
   readonly visit: BirdVisit;
-  /** When the visit began, on the simulated clock (ms): the 3D view reads that every frame. */
+  /** When it lands, on the simulated clock (ms): the 3D view reads that every frame. */
   readonly beganAtSimMs: number;
 }
 
-export function birdInfo(birds: BirdVisits | undefined, clock: GameClockView): BirdInfo | null {
-  const visit = birds?.at(clock.worldMs);
-  if (!visit) return null;
-  return { visit, beganAtSimMs: clock.simMs - (clock.worldMs - visit.arrivesAt) };
+type BirdQuery = Extract<Query, { type: 'Bird' | 'BirdAim' | 'Feather' }>;
+
+/** What the port tells of the birds. */
+export class BirdAnswers {
+  readonly #visits: BirdVisits;
+  readonly #system: BirdSystem;
+  readonly #state: SimState;
+
+  constructor(visits: BirdVisits, system: BirdSystem, state: SimState) {
+    this.#visits = visits;
+    this.#system = system;
+    this.#state = state;
+  }
+
+  answer(query: BirdQuery): BirdInfo | PeckAim | Feather | null {
+    const { clock } = this.#state;
+    if (query.type === 'Feather') return this.#visits.featherAt(clock.worldMs);
+    const visit = this.#visits.near(clock.worldMs);
+    if (!visit) return null;
+    if (query.type === 'BirdAim') return this.#system.aimAt(this.#state, visit, query.act);
+    return { visit, beganAtSimMs: clock.simMs - (clock.worldMs - visit.arrivesAt) };
+  }
+
+  /** The hungry bird about, for the warning; null for none, or once it flies off. */
+  get danger(): BirdDanger | null {
+    const { worldMs } = this.#state.clock;
+    const visit = this.#visits.near(worldMs);
+    if (!visit?.hungry) return null;
+    const { id, arrivesAt, acts } = visit;
+    if (worldMs >= arrivesAt + (acts.at(-1)?.startMs ?? 0)) return null;
+    return { id, landed: worldMs >= arrivesAt };
+  }
+}
+
+/** Whether `query` is one of the birds'. */
+export function isBirdQuery(query: Query): query is BirdQuery {
+  return query.type === 'Bird' || query.type === 'BirdAim' || query.type === 'Feather';
 }

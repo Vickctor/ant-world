@@ -1,11 +1,12 @@
 import { MS_PER_MINUTE } from '@domain/core/units';
+import type { BirdDanger } from '../alarmInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 import { Told } from './Told';
 
-/** What the last spider's visit came to, or that the alarm ran out; told for a while. */
+/** What the last spider's or hungry bird's visit came to, or that the alarm ran out; told for a while. */
 export interface AlarmNews {
-  readonly kind: 'over' | 'none' | 'caught' | 'scared' | 'driven';
+  readonly kind: 'over' | 'none' | 'caught' | 'scared' | 'driven' | 'birdNone' | 'birdCaught';
   readonly count: number;
 }
 
@@ -23,6 +24,8 @@ export interface AlarmViewModel {
   readonly fleeing: boolean;
   /** Whether its catches die (they are only frightened where nobody dies). */
   readonly kills: boolean;
+  /** The hungry bird about whose warning the player has not closed (MV-02), or null. */
+  readonly bird: BirdDanger | null;
   readonly news: AlarmNews | null;
 }
 
@@ -34,6 +37,7 @@ const NOTHING: AlarmViewModel = {
   caught: 0,
   fleeing: false,
   kills: true,
+  bird: null,
   news: null,
 };
 
@@ -44,6 +48,8 @@ export class AlarmPresenter extends Presenter<AlarmViewModel> {
 
   /** The spider whose warning the player has read. */
   #readId: number | null = null;
+  /** …and the bird. */
+  #readBird: number | null = null;
 
   /** `toldMs`: how long a piece of news stays (real ms). */
   constructor(port: SimulationPort, toldMs: number) {
@@ -54,6 +60,12 @@ export class AlarmPresenter extends Presenter<AlarmViewModel> {
       port.on('AlarmOver', () => this.#news.tell({ kind: 'over', count: 0 })),
       port.on('SpiderCame', () => {
         this.#news.clear();
+      }),
+      port.on('BirdComing', () => {
+        this.#news.clear();
+      }),
+      port.on('BirdLeft', ({ caught }) => {
+        this.#news.tell({ kind: caught === 0 ? 'birdNone' : 'birdCaught', count: caught });
       }),
       port.on('SpiderLeft', ({ caught, killed, driven }) => {
         const reached = caught === 0 ? 'none' : killed ? 'caught' : 'scared';
@@ -75,10 +87,16 @@ export class AlarmPresenter extends Presenter<AlarmViewModel> {
     this.refresh();
   }
 
+  /** The same for the hungry bird's. */
+  dismissBird(): void {
+    this.#readBird = this.getSnapshot().bird?.id ?? null;
+    this.refresh();
+  }
+
   protected compute(): AlarmViewModel {
     const info = this.#port.query({ type: 'Alarm' });
     if (!info) return NOTHING;
-    const { spider } = info;
+    const { spider, bird } = info;
     return {
       available: true,
       minutesLeft: info.leftMs === null ? null : Math.ceil(info.leftMs / MS_PER_MINUTE),
@@ -87,6 +105,7 @@ export class AlarmPresenter extends Presenter<AlarmViewModel> {
       caught: spider?.caught ?? 0,
       fleeing: spider?.fleeing ?? false,
       kills: this.#port.query({ type: 'Game' }).difficulty !== 'kid',
+      bird: bird?.id === this.#readBird ? null : bird,
       news: this.#news.current,
     };
   }

@@ -165,6 +165,10 @@ function nestProps(
         game.views.show('garden');
         game.prey.controller.show(id);
       },
+      onShowBird: () => {
+        game.views.show('garden');
+        game.sighting.look();
+      },
       onArm: () => game.views.show('garden'),
       posts: { posts: game.guards.presenter, controller: game.guards.controller },
       trails: { trails: game.trails.presenter, controller: game.trails.controller },

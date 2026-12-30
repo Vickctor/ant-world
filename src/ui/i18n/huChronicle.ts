@@ -33,6 +33,7 @@ export const HU_CHRONICLE = {
       fight: 'Elment {name}, az egyik kedvenced: {days} napot élt, és harcban esett el.',
       spider: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy pók.',
       wild: 'Elment {name}, az egyik kedvenced: {days} napot élt, és egy veszélyes erdőrészben veszett oda.',
+      bird: 'Elment {name}, az egyik kedvenced: {days} napot élt, és felcsípte egy madár.',
       flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
@@ -48,6 +49,7 @@ export const HU_CHRONICLE = {
       fight: '{name} elesett a harcban.',
       spider: '{name} a pók áldozata lett.',
       wild: '{name} egy veszélyes erdőrészben veszett oda.',
+      bird: '{name} egy madár csőrébe került.',
       flood: '{name} vízbe fulladt a felhőszakadásban.',
       farewell: '{name} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -81,6 +83,7 @@ export const HU_CHRONICLE = {
       scared: 'Farkaspók járt az erdőben: {count} hangyát ijesztett haza.',
       driven: 'A hangyáid elűztek egy farkaspókot.',
     },
+    bird: 'Éhes vörösbegy vadászott a tisztáson: {count} hangyát kapott el.',
     web: {
       none: 'A hálószövő pók üres hálóval költözött tovább.',
       caught:
@@ -153,6 +156,7 @@ export const HU_CHRONICLE = {
     hunt: 'A hangyák együtt erősebbek: körülvették, lefogták, és darabonként hordták haza. Egy élő rovar többszörösét adja annak a fehérjének, amit egy elhullott légy.',
     spider:
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
+    bird: 'A madár a tisztáson járó hangyákat szedi össze; a fészekbe nem jut be. A „Mindenki haza” riadó, az őrhelyek közelsége és a fedett út véd ellene. Amit elejt, azt a gyűjtők hazahordják.',
     web: 'A törpepók a fűszálak közé szövi a hálóját, és ragadós szálakat feszít a földhöz: ezeken akadnak fenn az arra járó hangyák. Kerülőút vagy kerülendő jelölés kivezeti belőle a gyűjtőket, egy legalább 8 fős osztag vagy őrhely pedig lebontja.',
     wildFound:
       'Vezess feromonutat az átjáróhoz, és a fejlesztések között elindíthatod a megnyitását.',

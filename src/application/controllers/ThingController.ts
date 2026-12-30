@@ -31,6 +31,8 @@ export const THING_KINDS = [
   'snail',
   /** The bird on the clearing (MV-01). */
   'robin',
+  /** What it left there (MV-02). */
+  'feather',
 ] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 

@@ -18,6 +18,7 @@ import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { BirdWatch } from '@domain/bird/BirdWatch';
 import type { ChamberWarmth } from '@domain/climate/ChamberWarmth';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
 import { Weather } from '@domain/climate/Weather';
@@ -299,6 +300,7 @@ function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
     weather: loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots),
     story: loaded.story ?? new Story(),
     ...{ webs: loaded.webs ?? new WebWatch(), wilds: loaded.wilds ?? new Wilds() },
+    birds: loaded.birds ?? new BirdWatch(),
     moisture:
       loaded.moisture && moistureRules.fits(loaded.moisture)
         ? loaded.moisture
@@ -371,7 +373,15 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     mound: null,
     zones: null,
     weather: null,
-    ...{ story: null, webs: null, wilds: null, works: null, moisture: null, day: null },
+    ...{
+      story: null,
+      webs: null,
+      wilds: null,
+      birds: null,
+      works: null,
+      moisture: null,
+      day: null,
+    },
     season: null,
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,

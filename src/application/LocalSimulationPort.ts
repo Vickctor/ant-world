@@ -2,7 +2,6 @@ import { DIFFICULTIES } from '@content/balance/difficulty';
 import { JOURNAL_BALANCE } from '@content/balance/journal';
 import { PREY_BALANCE } from '@content/balance/prey';
 import type { AntActivities } from '@domain/agents/AntActivity';
-import type { BirdVisits } from '@domain/bird/BirdVisits';
 import type { Colony } from '@domain/colony/Colony';
 import type { NeedsEvaluator } from '@domain/colony/NeedsEvaluator';
 import type { DomainEventOf, DomainEventType } from '@domain/core/DomainEvent';
@@ -14,7 +13,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { Passages } from '@domain/wilds/passages';
 import { gardenGuest } from './alarmInfo';
-import { birdInfo } from './birdInfo';
+import { type BirdAnswers, isBirdQuery } from './birdInfo';
 import { feastInfo } from './feastInfo';
 import { groundsInfo } from './groundsInfo';
 import type { PlayerAnswers } from './playerInfo';
@@ -101,7 +100,7 @@ export interface LocalPortParts {
   /** The nest's chambers and their room (M3-02c). */
   readonly chambers?: ChamberAnswers | null;
   /** The robin's visits (MV-01). */
-  readonly birds?: BirdVisits;
+  readonly birds?: BirdAnswers;
   /** The mound's raised ground (M3-01b). */
   readonly mound?: MoundAnswers | null;
 }
@@ -129,7 +128,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #player: PlayerAnswers | undefined;
   readonly #losses: LossesParts | null;
   readonly #moisture: MoistureAnswers;
-  readonly #birds: BirdVisits | undefined;
+  readonly #birds: BirdAnswers | undefined;
   readonly #sight = new SightAnswers();
   readonly #directives: DirectivesAnswers;
   readonly #digging: DiggingAnswers | null;
@@ -196,8 +195,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   query<Q extends Query>(query: Q): QueryResult<Q> {
     const asked: Query = query;
-    if (asked.type !== 'Bird') return this.#answer(asked) as QueryResult<Q>;
-    return birdInfo(this.#birds, this.#simulation.clock) as QueryResult<Q>;
+    if (isBirdQuery(asked)) return (this.#birds?.answer(asked) ?? null) as QueryResult<Q>;
+    return this.#answer(asked) as QueryResult<Q>;
   }
 
   on<K extends DomainEventType>(type: K, handler: (event: DomainEventOf<K>) => void): Unsubscribe {
@@ -217,7 +216,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#events.flush();
   }
 
-  #answer(query: Exclude<Query, { readonly type: 'Bird' }>): QueryResults[Query['type']] {
+  #answer(
+    query: Exclude<Query, { readonly type: 'Bird' | 'BirdAim' | 'Feather' }>,
+  ): QueryResults[Query['type']] {
     const sim = this.#simulation;
     if (query.type === 'FoodItem') return this.#sight.foodItem(sim, query.id);
     switch (query.type) {
@@ -246,7 +247,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Prey':
       case 'Alarm':
       case 'Entrance':
-        return gardenGuest(query, sim, PREY_BALANCE.leaveAheadMs);
+        return gardenGuest(query, sim, PREY_BALANCE.leaveAheadMs, this.#birds?.danger ?? null);
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);

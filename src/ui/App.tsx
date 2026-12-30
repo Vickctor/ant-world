@@ -266,7 +266,12 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
         </div>
       )}
       {squads && (
-        <AlarmBanner alarm={squads.alarm} onShow={squads.onShowSpider} speed={app.speed} />
+        <AlarmBanner
+          alarm={squads.alarm}
+          onShow={squads.onShowSpider}
+          onShowBird={squads.onShowBird}
+          speed={app.speed}
+        />
       )}
       <AppNews app={app} ui={ui} onNewColony={props.onNewColony} />
     </>

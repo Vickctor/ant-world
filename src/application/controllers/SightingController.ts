@@ -22,6 +22,7 @@ export class SightingController extends Controller {
   readonly #camera: Pick<CameraController, 'lookAt'>;
   readonly #hearers = new Set<(cue: AudioCue) => void>();
   #kind: SightingKind | null = null;
+  #danger = false;
   #x = 0;
   #z = 0;
   #edge: EdgeListener | null = null;
@@ -36,9 +37,15 @@ export class SightingController extends Controller {
     return this.#kind;
   }
 
-  show(kind: SightingKind | null): void {
-    if (kind === this.#kind) return;
+  /** Whether it is after the ants (MV-02). */
+  get danger(): boolean {
+    return this.#danger;
+  }
+
+  show(kind: SightingKind | null, danger = false): void {
+    if (kind === this.#kind && danger === this.#danger) return;
     this.#kind = kind;
+    this.#danger = danger;
     this.changed();
   }
 

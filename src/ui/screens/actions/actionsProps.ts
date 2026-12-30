@@ -23,11 +23,13 @@ export interface ActionsProps {
   readonly onArm: () => void;
   /** The spider's news and the alarm (MS-11). */
   readonly alarm: ViewModelSource<AlarmViewModel> &
-    Pick<AlarmPresenter, 'toggle' | 'dismissWarning'>;
+    Pick<AlarmPresenter, 'toggle' | 'dismissWarning' | 'dismissBird'>;
   /** The nest entrance and the rescue of the young (MS-07, MS-07b). */
   readonly entrance: ViewModelSource<EntranceViewModel> &
     Pick<EntrancePresenter, 'toggle' | 'toggleRescue' | 'toggleAuto'>;
   readonly onShowSpider: (id: number) => void;
+  /** Turns to the bird on the clearing (MV-02). */
+  readonly onShowBird: () => void;
   /** The guard posts (MS-10). */
   readonly posts: {
     readonly posts: ViewModelSource<PostsViewModel>;

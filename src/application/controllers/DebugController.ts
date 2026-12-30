@@ -184,9 +184,9 @@ export class DebugController {
     this.#port.send({ type: 'DebugSpinWeb' });
   }
 
-  /** A bird comes to the clearing now (MV-01). */
-  callBird(): void {
-    this.#port.send({ type: 'DebugCallBird' });
+  /** A bird comes to the clearing now (MV-01), a hungry one after the ants if asked (MV-02). */
+  callBird(hungry = false): void {
+    this.#port.send({ type: 'DebugCallBird', hungry });
   }
 
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */

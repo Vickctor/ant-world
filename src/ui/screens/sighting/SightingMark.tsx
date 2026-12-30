@@ -13,6 +13,10 @@ export function SightingMark({ controller }: { readonly controller: SightingCont
     (listener) => controller.onChange(listener),
     () => controller.kind,
   );
+  const danger = useSyncExternalStore(
+    (listener) => controller.onChange(listener),
+    () => controller.danger,
+  );
   const frame = useRef<HTMLDivElement>(null);
   const mark = useRef<HTMLButtonElement>(null);
   useEffect(
@@ -35,7 +39,8 @@ export function SightingMark({ controller }: { readonly controller: SightingCont
           ref={mark}
           type="button"
           className={styles.mark}
-          aria-label={t(`sighting.look.${kind}`)}
+          aria-label={t(`sighting.${danger ? 'danger' : 'look'}.${kind}`)}
+          data-danger={danger || undefined}
           data-testid="sighting-mark"
           onClick={() => controller.look()}
         >

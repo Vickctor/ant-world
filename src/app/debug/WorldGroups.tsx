@@ -61,7 +61,7 @@ export function ClimateGroup(props: {
   onStorm: () => void;
   onFeast: () => void;
   onWeb: () => void;
-  onBird: () => void;
+  onBird: (hungry: boolean) => void;
   onWilds: () => void;
 }) {
   const { climate } = props;
@@ -92,8 +92,11 @@ export function ClimateGroup(props: {
         <button type="button" data-testid="debug-web" onClick={props.onWeb}>
           {t('debug.webButton')}
         </button>
-        <button type="button" data-testid="debug-bird" onClick={props.onBird}>
+        <button type="button" data-testid="debug-bird" onClick={() => props.onBird(false)}>
           {t('debug.birdButton')}
+        </button>
+        <button type="button" data-testid="debug-hungry-bird" onClick={() => props.onBird(true)}>
+          {t('debug.hungryBirdButton')}
         </button>
         <button type="button" data-testid="debug-wilds" onClick={props.onWilds}>
           {t('debug.wildsButton')}

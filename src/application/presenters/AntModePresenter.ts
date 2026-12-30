@@ -33,7 +33,7 @@ export interface AntModeViewModel {
   /** What she has just felt or bitten (M9-08). */
   readonly touch: AntTouched | null;
   /** The spider is about, or the alarm calls everyone home. */
-  readonly danger: 'spider' | 'alarm' | null;
+  readonly danger: 'spider' | 'bird' | 'alarm' | null;
   /** The mouse is elsewhere: a click goes on. */
   readonly waiting: boolean;
   /** Why the last ride ended, for a while; not when the player left her. */
@@ -149,6 +149,7 @@ export class AntModePresenter extends Presenter<AntModeViewModel> {
 
   #danger(): AntModeViewModel['danger'] {
     const alarm = this.#port.query({ type: 'Alarm' });
+    if (alarm?.bird) return 'bird';
     if (alarm?.spider && !alarm.spider.fleeing) return 'spider';
     return alarm?.leftMs == null ? null : 'alarm';
   }
