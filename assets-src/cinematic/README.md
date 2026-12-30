@@ -19,13 +19,13 @@ Laptopon a `gentle.sh`-val rendereld a filmet: minden magot használ, a legalacs
 
 A teljesítménymérést (`pnpm test:perf`) szintenként, szünetekkel futtasd (`-g medium`, majd később `-g high`), és ne render közben.
 
-A játék ezeket még nem használja: a hálók ide túl nagyok (egy hangya kb. 400 ezer lap), játékhoz egyszerűsített szintek és sütött normáltérképek kellenek.
+A játék ezeket közvetlenül nem használja: a hálók ide túl nagyok (egy hangya kb. 400 ezer lap). A játékba a hangya egyszerűsített szintjei kerülnek (`bake_game.py`).
 
-## Próbaváltozat a játékban (`?look=film`)
+## Filmes kinézet a játékban (`?look=film`)
 
-A film hangyája, talaja, fényei és színei a játékmotorban, összehasonlításra; a kapcsoló nélkül a játék a régi. Nem kész lépés: nincs átvéve, a hozzá tartozó ADR és tesztek hiányoznak.
+A film hangyája, talaja, fényei és színei a játékmotorban; a kapcsoló nélkül a játék a megszokott ([ADR-0173](../../docs/adr/0173-filmes-kinezet.md)).
 
 - Kipróbálás: `pnpm dev`, majd `http://localhost:5173/?look=film` (nélküle a mostani kinézet).
 - `bake_game.py`: a filmes szobor négy részletességi szintje a `public/film/ant.bin` fájlba.
-- `compare.cjs`: azonos nézetek képe a két változatból.
+- `compare.cjs`: azonos nézetek képe a két kinézetből, futó `pnpm dev` mellett: `node assets-src/cinematic/compare.cjs <mappa> clearing,close,nest`.
 - `public/film/*.webp`: Poly Haven, CC0 (`brown_mud_dry`, `excavated_soil_wall`).

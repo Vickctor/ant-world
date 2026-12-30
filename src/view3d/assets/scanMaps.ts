@@ -1,4 +1,3 @@
-import { TextureLoader } from 'three';
 import { FILM, FILM_FILES } from '../gfx/filmLook';
 import { NatureMaps, type NaturePart } from '../gfx/realistic/NatureMaps';
 import {
@@ -7,7 +6,7 @@ import {
   ScanMaps,
   type ScanPart,
 } from '../gfx/realistic/ScanMaps';
-import type { Texture } from '../gfx/three';
+import { type Texture, TextureLoader } from '../gfx/three';
 import type { AssetId, AssetLoader } from './AssetLoader';
 
 /** The scanned grounds: the asset ids of their parts, and their mean colours (scans.json). */
@@ -34,7 +33,7 @@ export interface ScanHandle {
   release(): void;
 }
 
-/** Prototype: the film's own earth in place of the game's. */
+/** The film look's own earth in place of the game's, with its mean colours; kept once loaded. */
 const FILM_MEANS = { soil: [0.1944, 0.1204, 0.0569], wall: [0.152, 0.0759, 0.0241] } as const;
 const filmScans = new Map<string, ScanMaps>();
 function filmScan(name: 'soil' | 'wall'): ScanMaps {

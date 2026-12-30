@@ -110,13 +110,7 @@ export class SliceLayer {
       this.#stone.object,
       this.#plug.object,
     );
-    if (FILM) {
-      const thick = NEST_SLICE.thicknessVoxels * voxel;
-      this.object.add(
-        this.#soil.surroundings(width, depth, thick, (x, y) => frontSoil(nest, x, y)),
-        skyAbove(width, depth, thick),
-      );
-    }
+    if (FILM) this.#surround(width, depth, NEST_SLICE.thicknessVoxels * voxel);
     for (const crowd of ants) this.object.add(crowd.object);
     this.rig = new SliceCameraRig({
       centreX: 0,
@@ -132,6 +126,15 @@ export class SliceLayer {
     };
     const shaftX = (NEST_SLICE.entranceXVoxel + 0.5) * voxel - width / 2;
     this.path = new SliceViewPath(this.rig, shaftX, depth / 2);
+  }
+
+  /** The film look goes on past the slice: earth to the picture's edges, and garden over it. */
+  #surround(width: number, depth: number, thick: number): void {
+    const soilAt = (x: number, y: number) => frontSoil(this.#nest, x, y);
+    this.object.add(
+      this.#soil.surroundings(width, depth, thick, soilAt),
+      skyAbove(width, depth, thick),
+    );
   }
 
   /** Closes the cut face for the ant inside (M9-03), or opens it to the player again. */

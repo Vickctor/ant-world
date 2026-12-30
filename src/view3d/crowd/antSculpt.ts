@@ -13,14 +13,26 @@ interface Header {
 let file: { readonly bytes: ArrayBuffer; readonly from: number; readonly head: Header } | null =
   null;
 
+/** Loads the film's ant; without it (no network, no file) the game's usual ant is drawn. */
 export async function loadSculpt(): Promise<void> {
   if (!FILM || file) return;
-  const bytes = await (await fetch(`${FILM_FILES}ant.bin`)).arrayBuffer();
+  const bytes = await fetched(`${FILM_FILES}ant.bin`);
+  if (!bytes) return;
   const size = new DataView(bytes).getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 4, size))) as Header;
   file = { bytes, from: 4 + size, head };
 }
+
 export const sculpted = (): boolean => file !== null;
+
+async function fetched(url: string): Promise<ArrayBuffer | null> {
+  try {
+    const answer = await fetch(url);
+    return answer.ok ? await answer.arrayBuffer() : null;
+  } catch {
+    return null;
+  }
+}
 
 const DARK = [0.0125, 0.0078, 0.0058] as const;
 const THIN = [0.1, 0.036, 0.013] as const;

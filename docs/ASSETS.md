@@ -55,6 +55,7 @@ tools/assets/                cli.ts doctor.ts gen.ts build.ts check.ts blender.t
                              validate.ts (belépő) contract.ts validateProp.ts validateCreature.ts
                              creatureSkinning.ts creatureClips.ts creatureFeet.ts gltfChecks.ts
                              validateImage.ts imageSize.ts
+public/film/                 a filmes kinézet hangyája és talaja (?look=film, ADR-0173); kézzel, a pipeline-on kívül
 public/assets/               a 2. fázis kimenete (gitignore): models/ tex/ anim/ manifest.json
 src/view3d/assets/           AssetLoader, GltfAssetLoader, PlaceholderFactory, assetIds.gen.ts (commitolva)
 src/view3d/gfx/              az egyetlen hely, ami a three/webgpu, three/tsl és a three-addonokat importálja

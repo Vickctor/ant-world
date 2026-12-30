@@ -20,8 +20,6 @@ import {
 import type { SceneRoot } from '@view3d/scene/SceneRoot';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
 
-const HOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hold');
-
 export const GARDEN_HAZE = new Color(0.36, 0.42, 0.3);
 const FOG_NEAR_MM = 1_500;
 const FOG_FAR_MM = 14_000;
@@ -186,7 +184,7 @@ export class SceneLight {
    * camera's distance `cameraMm` asks.
    */
   fadeHaze(dt: number, cameraMm = 0): void {
-    this.#haze.lerp(this.#hazeTarget, Math.min(1, (dt * (HOLD ? 8 : 1)) / HAZE_S));
+    this.#haze.lerp(this.#hazeTarget, Math.min(1, dt / HAZE_S));
     if (FILM) {
       this.#fog.near = Math.max(90, cameraMm * 0.95);
       this.#fog.far = Math.max(1_400, cameraMm * 5.2);

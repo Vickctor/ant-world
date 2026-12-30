@@ -15,7 +15,7 @@ import { expect, type Page, test } from '@playwright/test';
  * Results go to the console and to perf-results/ (gitignored).
  * Run: `pnpm test:perf gameView` (needs Google Chrome installed); `-g medium` measures one tier.
  * `HV_VIEWS=eye` measures only the views whose name starts so.
- * `HV_LOOK=film` measures the film look's prototype, into files of its own.
+ * `HV_LOOK=film` measures the film look (ADR-0173), into files of its own.
  * Never two at once: they would share the GPU. `HV_BACKEND=webgl2` measures the fallback.
  */
 const OUT_DIR = 'perf-results';

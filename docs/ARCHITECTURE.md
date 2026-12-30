@@ -223,7 +223,7 @@ hangyavilag/
       locks/                WebLocksTabLock
       pwa/                  (M5-től)
     view3d/
-      gfx/                  three.ts (egyetlen import-kapu), gltf.ts (GLTFLoader + meshopt), RendererFactory,
+      gfx/                  three.ts (egyetlen import-kapu), filmLook.ts (a `?look=film` kapcsoló, ADR-0173), gltf.ts (GLTFLoader + meshopt), RendererFactory,
                             GpuTimer, BoneTableTexture, PostPipeline, QualityTier, nextDrawing (ismételt rajzolás a méréshez), tileableNoise, grainTexture,
                             materials/{PaletteMaterial,CrowdMaterial,SoilMaterial,GroundMaterial,GrassMaterial,…}
                             realistic/{CinematicPipeline,SkyLight,ScanMaps,project,GrainMaterial,NatureMaterial,surfaceTable,…} (utóeffektek, fényképezett környezeti fény, szkennelt felületek, növényanyag; MR-01, MR-02, MR-04)

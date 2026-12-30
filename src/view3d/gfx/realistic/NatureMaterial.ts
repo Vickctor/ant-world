@@ -141,15 +141,17 @@ export function createNatureMaterial(
   const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
   cutOut(material, there ? (outline.mul(there) as Num) : outline, card as Num, options);
   material.positionNode = placed(options, card as Num);
-  if (material instanceof MeshSSSNodeMaterial) {
-    const share = skin.b.mul(mix(float(1), leaf.b.mul(1.6), card));
-    // A petal keeps its own colour against the light.
-    const glow = FILM ? mix(vec3(1.4), vec3(...GLOW), smoothstep(0, 0.3, skin.a)) : vec3(...GLOW);
-    shineThrough(material, colour.mul(share).mul(glow) as Vec3);
-  }
+  if (material instanceof MeshSSSNodeMaterial) shineThrough(material, glowing(colour, film));
   material.name = wood ? 'nature wood' : 'nature';
   mapsOf.set(material, maps);
   return material;
+}
+
+/** The light `colour` lets through; a petal keeps its own colour against the light. */
+function glowing(colour: Vec3, { atlas, card, skin }: FilmLeaf): Vec3 {
+  const share = skin.b.mul(mix(float(1), atlas.b.mul(1.6), card));
+  const glow = FILM ? mix(vec3(1.4), vec3(...GLOW), smoothstep(0, 0.3, skin.a)) : vec3(...GLOW);
+  return colour.mul(share).mul(glow) as Vec3;
 }
 
 /** Which way it faces for the light (world space), and the scanned grain's tone there. */

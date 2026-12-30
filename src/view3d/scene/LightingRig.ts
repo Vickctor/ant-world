@@ -3,8 +3,6 @@ import { softShadow } from '../gfx/realistic/softShadow';
 import { Color, DirectionalLight, Group, HemisphereLight, Vector3 } from '../gfx/three';
 import type { ViewFocus } from './ViewFocus';
 
-const HOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).has('hold');
-
 export interface LightingOptions {
   /** Shadow map resolution; 0 disables the shadow (low tier). */
   readonly shadowMapSize: number;
@@ -196,7 +194,7 @@ export class LightingRig {
     if (this.#everyNth > 1 && frame % this.#everyNth === 0) {
       this.#sun.shadow.needsUpdate = true;
     }
-    const k = Math.min(1, (dt * (HOLD ? 8 : 1)) / MOOD_S);
+    const k = Math.min(1, dt / MOOD_S);
     if (k <= 0) return;
     this.#sun.intensity += (this.#mood.sun - this.#sun.intensity) * k;
     this.#skyStrength += (this.#mood.sky - this.#skyStrength) * k;
