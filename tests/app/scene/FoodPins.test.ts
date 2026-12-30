@@ -16,7 +16,18 @@ const loader = {
 } as unknown as AssetLoader;
 
 function piece(id: number, kind: FoodKind, x: number, more: Partial<FoodItemInfo> = {}) {
-  const item = { id, kind, x, z: 0, scale: 1, yaw: 0, left: 1, size: 1, spoiled: false, rotting: false };
+  const item = {
+    id,
+    kind,
+    x,
+    z: 0,
+    scale: 1,
+    yaw: 0,
+    left: 1,
+    size: 1,
+    spoiled: false,
+    rotting: false,
+  };
   return { ...item, ...more };
 }
 
