@@ -16,6 +16,10 @@ export interface SoilChunkMesh {
   readonly indices: Uint16Array;
 }
 
+/** The earth round the slice laps over its rim by this much, this far before it (mm). */
+const RIM_MM = 2.4;
+const OVER_MM = 0.05;
+
 /**
  * The nest slice's soil: one mesh per chunk, so a dug voxel re-uploads only the chunks it
  * touches. Chunks receive shadows but cast none (the light comes from the viewer's side).
@@ -24,11 +28,17 @@ export interface SoilChunkMesh {
 export class SoilView {
   readonly object = new Group();
   readonly #material: SoilMaterial;
+  /** The earth round the slice; made with it. */
+  #around: SoilMaterial | null = null;
+  readonly #wet: SoilWetArea;
+  readonly #surface: SoilSurface | null;
   readonly #chunks = new Map<number, Mesh>();
   #moistureVersion = -1;
 
   constructor(wet: SoilWetArea, surface: SoilSurface | null = null) {
     this.object.name = 'Soil';
+    this.#wet = wet;
+    this.#surface = surface;
     this.#material = new SoilMaterial(SOIL_LOOKS, wet, surface);
   }
 
@@ -37,11 +47,13 @@ export class SoilView {
     if (version === this.#moistureVersion) return;
     this.#moistureVersion = version;
     this.#material.setMoisture(values);
+    this.#around?.setMoisture(values);
   }
 
   /** How white the garden lies under snow, 0 … 1 (M4-01b): a band along the slice's top. */
   setSnow(cover: number): void {
     this.#material.snow.value = cover;
+    if (this.#around) this.#around.snow.value = cover;
   }
 
   get chunkCount(): number {
@@ -105,7 +117,7 @@ export class SoilView {
           const out = Math.hypot(x - inX, Math.min(0, y));
           const shift = Math.min(1, out / 40) * wave;
           const away = Math.min(1, out / reach);
-          positions.push(x, y, z);
+          positions.push(x, y, z + OVER_MM);
           normals.push(0, 0, 1);
           soil.push(
             materialAt(inX, Math.min(height - 1, Math.max(1, y + shift))),
@@ -120,17 +132,20 @@ export class SoilView {
           index.push(a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1);
         }
     };
-    quad(-reach, 0, -reach, height);
-    quad(width, width + reach, -reach, height);
-    quad(0, width, -reach, 0);
+    // Over the slice's own rim, whose normals bend round its corner: they showed as a line.
+    quad(-reach, RIM_MM, -reach, height);
+    quad(width - RIM_MM, width + reach, -reach, height);
+    quad(RIM_MM, width - RIM_MM, -reach, RIM_MM);
     const made = new BufferGeometry();
     made.setAttribute('position', new BufferAttribute(new Float32Array(positions), 3));
     made.setAttribute('normal', new BufferAttribute(new Float32Array(normals), 3));
     made.setAttribute('soil', new BufferAttribute(new Uint8Array(soil), 4, true));
     made.setIndex(index);
-    const mesh = new Mesh(made, this.#material);
+    const surface = this.#surface && { ...this.#surface, flat: true };
+    this.#around ??= new SoilMaterial(SOIL_LOOKS, this.#wet, surface);
+    const mesh = new Mesh(made, this.#around);
+    // Nothing stands before it, so it asks for no shadows: it fills half the picture.
     mesh.name = 'SoilSurroundings';
-    mesh.receiveShadow = true;
     return mesh;
   }
 
@@ -171,5 +186,6 @@ export class SoilView {
     }
     this.#chunks.clear();
     this.#material.dispose();
+    this.#around?.dispose();
   }
 }

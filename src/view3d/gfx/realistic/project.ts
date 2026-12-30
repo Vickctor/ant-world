@@ -77,8 +77,13 @@ export function untiled(
   const [c, s] = TURN;
   const turned = vec2(at.x.mul(c).sub(at.y.mul(s)), at.x.mul(s).add(at.y.mul(c)));
   const wide = scan.color.sample(turned.div(tileMm * WIDE)).rgb.div(vec3(...scan.mean));
-  const far = smoothstep(WIDE_FROM_MM, WIDE_TO_MM, positionView.z.negate());
-  return mix(tone, wide, mix(float(WIDE_SHARE[0]), float(WIDE_SHARE[1]), far)) as Node<'vec3'>;
+  const share = mix(float(WIDE_SHARE[0]), float(WIDE_SHARE[1]), fromAfar());
+  return mix(tone, wide, share) as Node<'vec3'>;
+}
+
+/** 0 close to the camera, 1 where the wide layer has taken over. */
+export function fromAfar(): Node<'float'> {
+  return smoothstep(WIDE_FROM_MM, WIDE_TO_MM, positionView.z.negate()) as Node<'float'>;
 }
 
 /** 1 close to the camera, 0 from where a tiny tile would only show as a grid. */

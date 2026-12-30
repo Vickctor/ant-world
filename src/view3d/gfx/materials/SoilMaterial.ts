@@ -28,7 +28,7 @@ import {
 import type { SoilLook } from '../../soil/soilPalette';
 import { FILM } from '../filmLook';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
-import { closeUp, project, untiled } from '../realistic/project';
+import { closeUp, fromAfar, project, untiled } from '../realistic/project';
 import type { ScanMaps } from '../realistic/ScanMaps';
 import { gritTone, softened } from './GroundMaterial';
 
@@ -49,7 +49,9 @@ const SNOW_BAND_MM = 4;
 const SNOW_COLOUR = [0.9, 0.93, 0.98] as const;
 /** The scan repeats after this much soil (mm), and once more, tiny. */
 const TILE_MM = { crumbs: FILM ? 210 : 52, grit: FILM ? 34 : 9.5 } as const;
-const GRIT_BUMP = 0.6;
+const GRIT_BUMP = FILM ? 1.3 : 0.6;
+/** How much of the crumbs' own relief is left from afar. */
+const FAR_RELIEF = 0.7;
 const ROUGHNESS = 0.95;
 
 /** Where the nest's moisture field lies: the slice, from its top-left (slice mm). */
@@ -65,6 +67,8 @@ export interface SoilWetArea {
 export interface SoilSurface {
   readonly scan: ScanMaps;
   readonly close: boolean;
+  /** Flat earth round the slice, never dug: fewer reads, as it fills half the picture. */
+  readonly flat?: boolean;
 }
 
 /**
@@ -122,23 +126,43 @@ export class SoilMaterial extends MeshStandardNodeMaterial {
   }
 
   /** Lays the scan on the soil, as much as `shows` (crumbs, grit, bumps); returns its colour. */
-  #scanned({ scan, close }: SoilSurface, shows: Node<'vec3'>): Node<'vec3'> {
-    const from = close ? 'round' : 'front';
+  #scanned(surface: SoilSurface, shows: Node<'vec3'>): Node<'vec3'> {
+    const { scan, close } = surface;
+    if (surface.flat) return this.#flat(scan, shows);
+    // The film's earth fills the picture: only what a pixel shows is read (five reads, not fourteen).
+    const from = close ? (FILM ? 'steep' : 'round') : 'front';
     const at = positionLocal as Node<'vec3'>;
     const n = normalize(normalLocal) as Node<'vec3'>;
     const crumbs = project(scan, TILE_MM.crumbs, at, n, from);
     const earth = untiled(scan, crumbs.tone, at.xy as Node<'vec2'>, TILE_MM.crumbs);
     const tone = mix(vec3(1), earth, shows.x) as Node<'vec3'>;
-    this.aoNode = mix(float(1), softened(crumbs.arm), shows.x);
+    // From afar the same hollows would show again and again: there the wide layer speaks.
+    const own = FILM ? mix(float(1), float(FAR_RELIEF), fromAfar()) : float(1);
+    this.aoNode = mix(float(1), softened(crumbs.arm), shows.x.mul(own));
     if (!close) return tone;
-    const grit = project(scan, TILE_MM.grit, at, n, 'front');
-    const gritty = closeUp().mul(shows.y);
+    const near = closeUp();
+    const grit = FILM
+      ? project(scan, TILE_MM.grit, at, n, 'side', near.greaterThan(0))
+      : project(scan, TILE_MM.grit, at, n, 'front');
+    const gritty = near.mul(shows.y);
     const bent = crumbs.normal.add(grit.normal.mul(gritty.mul(GRIT_BUMP)));
     // The slice is moved, never turned: its normals are the world's.
     this.normalNode = transformNormalToView(
-      normalize(mix(normalWorldGeometry, normalize(bent), shows.z)),
+      normalize(mix(normalWorldGeometry, normalize(bent), shows.z.mul(own))),
     );
     return tone.mul(mix(float(1), gritTone(grit.tone), gritty)) as Node<'vec3'>;
+  }
+
+  /** The same crumbs on earth that looks straight at the viewer: laid from the front, no grit. */
+  #flat(scan: ScanMaps, shows: Node<'vec3'>): Node<'vec3'> {
+    const at = positionLocal as Node<'vec3'>;
+    const crumbs = project(scan, TILE_MM.crumbs, at, vec3(0, 0, 1) as Node<'vec3'>, 'front');
+    const own = mix(float(1), float(FAR_RELIEF), fromAfar());
+    this.aoNode = mix(float(1), softened(crumbs.arm), shows.x.mul(own));
+    const bent = mix(vec3(0, 0, 1), crumbs.normal, shows.z.mul(own));
+    this.normalNode = transformNormalToView(normalize(bent));
+    const earth = untiled(scan, crumbs.tone, at.xy as Node<'vec2'>, TILE_MM.crumbs);
+    return mix(vec3(1), earth, shows.x) as Node<'vec3'>;
   }
 
   /** The nest's moisture, row by row from the top (M1-09). */
