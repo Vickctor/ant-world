@@ -13,6 +13,11 @@ export interface MouldBalance {
   readonly quarantine: { readonly spread: number; readonly pace: number };
 }
 
+/** From this much waste in the nest (mg) on, `workers` ants' waste breeds mould. */
+export function mouldyWasteFrom(workers: number, balance: MouldBalance): number {
+  return Math.max(balance.leastStaleMg, workers * balance.staleMgPerAnt);
+}
+
 /**
  * Mould (M10-03, ADR-0134): a waterlogged chamber or piled up waste breeds it. It grows
  * logistically on the protein in store and lies among the nest's waste, so the cleaners carry
@@ -51,9 +56,8 @@ export class Mould implements Rule {
   }
 
   #breeds({ colony, climate }: RuleContext): boolean {
-    const { wetFrom, staleMgPerAnt, leastStaleMg } = this.#balance;
-    const stale = Math.max(leastStaleMg, colony.workers * staleMgPerAnt);
-    if (colony.waste.nestMg > stale) return true;
+    const { wetFrom } = this.#balance;
+    if (colony.waste.nestMg > mouldyWasteFrom(colony.workers, this.#balance)) return true;
     const zones = climate?.zoneMoisture;
     if (!zones) return false;
     for (let z = 0; z < zones.length; z++) if ((zones[z] ?? 0) >= wetFrom) return true;

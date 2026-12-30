@@ -1,8 +1,29 @@
-import type { ChamberInfo, ChamberState, ChamberUse, TreasuryInfo } from '../chamberInfo';
+import type {
+  ChamberInfo,
+  ChamberState,
+  ChambersInfo,
+  ChamberUse,
+  TreasuryInfo,
+} from '../chamberInfo';
 import type { ChamberController } from '../controllers/ChamberController';
 import type { SimulationPort } from '../SimulationPort';
 import { type DigMarkRow, digMarkRow } from './DigPresenter';
 import { Presenter } from './Presenter';
+
+/** Why mould grows, for the card; with neither cause it is only what is left of it. */
+export interface MouldCause {
+  /** The chamber wet enough for it: this one if it is, else the wettest. */
+  readonly wet: {
+    readonly here: boolean;
+    readonly use: ChamberUse;
+    readonly sunny: boolean;
+    readonly depthCm: number;
+    readonly percent: number;
+  } | null;
+  /** More waste in the nest than it bears without mould (mg). */
+  readonly waste: { readonly mg: number; readonly fromMg: number } | null;
+  readonly wetFromPercent: number;
+}
 
 /** The open chamber's card, in the whole numbers it shows. */
 export interface ChamberCardModel {
@@ -32,8 +53,8 @@ export interface ChamberCardModel {
   /** Picked to winter in, and whether it may be (M10-02). */
   readonly chosen: boolean;
   readonly pickable: boolean;
-  /** Mould lies among the waste here (M10-03). */
-  readonly mouldy: boolean;
+  /** Mould lies among the waste here (M10-03), and why; null without it. */
+  readonly mould: MouldCause | null;
   /** A treasury's rare materials and the treasuries' room (M5-05a), mg; null elsewhere. */
   readonly treasury: TreasuryInfo | null;
 }
@@ -71,8 +92,9 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
     if (openedMark !== null) return this.#markCard(openedMark);
     const chambers = id === null ? null : this.#port.query({ type: 'Chambers' });
     const chamber = chambers?.chambers.find((c) => c.id === id);
-    if (!chamber) return NONE;
-    const card = cardOf(chamber, chamber.use === 'treasury' ? (chambers?.treasury ?? null) : null);
+    if (!chambers || !chamber) return NONE;
+    const treasury = chamber.use === 'treasury' ? chambers.treasury : null;
+    const card = cardOf(chamber, treasury, mouldCause(chamber, chambers));
     return { card, mark: null };
   }
 
@@ -88,9 +110,33 @@ export class ChamberPresenter extends Presenter<ChamberViewModel> {
   }
 }
 
-function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCardModel {
+/** What the mould in `chamber` grows from. */
+function mouldCause(chamber: ChamberInfo, { chambers, mould }: ChambersInfo): MouldCause | null {
+  if (!chamber.mouldy || !mould) return null;
+  const { wetFrom, wasteMg, wasteFromMg } = mould;
+  let wet = chamber;
+  if ((chamber.moisture ?? 0) < wetFrom) {
+    for (const other of chambers) if ((other.moisture ?? 0) > (wet.moisture ?? 0)) wet = other;
+  }
+  const { use, sunny, depthMm, moisture } = wet;
+  const percent = Math.round((moisture ?? 0) * 100);
+  const depthCm = Math.round(depthMm / 10);
+  const soaked = (moisture ?? 0) >= wetFrom;
+  return {
+    wet: soaked ? { here: wet === chamber, use, sunny, depthCm, percent } : null,
+    waste:
+      wasteMg > wasteFromMg ? { mg: Math.round(wasteMg), fromMg: Math.round(wasteFromMg) } : null,
+    wetFromPercent: Math.round(wetFrom * 100),
+  };
+}
+
+function cardOf(
+  chamber: ChamberInfo,
+  treasury: TreasuryInfo | null,
+  mould: MouldCause | null,
+): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
-  const { chosen, pickable, mouldy } = chamber;
+  const { chosen, pickable } = chamber;
   return {
     id,
     use,
@@ -110,7 +156,7 @@ function cardOf(chamber: ChamberInfo, treasury: TreasuryInfo | null): ChamberCar
     winter,
     chosen,
     pickable,
-    mouldy,
+    mould,
     treasury,
   };
 }

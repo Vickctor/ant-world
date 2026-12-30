@@ -24,6 +24,7 @@ function stores(sugar: number, protein: number, resinMg = 0): ChambersInfo {
     crowded: false,
     full: { sugar: false, protein: false },
     treasury: { resinMg, needlesMg: 0, violetSeedMg: 0, chitinMg: 0, roomMg: 50 },
+    mould: null,
   };
 }
 

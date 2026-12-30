@@ -1,7 +1,7 @@
 import { MOULD_BALANCE } from '@content/balance/mould';
 import { STORY_BALANCE } from '@content/balance/story';
 import { Waste } from '@domain/colony/Waste';
-import { Mould } from '@domain/rules/Mould';
+import { Mould, mouldyWasteFrom } from '@domain/rules/Mould';
 import type { ClimateNow } from '@domain/rules/Rule';
 import { spellAppetite, spellHolds } from '@domain/story/WinterSpell';
 import { describe, expect, it } from 'vitest';
@@ -64,6 +64,17 @@ describe('Mould', () => {
     const { colony, context, rule } = setup(MOULD_BALANCE.wetFrom - 0.1);
     applyInSteps(rule, context, bioDays(5), 50);
     expect(colony.waste.mouldMg).toBe(0);
+  });
+
+  it('grows in a dry nest only above the waste the card tells', () => {
+    const grown = (over: number) => {
+      const { colony, context, rule } = setup(0);
+      colony.waste.add(mouldyWasteFrom(colony.workers, MOULD_BALANCE) + over);
+      applyInSteps(rule, context, bioDays(1), 1);
+      return colony.waste.mouldMg;
+    };
+    expect(grown(0)).toBe(0);
+    expect(grown(1)).toBeGreaterThan(0);
   });
 
   it('spreads slower in quarantine, and as far in one long step as in many short ones', () => {
