@@ -132,6 +132,7 @@ function nestProps(
       overview: game.chamber.overview,
       picture: game.minimap.places.nest,
       onShow: (id) => showChamber(game, id),
+      onSigns: (on) => game.chamber.controller.setAllSigns(on),
     },
     plant: { card: game.ground.plant.presenter, controller: game.ground.plant.controller },
     food: {

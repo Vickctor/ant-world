@@ -64,16 +64,22 @@ const KINDS: readonly NestChamberKind[] = [
   ...(['wintering', 'rest', 'treasury'] as const),
 ];
 
-export function nestGauge(kind: NestGaugeKind, used: number, room: number): NestGauge {
+/** `plenty`: the colony thrives on so much of it, a full store is no trouble (M8-25). */
+export function nestGauge(
+  kind: NestGaugeKind,
+  used: number,
+  room: number,
+  plenty = false,
+): NestGauge {
   const share = room > 0 ? used / room : 1;
-  const state =
+  const by =
     share >= STORE_ROOM.closedFrom ? 'full' : share >= COLONY_ROOM.fillingFrom ? 'filling' : 'ok';
   return {
     kind,
     used: Math.round(used),
     room: Math.round(room),
     percent: Math.round(share * 100),
-    state,
+    state: plenty && by !== 'ok' ? 'plenty' : by,
   };
 }
 
@@ -92,7 +98,7 @@ export function nestGauges(
       used += chamber.food?.[food].mg ?? 0;
       room += chamber.food?.[food].roomMg ?? 0;
     }
-    if (room > 0) gauges.push(nestGauge(food, used, room));
+    if (room > 0) gauges.push(nestGauge(food, used, room, food === 'sugar' && info.plenty));
   }
   const materials = materialsOf(info);
   if (materials) gauges.push(materials);
@@ -103,7 +109,7 @@ export function nestGauges(
 export function nestGroups(info: ChambersInfo): NestGroup[] {
   const materials = materialsOf(info);
   const all = info.chambers
-    .map((chamber) => chamberOf(chamber, materials))
+    .map((chamber) => chamberOf(chamber, materials, info.plenty))
     .sort((a, b) => a.depthCm - b.depthCm);
   return KINDS.map((kind) => ({
     kind,
@@ -133,7 +139,8 @@ export function nestAdvice(
 ): NestAdvice | null {
   let most: NestGauge | null = null;
   for (const gauge of gauges) {
-    if (gauge.state !== 'ok' && gauge.percent > (most?.percent ?? 0)) most = gauge;
+    if (gauge.state !== 'ok' && gauge.state !== 'plenty' && gauge.percent > (most?.percent ?? 0))
+      most = gauge;
   }
   if (!most) return null;
   const { kind, state } = most;
@@ -147,9 +154,13 @@ function helps(mark: NestMark, kind: NestGaugeKind): boolean {
   return mark.kind === (kind === 'materials' ? 'treasury' : 'store');
 }
 
-function chamberOf(chamber: ChamberInfo, materials: NestGauge | null): NestChamber {
+function chamberOf(
+  chamber: ChamberInfo,
+  materials: NestGauge | null,
+  plenty: boolean,
+): NestChamber {
   const { id, x, y, radiusX, radiusY, queen } = chamber;
-  const gauges = gaugesOf(chamber, materials);
+  const gauges = gaugesOf(chamber, materials, plenty);
   return {
     ...{ id, x, y, radiusX, radiusY, queen, gauges },
     kind: chamber.sunny ? 'sun' : chamber.use,
@@ -158,12 +169,12 @@ function chamberOf(chamber: ChamberInfo, materials: NestGauge | null): NestChamb
   };
 }
 
-function gaugesOf(chamber: ChamberInfo, materials: NestGauge | null): NestGauge[] {
+function gaugesOf(chamber: ChamberInfo, materials: NestGauge | null, plenty: boolean): NestGauge[] {
   const { young, food, winter } = chamber;
   const gauges: NestGauge[] = [];
   if (young) gauges.push(nestGauge('young', young.egg + young.larva + young.pupa, young.room));
   if (food) {
-    gauges.push(nestGauge('sugar', food.sugar.mg, food.sugar.roomMg));
+    gauges.push(nestGauge('sugar', food.sugar.mg, food.sugar.roomMg, plenty));
     gauges.push(nestGauge('protein', food.protein.mg, food.protein.roomMg));
   }
   // The treasuries share what they keep.
@@ -180,5 +191,6 @@ function materialsOf({ treasury }: ChambersInfo): NestGauge | null {
 
 function fullest(gauges: readonly NestGauge[]): ChamberState {
   if (gauges.some(({ state }) => state === 'full')) return 'full';
-  return gauges.some(({ state }) => state === 'filling') ? 'filling' : 'ok';
+  if (gauges.some(({ state }) => state === 'filling')) return 'filling';
+  return gauges.some(({ state }) => state === 'plenty') ? 'plenty' : 'ok';
 }

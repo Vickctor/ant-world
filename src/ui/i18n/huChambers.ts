@@ -56,6 +56,8 @@ export const HU_CHAMBERS = {
   depth: 'Mélység',
   cm: '{cm} cm',
   state: {
+    plenty:
+      'Bőven van cukor. A kolónia többet eszik belőle, a királynő többet petézik, és a fejlesztések gyorsabban készülnek. Nem kell új kamra.',
     brood: {
       ok: 'Van még hely.',
       filling: 'Kezd megtelni.',

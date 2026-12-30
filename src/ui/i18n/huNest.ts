@@ -3,6 +3,8 @@ export const HU_NEST = {
   title: 'Fészek',
   count: '{count} kamra',
   map: 'A fészek metszete a kamrákkal',
+  signs: 'Feliratok minden kamra fölött',
+  signsHint: 'Kikapcsolva csak a kiválasztott kamra fölött látszik felirat.',
   room: 'Mennyi hely van?',
   gauge: {
     ants: 'Hangyák',
@@ -23,6 +25,7 @@ export const HU_NEST = {
     materials: 'A ritka anyagoknak fogy a helyük. Új kincskamra kell.',
     digging: 'Már kijelölted, a hangyák ássák.',
   },
+  plenty: 'Bőven van cukor: a királynő többet petézik, és a fejlesztések gyorsabban készülnek.',
   dig: 'Új kamra kijelölése',
   chambers: 'Kamrák',
   // "Fiókakamra (3)"

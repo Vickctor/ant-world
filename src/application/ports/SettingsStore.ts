@@ -41,6 +41,8 @@ export interface DeviceSettings {
   readonly sparing: boolean;
   /** Half the frames, evenly: about 30 a second (ADR-0154). */
   readonly halfRate: boolean;
+  /** A sign over every chamber of the nest, not only the picked one (ADR-0168). */
+  readonly chamberSigns: boolean;
   /** Whether the player was told that the garden grew into a forest (M7-02c3). */
   readonly forestNewsRead: boolean;
 }
@@ -54,6 +56,7 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   calmMotion: false,
   sparing: true,
   halfRate: false,
+  chamberSigns: false,
   forestNewsRead: false,
 };
 

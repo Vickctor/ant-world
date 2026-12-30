@@ -144,7 +144,9 @@ function room(facts: Facts): Situation | null {
       answers.push(ordered('layLess', { type: 'SetLayingPace', pace: 'restrained' }));
     return { id: 'crowded', amount: youngShare(chambers), answers: [...answers, LEAVE] };
   }
-  if (!chambers.full.sugar && !chambers.full.protein) return null;
+  const { full, plenty } = chambers;
+  // Plenty of sugar is good news, nothing to decide (M8-25).
+  if (!full.protein && (!full.sugar || plenty)) return null;
   const answers = more(facts, 'digStore', 'dig');
   if (pace !== 'plentiful')
     answers.push(ordered('layMore', { type: 'SetLayingPace', pace: 'plentiful' }));

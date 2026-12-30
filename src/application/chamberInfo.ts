@@ -3,7 +3,8 @@ import type { ZonePurpose } from '@domain/world/Zone';
 
 /** What a chamber is used for: its purpose, or just resting (the starting nest's other ones). */
 export type ChamberUse = ZonePurpose | 'rest';
-export type ChamberState = 'ok' | 'filling' | 'full';
+/** `plenty`: full of sugar the colony makes good use of (M8-25), no shortage of room. */
+export type ChamberState = 'ok' | 'filling' | 'full' | 'plenty';
 
 /** One food in a store chamber, and how much of it fits there (mg). */
 export interface ChamberFood {
@@ -51,6 +52,8 @@ export interface ChambersInfo {
   readonly crowded: boolean;
   /** The store chambers have no room for more of it. */
   readonly full: { readonly sugar: boolean; readonly protein: boolean };
+  /** There is more sugar than the colony keeps back, and it thrives on it (M8-25). */
+  readonly plenty: boolean;
   /** The rare materials in the treasuries and their room (mg; M5-05a); null without one. */
   readonly treasury: TreasuryInfo | null;
   /** What breeds the mould in the nest; null without any. */

@@ -48,6 +48,7 @@ export const LAYING_FACTOR_KEYS = [
   'care',
   'room',
   'growth',
+  'plenty',
 ] as const satisfies readonly (keyof LayingFactors)[];
 export type LayingFactorKey = (typeof LAYING_FACTOR_KEYS)[number];
 

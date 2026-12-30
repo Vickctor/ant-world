@@ -6,7 +6,6 @@ import { ReasonAnswers } from '@application/queries/reasonAnswers';
 import { UpgradeAnswers } from '@application/queries/upgradeAnswers';
 import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
-import { BROOD_BALANCE } from '@content/balance/brood';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { COLONY_ROOM } from '@content/balance/colony';
 import { DAY_BALANCE } from '@content/balance/day';
@@ -52,7 +51,7 @@ import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandl
 import { roomFactor } from '@domain/projects/upgradeEffects';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
-import { QueenLaying } from '@domain/rules/QueenLaying';
+import type { QueenLaying } from '@domain/rules/QueenLaying';
 import { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SaveGame } from '@domain/sim/SaveGame';
@@ -79,7 +78,7 @@ import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
 import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
 import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
-import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
+import { broodDevelopment, economy, queenLaying, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
 import { birdVisits } from './birdParts';
 import { chronicleRecorder, stampGroup } from './chronicleRecorder';
@@ -180,11 +179,6 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
   const port = new LocalSimulationPort(simulation, events, { ...parts, birds });
   return { simulation, port, prey };
-}
-
-function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
-  const { needs, rooms } = world;
-  return new QueenLaying(BROOD_BALANCE, room, needs, rooms.brood, growthLevels(world));
 }
 
 /** Where the player's dug soil goes, and who plans the chambers. */

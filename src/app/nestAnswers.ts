@@ -6,6 +6,7 @@ import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { depthToY } from '@domain/soil/NestBlueprint';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
+import { sugarPlenty } from './assembleEconomy';
 import { PELLET_MM3 } from './colonyLabor';
 import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
@@ -48,5 +49,6 @@ function chamberAnswers(world: RestoredWorld): ChamberAnswers {
     soil: world.state.season ?? ALWAYS_SUMMER,
     clock: world.state.clock,
     mould: MOULD_BALANCE,
+    plenty: sugarPlenty(world),
   });
 }
