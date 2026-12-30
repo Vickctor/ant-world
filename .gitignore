@@ -36,3 +36,6 @@ __pycache__/
 
 # Claude Code local settings (launch.json is shared)
 .claude/settings.local.json
+
+# Rendered films: too big for the repository, kept only on the machine
+/videos/
