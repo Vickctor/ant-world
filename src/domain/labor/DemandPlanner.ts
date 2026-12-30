@@ -21,6 +21,8 @@ import type { FoodNature } from './WorldOps';
 /** What an ant carries and how many fit around a piece of food (content/balance/labor.ts). */
 export interface HaulBalance {
   readonly carry: { readonly biteMg: number; readonly cropMg: number };
+  /** Cutting off a bite, drinking a crop full (ms). */
+  readonly work: { readonly biteMs: number; readonly drinkMs: number };
   readonly reachMm: number;
   readonly rimMmPerAnt: number;
   readonly maxSlots: number;
@@ -339,6 +341,13 @@ export class DemandPlanner {
   /** What a bite weighs (mg), with the cutting upgrade (M5-04). */
   biteMg(): number {
     return this.#balance.carry.biteMg * this.#bite;
+  }
+
+  /** How long an ant takes over it at the food (ms): a crop full longer than a bite. */
+  takeMs(kind: FoodKind): number {
+    const { biteMs, drinkMs } = this.#balance.work;
+    const { biteTime, drinkTime } = this.#skills;
+    return this.carryOf(kind) === 'crop' ? drinkMs * drinkTime : biteMs * biteTime;
   }
 
   carryOf(kind: FoodKind): CarryMode {

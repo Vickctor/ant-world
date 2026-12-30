@@ -1,7 +1,7 @@
+import { FOOD_MODELS } from '@application/foodModels';
 import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
-import { FOOD_MODELS, leftSize } from '@view3d/garden/FoodView';
 import { PinMarks } from '@view3d/garden/PinMarks';
 import { fruitMarkShape } from '@view3d/garden/pinShapes';
 import { type PerspectiveCamera, Vector3 } from '@view3d/gfx/three';
@@ -60,7 +60,7 @@ export class FoodPins {
       if (this.#count >= MAX_PINS) break;
       if (!worthPinning(item)) continue;
       const tall = this.#loader.get(FOOD_MODELS[item.kind]).data.size[1];
-      const top = this.#heightAt(item.x, item.z) + tall * leftSize(item);
+      const top = this.#heightAt(item.x, item.z) + tall * item.size;
       this.#tops.set([item.x, top, item.z], this.#count++ * 3);
     }
   }

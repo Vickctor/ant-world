@@ -67,7 +67,10 @@ describe('scouting (MS-04)', () => {
   it(
     'without scouts only the food near the nest turns up, with them the far too',
     () => {
-      const { game, frames } = lay(boot(0), [NEAR_ID, 60], [FAR_ID, 1.7 * nearMm]);
+      const settled = boot(0);
+      // A scout may have set off before the count was set: it comes home first.
+      settled.frames.frames(10 * MINUTE);
+      const { game, frames } = lay(settled, [NEAR_ID, 60], [FAR_ID, 1.7 * nearMm]);
       frames.frames(25 * MINUTE);
       expect(seen(game).filter(near).length).toBeGreaterThan(0);
       expect(seen(game).filter(far)).toEqual([]);

@@ -133,7 +133,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03), a dolgozónál `bite` és `drink` is (M8-19, `ownClips`); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -199,6 +199,8 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | `lay` | 72 | Csak a királynőnél: a potroh kétszer lefelé hajlik és visszatér (petelerakás); a dolgozó modellje helyette áll |
 | `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
 | `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
+| `bite` | 72 | Csak a dolgozónál (M8-19): három harapás kinyíló rágóval, majd hátradőlés és fejrázás, ahogy a falatot letépi |
+| `drink` | 72 | Csak a dolgozónál (M8-19): lehajtott fej, szürcsölő bólintások, pumpáló potroh |
 
 ### A járás generálása
 
@@ -258,7 +260,7 @@ A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok k�
 ## Futásidejű feldolgozás
 
 - **`optimize.ts`** (gltf-transform): `dedup`, `prune` (az attribútumok és a levélcsomópontok megtartásával), `weld`, `meshopt` 16 bites kvantálással, `high` szinten, 8 bites normálisokkal ([ADR-0155](adr/0155-kisebb-modellfajlok.md)). A visszaalakítás a csomópont transzformációjába kerül; a betöltő ezt lebegőpontos geometriába süti (`extractPropLods`). A hat kellék 199 KB-ról 82 KB-ra (gzip-pel 49 KB-ra) csökken. Draco nincs: a dekódolója nehezebb, és 1 MB alatti geometriánál nem nyerünk vele.
-- **`bakeAnim.ts`:** a nyers `.glb` animációiból csonttáblát süt. Csontonként és képkockánként a teljes csontozási transzformációt (az ízület világmátrixa × az inverz kötési mátrix) egységkvaternió (w ≥ 0) + eltolás formában, két texelben tárolja, 30-ról 60 Hz-re újramintavételezve (forgásnál slerp), a hurok záró képkockája nélkül. Kimenet: `anim/ant_worker.<hash>.bin`, kis endiánú félpontos RGBA, szélessége a klipek képkockáinak összege (v1: 120 + 48 = 168), magassága 64 sor; kb. 86 KB. A tábla leírása (méret, klipek helye, csontok, foglalatok, lépéshossz) a futásidejű manifestbe kerül, külön `.anim.json` nincs. A szerződés talajkontaktus-ellenőrzése ugyanezt a táblát játssza le, amit a játék rajzol.
+- **`bakeAnim.ts`:** a nyers `.glb` animációiból csonttáblát süt. Csontonként és képkockánként a teljes csontozási transzformációt (az ízület világmátrixa × az inverz kötési mátrix) egységkvaternió (w ≥ 0) + eltolás formában, két texelben tárolja, 30-ról 60 Hz-re újramintavételezve (forgásnál slerp), a hurok záró képkockája nélkül. Kimenet: `anim/ant_worker.<hash>.bin`, kis endiánú félpontos RGBA, szélessége a klipek képkockáinak összege (v1: 120 + 48 = 168, az M8-19-ben 880), magassága 64 sor; kb. 86 KB. A tábla leírása (méret, klipek helye, csontok, foglalatok, lépéshossz) a futásidejű manifestbe kerül, külön `.anim.json` nincs. A szerződés talajkontaktus-ellenőrzése ugyanezt a táblát játssza le, amit a játék rajzol.
 - **Csontozott modellek a futásidejű `.glb`-ben:** csak a hálók és a skin maradnak, az animációk kikerülnek (azok a csonttáblában vannak): a hangya 394 KB-ról 130 KB-ra csökken. A meshopt kvantálás a csontozott hálóknál az inverz kötési mátrixokba kerül; a betöltő a nyugalmi pózt csontozva milliméteres, tömeghálót épít a modell normálisaival (`extractCrowdLods`), csúcsonként csontsorral és testrésszel.
 - **`codegen.ts`:** `assetIds.gen.ts` a manifestből (`ASSET_KINDS`, `ASSET_GROUPS`), így az asset-azonosítók típusosak. A fájl commitolva van, hogy a típusellenőrzés klónozás után és a CI-ban is működjön.
 - **Futásidejű manifest** (`public/assets/manifest.json`): tételenként fajta, URL (vagy `null`, ha a fájl még nincs meg), LOD-csomópontnevek, háromszögszámok és helyettesítő; textúránál a szűrés. Csoportok a nézegetőnek.
@@ -269,7 +271,7 @@ A talajt és a terepet nem Blenderből sütjük, mert a procedurális anyagok k�
 A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `SkinnedMesh` CPU-oldalon túl drága. Mivel a hangya merev szelvényekből áll (csúcsonként egy csont), egy egyszerűbb megoldás elég:
 
 - **Geometria:** pozíció, normális, és csúcsonként egy csontsor és egy testrész (a színtábla oszlopa).
-- **Csonttábla-textúra:** RGBA16F, legközelebbi szomszéd szűrés, `textureLoad`; x = globális képkocka (a klipek összege, legfeljebb 512), y = csont × 2 (64 sor). Ez a WebGL2-ben is alapfunkció, bővítmény nélkül.
+- **Csonttábla-textúra:** RGBA16F, legközelebbi szomszéd szűrés, `textureLoad`; x = globális képkocka (a klipek összege), y = csont × 2 (64 sor). Ez a WebGL2-ben is alapfunkció, bővítmény nélkül.
 - **Színtábla-textúra:** RGBA16F, 8 testrész × 8 kinézet, lineáris színtérben; a csúcsárnyaló a testrész és a példány kinézet-sora alapján olvassa.
 - **Egy rajzolási hívás:** egy `Mesh` + `InstancedBufferGeometry` saját példányattribútumokkal (nem `InstancedMesh`, mert annak a mátrixkezelése a két backend között eltér).
 - **TSL csúcsárnyaló:** a `positionNode` ugyanabban a függvényben animál és helyez el, és a normálist is forgatja. Az árnyék-menet ugyanezt a pozíciót kapja, így az animált póz árnyéka külön anyag nélkül helyes.
@@ -307,6 +309,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
   - kétoldalas, árnyékot kap, de nem vet;
   - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
 - **Élelem:** a `FoodView` fajtánként egy friss és egy romlott hálóba süti a darabokat a `GardenDecorView` sütőjével, a terep legalacsonyabb pontjára a darab alatt; csak akkor épít újra, ha az élelem változott (óránként néhányszor).
+  - **Körvonal** (M8-19, [ADR-0163](adr/0163-eves-kozelrol.md)): az `assets:build` minden élelemmodell körvonalát a hangya fejmagasságában a `src/content/foodOutlines.gen.ts` fájlba írja, a hangyák ennek a szélére állnak. A gyümölcsök és termések a `FOOD_SUNK_MM` szerint besüppednek, a víz csúcsonként a talajt követi.
 - **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye a meglévő pitypang ([ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)): az első levele a „járólevél”, rögzített hosszal és iránnyal, és a játék a recept állandóiból (`PATH_LEAF_*`, `LEAF_*`, `FLOWER_STALK*`) építi a hangyák útját a levélen és a virágszáron. A `content/blueprints/plantShapes.ts` ugyanezeket a számokat tartja, egy teszt a receptből olvassa ki és veti össze őket. A levéltetű (`aphid`, kb. 2 mm, sötét olajzöld, körtealakú potroh) kellék; az `AphidView` a szár ülőhelyeire egy hálóba süti, háttal a szártól.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.

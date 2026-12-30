@@ -326,6 +326,11 @@ export const FOOD_BALANCE = {
   },
   /** What the forest's ferny, mossy and flowery parts bring more of (M7-04). */
   areas: AREA_FOOD,
+  /**
+   * A piece is drawn smaller as it is eaten up, down to this share of its size: a crumb of it is
+   * still there to see and to stand at (M8-19).
+   */
+  leastDrawn: 0.3,
   /** Size variants: a scale of the model; the food in it goes with the volume (scale³). */
   sizes: [
     { scale: 0.75, weight: 40 },

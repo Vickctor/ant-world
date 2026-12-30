@@ -125,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "935f952efc3d2b6893ce9960e3f76fe5b81efb053b60201ba5cc9629bd0f5d0f",
+      "sourceHash": "9158ddfa87a1bad74b71726a9ee58eb9cae41df39b5b007d38acb8b3d44b6c15",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -215,6 +215,20 @@
               "fps": 30,
               "loop": true,
               "minFeetDown": 3,
+              "footSlip": 0
+            },
+            "bite": {
+              "frames": 72,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
+            },
+            "drink": {
+              "frames": 72,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
               "footSlip": 0
             }
           },

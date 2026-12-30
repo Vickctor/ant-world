@@ -1,6 +1,7 @@
 import { GameContainer, type GameOptions } from '@app/GameContainer';
 import { FOREST } from '@content/blueprints/forest';
 import { STEP_TEND, TASK_TEND } from '@domain/labor/AntAgents';
+import { APHID_SEAT_FLOATS } from '@domain/world/PlantStem';
 import { REGION_PLANT } from '@domain/world/Region';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -36,6 +37,17 @@ const sugar = (game: GameContainer) => game.port.query({ type: 'Needs' })?.sugar
 const plantRegion = (region: number) =>
   region >= REGION_PLANT && region < REGION_PLANT + FOREST.plants.length;
 
+/** How far `pos` is from the nearest aphid on the first plant (mm). */
+function toAphid(game: GameContainer, pos: Float32Array): number {
+  const herd = game.port.query({ type: 'Aphids' })?.colonies[0];
+  let least = Number.POSITIVE_INFINITY;
+  for (let k = 0; k < (herd?.count ?? 0); k++) {
+    const seat = herd?.seats.subarray(k * APHID_SEAT_FLOATS, k * APHID_SEAT_FLOATS + 3) ?? [];
+    least = Math.min(least, Math.hypot(...[0, 1, 2].map((d) => (seat[d] ?? 0) - (pos[d] ?? 0))));
+  }
+  return least;
+}
+
 describe('tending aphids', () => {
   it(
     'finds them, climbs to them, milks them and carries the honeydew home',
@@ -50,6 +62,7 @@ describe('tending aphids', () => {
       const pos = new Float32Array(3);
       let highest = 0;
       let tending = 0;
+      let farthest = 0;
       let trips = 0;
       let rises = 0;
       let before = sugar(game);
@@ -60,7 +73,9 @@ describe('tending aphids', () => {
           if ((moves.region[a] ?? 0) < REGION_PLANT) continue;
           moves.position(a, pos, 0);
           highest = Math.max(highest, (pos[1] ?? 0) - base);
-          if (agents.task[a] === TASK_TEND && agents.step[a] === STEP_TEND) tending++;
+          if (agents.task[a] !== TASK_TEND || agents.step[a] !== STEP_TEND) continue;
+          tending++;
+          farthest = Math.max(farthest, toAphid(game, pos));
         }
         for (const job of jobs.jobs) expect(job.taken).toBeLessThanOrEqual(job.slots);
         const now = game.port.query({ type: 'Labor' })?.trips.tendAphids.count ?? 0;
@@ -73,6 +88,8 @@ describe('tending aphids', () => {
       expect(found).toEqual([0]);
       // Up the stalk to the aphids, 46 mm and more above the ground.
       expect(highest).toBeGreaterThan(46);
+      // Always beside one of them, near enough for its feelers (M8-19).
+      expect(farthest).toBeLessThan(2.7);
       expect(tending).toBeGreaterThan(0);
       expect(trips).toBeGreaterThanOrEqual(3);
       expect(rises).toBeGreaterThanOrEqual(2);

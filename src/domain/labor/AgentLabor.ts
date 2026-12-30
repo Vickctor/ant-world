@@ -5,8 +5,10 @@ import { mix32 } from '../core/hash';
 import type { Pathfinder } from '../nav/Pathfinder';
 import {
   ANT_CASTE_SOLDIER,
+  ANT_CLIP_BITE,
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_DEAD,
+  ANT_CLIP_DRINK,
   ANT_CLIP_FEED,
   ANT_CLIP_IDLE,
   ANT_CLIP_LAY,
@@ -292,9 +294,27 @@ export class AgentLabor implements LaborModel {
       crop = Math.min(255, Math.round(full * 255));
     } else if (kind) {
       piece = code;
+    } else if (this.#drinks(i)) {
+      crop = Math.round(this.#drunk(i) * 255);
     }
     snapshot.antVisual[i * SNAPSHOT_VISUAL_BYTES + 3] = piece;
     snapshot.antCrop[i] = crop;
+  }
+
+  /** Whether ant `i` stands drinking at something liquid outside. */
+  #drinks(i: number): boolean {
+    const { agents } = this.#labor;
+    if (agents.step[i] !== STEP_TAKE || agents.state[i] !== STATE_WORKING) return false;
+    const item = this.#food?.byId(agents.item[i] ?? -1);
+    return item ? this.#planner.carryOf(item.kind) === 'crop' : false;
+  }
+
+  /** How much of its drink ant `i` has had, 0 … 1: its gaster swells as it drinks (M8-19). */
+  #drunk(i: number): number {
+    const { agents } = this.#labor;
+    const item = this.#food?.byId(agents.item[i] ?? -1);
+    const all = item ? this.#planner.takeMs(item.kind) : 0;
+    return all > 0 ? Math.min(1, Math.max(0, 1 - (agents.timerMs[i] ?? 0) / all)) : 0;
   }
 
   /**
@@ -322,11 +342,7 @@ export class AgentLabor implements LaborModel {
       return ANT_CLIP_FEED;
     }
     if (step === STEP_TEND) return ANT_CLIP_TEND;
-    // Drinking from a drop looks like drumming aphids: head down, antennae busy.
-    if (step === STEP_TAKE) {
-      const item = this.#food?.byId(agents.item[i] ?? -1);
-      if (item && this.#planner.carryOf(item.kind) === 'crop') return ANT_CLIP_TEND;
-    }
+    if (step === STEP_TAKE) return this.#drinks(i) ? ANT_CLIP_DRINK : ANT_CLIP_BITE;
     return ANT_CLIP_IDLE;
   }
 }

@@ -11,6 +11,10 @@ export interface PlantPlaces {
   readonly reachMm: number;
   /** Cells beside the aphids. */
   readonly aphidCells: readonly number[];
+  /** The aphids' seats in the order they fill them (`APHID_SEAT_FLOATS` each). */
+  readonly seats: Float32Array;
+  /** The cell beside each seat (M8-19). */
+  readonly seatCells: readonly number[];
 }
 
 /** The midden on the garden (M1-10): its centre (mm) and the cells the cleaners drop at. */
@@ -42,6 +46,9 @@ export interface FarPlaces {
   readonly cells: SurfaceCells;
   /** Half the fine forest's side (mm): within it a waypoint is on the fine grid. */
   readonly innerHalfMm: number;
+  /** The first of the fine grids lent there, and the grids (M7-02c2c). */
+  readonly firstFine: RegionId;
+  readonly fine: readonly SurfaceCells[];
 }
 
 /**
@@ -51,6 +58,17 @@ export interface FarPlaces {
 export function farAt(places: LaborPlaces, x: number, z: number): FarPlaces | null {
   const far = places.far;
   return far && Math.max(Math.abs(x), Math.abs(z)) >= far.innerHalfMm ? far : null;
+}
+
+/** The cells of the ground an ant in `region` walks on: a cell of another grid is none there. */
+export function cellsUnder(
+  places: LaborPlaces,
+  surface: SurfaceCells,
+  region: RegionId,
+): SurfaceCells {
+  const { far } = places;
+  if (!far) return surface;
+  return region === far.region ? far.cells : (far.fine[region - far.firstFine] ?? surface);
 }
 
 /** Where the queen stays: her chamber, or the winter chamber she moved to (M10-02). */

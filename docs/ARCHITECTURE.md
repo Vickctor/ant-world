@@ -125,7 +125,8 @@ hangyavilag/
         away/               a távolléti munka (M2-05): ThroughputLabor, AwayStep, AwayCrew, AwayRoster,
                             AwayDiscovery, AwayWork, AwayDigging, AwayNursing, AwayTrips, DeedTally, AgentReseater
         brain/              az NpcBrain megbízásai (M2-02b): Errand, BrainKit (közös mozdulatok), BrainContext,
-                            LaborPlaces, Lounging, Scouting, Foraging, Delivery, Tending, Cleaning, Nursing,
+                            LaborPlaces, Lounging, Scouting, Foraging, FoodPlaces
+                            (hely a falat szélén, M8-19), AphidPlaces, Delivery, Tending, Cleaning, Nursing,
                             BroodCarrying, Rallying (MS-05), Hunting (MS-09)
       squad/                Squad, Squads, SquadRecruits, SquadSystem, squadCommandHandlers (az osztagok, MS-05b)
       guard/                Post, Guards, GuardSystem, guardCommandHandlers, parseSavedGuard (az őrhelyek, MS-10)
@@ -147,7 +148,7 @@ hangyavilag/
                             mérőjelenet kóborlása); később AntBrain, PlayerBrain
       world/                World, Region (RegionId, Portal), SurfaceTerrain, SurfaceNav, GardenBlueprint,
                             GardenGround (a tervrajzból terep, borítás, akadályok), Zone (kamrák célja → zónák),
-                            Habitat, HabitatBlueprint, PlantStem (+ PlantWay, aphidSeats), Item, FoodItem, SurfaceFood (a kert élelme),
+                            Habitat, HabitatBlueprint, PlantStem (+ PlantWay, aphidSeats), Item, FoodItem, SurfaceFood (a kert élelme), foodRim (a rajzolt széle),
                             GardenSight, SightSystem (mit láttak a hangyák, MS-04),
                             FoodSpawner (résenkénti húzás), FoodSystem, AphidColony, MarkRegistry
       soil/                 VoxelGrid, SoilMaterial, VoxelChangeLog, ChunkLayout, NestBlueprint,

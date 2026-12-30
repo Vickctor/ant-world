@@ -1,3 +1,4 @@
+import { FOOD_MODELS } from '@application/foodModels';
 import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
 import type {
   AssetHandle,
@@ -6,7 +7,7 @@ import type {
   KindOf,
   PropData,
 } from '@view3d/assets/AssetLoader';
-import { FOOD_MODELS, FoodView } from '@view3d/garden/FoodView';
+import { FoodView } from '@view3d/garden/FoodView';
 import {
   BufferGeometry,
   Color,
@@ -72,6 +73,7 @@ function item(id: number, changes: Partial<FoodItemInfo> = {}): FoodItemInfo {
     spoiled: false,
     rotting: false,
     left: 1,
+    size: 1,
     ...changes,
   };
 }
@@ -91,7 +93,7 @@ describe('FoodView', () => {
       version: 1,
       items: [
         item(8, { x: 20 }),
-        item(16, { x: 40, scale: 1.3 }),
+        item(16, { x: 40, scale: 1.3, size: 1.3 }),
         item(24, { spoiled: true }),
         item(32, { kind: 'apple' }),
       ],
@@ -116,16 +118,32 @@ describe('FoodView', () => {
     expect([...loader.retained.values()].every((count) => count === 0)).toBe(true);
   });
 
-  it('shrinks a piece with what the ants took of it, down to a crumb', () => {
+  it('draws a piece as large as what is left of it', () => {
     const view = new FoodView(new FakeLoader() as unknown as AssetLoader, () => 0);
-    const x = (left: number) => {
-      view.sync({ version: left, items: [item(8, { x: 40, left })] });
+    const x = (size: number) => {
+      view.sync({ version: size, items: [item(8, { x: 40, size })] });
       return meshes(view, FOOD_MODELS.biscuit).fresh.geometry.getAttribute('position').getX(0);
     };
     // The test model is 4 mm wide: its corner at half that, times the size.
     expect(x(1) - 40).toBeCloseTo(2, 4);
-    expect(x(0.125) - 40).toBeCloseTo(1, 4);
-    expect(x(0.001) - 40).toBeCloseTo(2 * 0.3, 4);
+    expect(x(0.5) - 40).toBeCloseTo(1, 4);
+    view.dispose();
+  });
+
+  it('lays a puddle on the ground, so that rising ground hides none of its shore (M8-19)', () => {
+    const ground = (x: number) => x / 10;
+    const view = new FoodView(new FakeLoader() as unknown as AssetLoader, ground);
+    view.sync({
+      version: 1,
+      items: [item(8, { kind: 'puddle', x: 40 }), item(9, { kind: 'puddle' })],
+    });
+    const at = meshes(view, FOOD_MODELS.puddle).fresh.geometry.getAttribute('position');
+    // The test model's two lower corners, 2 mm either side of the middle.
+    for (const v of [0, 1, 3, 4]) {
+      const above = at.getY(v) - ground(at.getX(v));
+      expect(above).toBeGreaterThan(0);
+      expect(above).toBeLessThan(0.3);
+    }
     view.dispose();
   });
 

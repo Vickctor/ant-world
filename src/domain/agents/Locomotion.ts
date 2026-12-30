@@ -164,15 +164,16 @@ export class Locomotion {
     }
   }
 
-  /** Lets ant `i` turn towards (x, z) while it stands (at work). */
-  face(i: number, x: number, z: number): void {
+  /** Lets ant `i` turn towards (x, z) while it stands (at work); on a stalk `y` counts too. */
+  face(i: number, x: number, z: number, y = this.#pos[i * 3 + 1] ?? 0): void {
     const o = i * 3;
     const dx = x - (this.#pos[o] ?? 0);
+    const dy = y - (this.#pos[o + 1] ?? 0);
     const dz = z - (this.#pos[o + 2] ?? 0);
-    const length = Math.hypot(dx, dz);
+    const length = Math.hypot(dx, dy, dz);
     if (length < 1e-6) return;
     this.#travel[o] = dx / length;
-    this.#travel[o + 1] = 0;
+    this.#travel[o + 1] = dy / length;
     this.#travel[o + 2] = dz / length;
   }
 

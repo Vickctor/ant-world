@@ -1431,6 +1431,8 @@ export const hu = {
       dead: 'elhullt',
       lay: 'petézik',
       curl: 'összegömbölyödik',
+      bite: 'harap',
+      drink: 'iszik',
     },
     items: 'Elemek',
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },

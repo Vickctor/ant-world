@@ -11,8 +11,9 @@ export const SNAPSHOT_VISUAL_BYTES = 4;
 /**
  * Animation clips the model asks for, by their place in ANT_CLIPS; the view maps them to its
  * bone table (docs/ASSETS.md "Klipek"). Walking with a load (M1-07), handing food over in the
- * nest, and tending aphids or drinking from a drop; dozing in the nest (M1-12); the queen
- * laying (M2-01); a dead ant's body (M2-03); a caterpillar rolled up (MS-08).
+ * nest, and tending aphids; dozing in the nest (M1-12); the queen
+ * laying (M2-01); a dead ant's body (M2-03); a caterpillar rolled up (MS-08); eating at the food
+ * outside, solid or liquid (M8-19).
  */
 export const ANT_CLIPS = [
   'idle',
@@ -24,6 +25,8 @@ export const ANT_CLIPS = [
   'lay',
   'dead',
   'curl',
+  'bite',
+  'drink',
 ] as const;
 export type AntClip = (typeof ANT_CLIPS)[number];
 export const ANT_CLIP_IDLE = 0;
@@ -38,6 +41,9 @@ export const ANT_CLIP_LAY = 6;
 export const ANT_CLIP_DEAD = 7;
 /** A startled caterpillar (MS-08); a model without the clip rests. */
 export const ANT_CLIP_CURL = 8;
+/** Cutting a piece off something solid, and drinking (M8-19). */
+export const ANT_CLIP_BITE = 9;
+export const ANT_CLIP_DRINK = 10;
 
 /** The caste byte of a soldier (M8-01b), a worker drawn larger: after the castes. */
 export const ANT_CASTE_SOLDIER = CASTES.length;

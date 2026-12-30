@@ -1,3 +1,4 @@
+import { FOOD_MODELS, FOOD_SINK_MM, FOOD_SUNK_MM } from '@application/foodModels';
 import type { FoodInfo, FoodItemInfo } from '@application/SimulationPort';
 import type { FoodKind } from '@domain/world/FoodItem';
 import type { AssetHandle, AssetId, AssetLoader, PropData } from '../assets/AssetLoader';
@@ -5,54 +6,6 @@ import type { WaterMaterial } from '../gfx/materials/WaterMaterial';
 import { tintedCopy } from '../gfx/realistic/NatureMaterial';
 import { BufferGeometry, Color, Group, type Material, Mesh } from '../gfx/three';
 import { bakePlacements, type DecorPlacement } from './GardenDecorView';
-
-/** Food kinds → models (docs/ASSETS.md "Élelem"). */
-export const FOOD_MODELS = {
-  honeydew: 'honeydew_drop',
-  insect: 'dead_insect',
-  seeds: 'seeds',
-  biscuit: 'biscuit_crumb',
-  apple: 'apple_slice',
-  // A rain drop (M1-09): the honeydew drop's shape, in clear water's colour.
-  water: 'honeydew_drop',
-  // The insects a squad killed (MS-09).
-  preyBeetle: 'dead_beetle',
-  preyNymph: 'dead_nymph',
-  preyLarva: 'dead_larva',
-  preyCaterpillar: 'dead_caterpillar',
-  preySpider: 'dead_spider',
-  // A small puddle rain leaves (M5-02d): a flat pool, in clear water's colour.
-  puddle: 'puddle',
-  // The forest's fallen fruit (M5-02f).
-  strawberry: 'strawberry',
-  raspberry: 'raspberry',
-  blackberry: 'blackberry',
-  bilberry: 'bilberry',
-  sloe: 'sloe',
-  wildApple: 'wild_apple',
-  wildPear: 'wild_pear',
-  acorn: 'acorn',
-  hazelnut: 'hazelnut',
-  // The rare materials (M5-05a), on existing shapes in their own colours: a bead of resin as a
-  // drop, needles and a violet's seeds as seeds.
-  resin: 'honeydew_drop',
-  needles: 'seeds',
-  violetSeed: 'seeds',
-  // The rare prey and the chitin they leave (M5-05b).
-  preyCarabus: 'dead_carabus',
-  preyGrub: 'dead_grub',
-  preyElater: 'dead_elater',
-  chitin: 'chitin',
-  // Spring's feast (M5-03b).
-  bigCaterpillar: 'dead_caterpillar',
-  // The rotting log's small grubs (M7-07).
-  woodGrubs: 'dead_grub',
-  // A bead of nectar, and an earthworm on the caterpillar's shape in its own colour (M7-08).
-  nectar: 'honeydew_drop',
-  earthworm: 'dead_caterpillar',
-  // A depot's heap of bites (M8-03).
-  depot: 'seeds',
-} as const satisfies Record<FoodKind, AssetId<'prop'>>;
 
 /** Kinds drawn in their own colour rather than their model's. */
 const FRESH_COLORS: Partial<Record<FoodKind, Color>> = {
@@ -68,11 +21,7 @@ const CLEAR_WATER: ReadonlySet<FoodKind> = new Set(['water', 'puddle']);
 
 /** Spoiled food is drawn darker and browner: dried, rotting or mouldy. */
 const SPOILED_TINT = new Color(0.52, 0.47, 0.4);
-/** Food sinks this far into the ground, so a slope shows no gap under it. */
-const SINK_MM = 0.15;
 const WATER_LIFT_MM = 0.12;
-/** The smallest a piece is drawn as it is eaten up: this share of its size. */
-const MIN_LEFT_SIZE = 0.3;
 /** Points sampled around a piece's footprint for the lowest ground under it. */
 const FOOTPRINT_SAMPLES = 6;
 
@@ -123,7 +72,7 @@ export class FoodView {
     this.#heightAt = heightAt;
     this.object.name = 'Food';
     for (const kind of Object.keys(FOOD_MODELS) as FoodKind[]) {
-      const id = FOOD_MODELS[kind];
+      const id: AssetId<'prop'> = FOOD_MODELS[kind];
       loader.retain(id);
       const fresh = foodMesh(`${id} fresh`);
       const spoiled = foodMesh(`${id} spoiled`);
@@ -184,6 +133,7 @@ export class FoodView {
       const clear = CLEAR_WATER.has(kind) ? this.#water : null;
       batch.fresh.castShadow = clear === null;
       place(batch.fresh, lod.geometry, next.fresh, clear ?? this.#freshMaterial(kind, batch));
+      if (CLEAR_WATER.has(kind)) this.#lay(batch.fresh.geometry, next.fresh);
     }
     if (!samePlaces(shown.spoiled, next.spoiled)) {
       place(batch.spoiled, lod.geometry, next.spoiled, this.#spoiledMaterial(batch));
@@ -192,19 +142,21 @@ export class FoodView {
 
   /** Where the pieces of `kind` lie; its model reaches `reach` from its middle (mm). */
   #placed(kind: FoodKind, id: AssetId<'prop'>, reach: number): Shown {
+    const sunk = FOOD_SUNK_MM[id] ?? 0;
     const fresh: DecorPlacement[] = [];
     const spoiled: DecorPlacement[] = [];
     for (const item of this.#items) {
       if (item.kind !== kind) continue;
-      const scale = leftSize(item);
+      // What the ants took shows: the piece shrinks with its volume, down to a crumb.
+      const scale = item.size;
       // A rotting fruit is drawn as spoiled food is: darker and browner (M5-02f).
       (item.spoiled || item.rotting ? spoiled : fresh).push({
         id,
         x: item.x,
-        // Water fills the ground's hollows up to its level; the rest lies down on it.
+        // Water is laid on the ground after it is baked (`#lay`); the rest lies down on it.
         y: CLEAR_WATER.has(kind)
           ? this.#heightAt(item.x, item.z) + WATER_LIFT_MM
-          : this.#lowest(item.x, item.z, reach * scale * 0.6) - SINK_MM,
+          : this.#lowest(item.x, item.z, reach * scale * 0.6) - FOOD_SINK_MM - sunk * scale,
         z: item.z,
         yaw: item.yaw,
         widthMm: null,
@@ -238,6 +190,22 @@ export class FoodView {
     return batch.freshMaterial;
   }
 
+  /**
+   * Lays water on the ground under it, vertex by vertex: rising ground hides none of it, so its
+   * shore is where the ants drink (M8-19).
+   */
+  #lay(baked: BufferGeometry, placements: readonly DecorPlacement[]): void {
+    const at = baked.getAttribute('position');
+    if (!at) return;
+    const each = at.count / placements.length;
+    for (let v = 0; v < at.count; v++) {
+      const piece = placements[Math.floor(v / each)];
+      if (!piece) continue;
+      const rise = this.#heightAt(at.getX(v), at.getZ(v)) - this.#heightAt(piece.x, piece.z);
+      at.setY(v, at.getY(v) + rise);
+    }
+  }
+
   #lowest(x: number, z: number, radius: number): number {
     let low = this.#heightAt(x, z);
     for (let i = 0; i < FOOTPRINT_SAMPLES; i++) {
@@ -249,11 +217,6 @@ export class FoodView {
     }
     return low;
   }
-}
-
-/** The scale a piece is drawn at: it shrinks with what the ants took, down to a crumb. */
-export function leftSize({ scale, left }: FoodItemInfo): number {
-  return scale * Math.max(MIN_LEFT_SIZE, Math.cbrt(left));
 }
 
 /** Whether two lists of pieces of one kind look the same. */

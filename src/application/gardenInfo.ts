@@ -24,6 +24,8 @@ export interface FoodItemInfo {
   readonly rotting: boolean;
   /** How much of it is left, 1 when untouched (the ants take from it, M1-06). */
   readonly left: number;
+  /** How large it is drawn, times its model: smaller as it is eaten up (M8-19). */
+  readonly size: number;
 }
 
 /** Sugar, protein and water in a piece of food (mg). */
