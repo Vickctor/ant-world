@@ -50,12 +50,8 @@ export function colonyPlaces(
   surface: SurfaceNav,
   plants: readonly PlantPlaces[],
 ): LaborPlaces & GrowingPlaces {
-  const { blueprint, nest: grid, colony, zones } = input;
-  const home: number[] = [];
-  for (const { centre, radii } of blueprint.chambers) {
-    const chamber = { y: depthToY(blueprint, centre[1]), radiusY: radii[1] };
-    home.push(...chamberSpots(nest, grid, chamber, centre[0], radii[0]));
-  }
+  const { nest: grid, colony, zones } = input;
+  const home = homeSpots(input, nest);
   const spotsOf = (zone: Zone | null | undefined) => (zone ? zoneSpots(nest, grid, zone) : home);
   const queen = colony.queen;
   const { x: ex, z: ez } = input.ground.blueprint.entrance;
@@ -92,6 +88,23 @@ export function colonyPlaces(
     rescue: zones.map((zone) => (keepsBrood(zone) ? null : broodPlaces(nest, grid, zone))),
     chambers: zones.map((zone) => zoneSpots(nest, grid, zone)),
   };
+}
+
+/**
+ * Every chamber's floor, where the workers with nothing to do rest: the starting nest's, then
+ * the ones the colony dug before the game was saved, as `ZoneGrowth` adds them in play.
+ */
+function homeSpots({ blueprint, nest: grid, zones }: PlacesInput, nest: NavSpace): number[] {
+  const home: number[] = [];
+  for (const { centre, radii } of blueprint.chambers) {
+    const chamber = { y: depthToY(blueprint, centre[1]), radiusY: radii[1] };
+    home.push(...chamberSpots(nest, grid, chamber, centre[0], radii[0]));
+  }
+  for (const zone of zones) {
+    // A starting chamber's zone has the same floor: it is there already.
+    for (const cell of zoneSpots(nest, grid, zone)) if (!home.includes(cell)) home.push(cell);
+  }
+  return home;
 }
 
 /** The ring round the second entrance: filled in when it is dug (M8-04). */
