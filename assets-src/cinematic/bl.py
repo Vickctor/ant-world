@@ -129,8 +129,8 @@ def look(p,t,roll=0.):
     c,s=np.cos(roll),np.sin(roll); x,u=c*x+s*u,-s*x+c*u; M=np.eye(4); M[:3,0]=x;M[:3,1]=u;M[:3,2]=-f;M[:3,3]=p; return M
 def settings(w,h,spp,mb=True,passes=True):
     s=bpy.context.scene; r=s.render; r.engine='CYCLES'; c=s.cycles; c.device='CPU'; r.resolution_x=w; r.resolution_y=h; r.resolution_percentage=100; r.fps=24
-    c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=.04; c.adaptive_min_samples=max(8,spp//3); c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='FAST'
-    c.max_bounces=6; c.diffuse_bounces=3; c.glossy_bounces=3; c.transmission_bounces=4; c.transparent_max_bounces=12; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.blur_glossy=1.
+    c.samples=spp; c.use_adaptive_sampling=True; c.adaptive_threshold=.04; c.adaptive_min_samples=max(8,spp//3); c.use_denoising=True; c.denoiser='OPENIMAGEDENOISE'; c.denoising_input_passes='RGB_ALBEDO_NORMAL'; c.denoising_prefilter='NONE'
+    c.max_bounces=4; c.diffuse_bounces=2; c.glossy_bounces=2; c.transmission_bounces=2; c.transparent_max_bounces=8; c.sample_clamp_indirect=4; c.sample_clamp_direct=0; c.caustics_reflective=False; c.caustics_refractive=False; c.blur_glossy=1.
     r.use_motion_blur=mb; r.motion_blur_shutter=.5; r.use_persistent_data=True; s.view_settings.view_transform='Raw'; s.view_settings.look='None'
     if passes: s.view_layers[0].use_pass_z=True
     r.image_settings.media_type='MULTI_LAYER_IMAGE' if passes else 'IMAGE'; r.image_settings.file_format='OPEN_EXR_MULTILAYER' if passes else 'OPEN_EXR'; r.image_settings.color_depth='16'; r.image_settings.exr_codec='DWAA'

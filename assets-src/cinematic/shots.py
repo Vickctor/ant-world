@@ -4,10 +4,10 @@ from bl import *; import world as W, ant, spider
 from ant import tr,rot
 from walk import *
 T=W.track; H=lambda x,y:float(W.height(np.array([x]),np.array([y]),False)[0])
-SUNV=np.array([.80,.42,.42])
+SUNV=np.array([.76,.46,.60])
 C=lambda:bpy.context.scene.collection
 class Shot:
-    a=0;b=1;lens=35;sunv=SUNV;suns=9.;amb=.75
+    a=0;b=1;lens=35;sunv=SUNV;suns=15.;amb=1.25
     def __init__(s): s.cast=[]; s.move=[]
     def base(s):
         world('forest_slope.hdr',s.amb,s.hdr if hasattr(s,'hdr') else 2.6,(1.,.96,.92)); sun(s.sunv,s.suns,(1,.74,.46),1.2)
@@ -34,8 +34,8 @@ class S1(Shot):             # HOOK: mandibles snap at the lens, then a shadow fa
         s.base(); s.ants(); W.ground((-11,11,-12,9),.05); W.dress((-14,14,-22,12),1,14000)
         def x(t):
             snap=ease(.02,.14,t); op=.95*(1-snap)+.10*snap+.55*ease(.95,1.35,t); al=ease(1.30,1.48,t)
-            return dict(head=(.06*nz(t,1,2)+.32*al,-.10+.20*(1-ease(0,.2,t))-.42*al,.10*nz(t,2,1.2)-.14*al),mand=op,
-              ant=((.25*nz(t,4,2.4)-.25*al,.25*nz(t,5,2.8)+.65*al,.35*nz(t,6,3)+.35*al),(.25*nz(t,7,2.1)-.25*al,.28*nz(t,8,3)+.60*al,.35*nz(t,9,2.7)+.4*al)),off=(0,.16*(1-ease(.0,.22,t))-.14*al,.07*al),pitch=.04+.10*al)
+            return dict(head=(.06*nz(t,1,2)+.32*al,.30+.20*(1-ease(0,.2,t))-.42*al,.10*nz(t,2,1.2)-.14*al),mand=op,
+              ant=((.25*nz(t,4,2.4)-.25*al,.35+.25*nz(t,5,2.8)+.45*al,.35*nz(t,6,3)+.35*al),(.25*nz(t,7,2.1)-.25*al,.30+.28*nz(t,8,3)+.45*al,.35*nz(t,9,2.7)+.4*al)),off=(0,.16*(1-ease(.0,.22,t))-.14*al,.07*al),pitch=.04+.10*al)
         s.h=s.add(Walker(straight(T(0),-6,.05,1),W.surf,lambda t:6.,3,extra=x))
         for i,(dx,y0,v) in enumerate([(-3.6,-14,6),(3.4,-17,7),(-7.,-19,5),(6.4,-11,4)]): s.add(Walker(Path([(T(y)*.6+dx,y) for y in np.linspace(y0-4,y0+40,9)]),W.surf,lambda t,v=v:4+v*t,20+i))
         r=np.random.default_rng(1); P=np.c_[r.uniform(-9,9,420),r.uniform(-24,6,420),r.uniform(.4,9,420)]; W.motes(P,r.uniform(.006,.022,420),r)
@@ -48,29 +48,32 @@ class S1(Shot):             # HOOK: mandibles snap at the lens, then a shadow fa
         s.move.append(mv); s.start()
     def camera(s,f):
         t=f/24; B,_=s.h.base(t); c=B@np.array([0,1.32,.72,1]); u=ease(-.4,1.9,t)
-        p=B@np.array([.55+1.55*u,4.6-1.15*u+.18*(1-ease(0,.16,t)),.62+.55*u,1]); q=B@np.array([.02+.14*u,1.55-.25*u,.62+.12*u,1]); kick=np.exp(-((t-.13)/.07)**2)*.05
-        return p[:3]+shake(f,.012,1)+[0,0,kick],q[:3],.05-.09*u,62,np.linalg.norm(p-q)-.12,.050
+        p=B@np.array([.35+1.75*u,5.7-1.7*u+.25*(1-ease(0,.16,t)),.45+.50*u,1]); q=B@np.array([.0+.10*u,1.5-.15*u,.72+.05*u,1]); kick=np.exp(-((t-.13)/.07)**2)*.05
+        return p[:3]+shake(f,.012,1)+[0,0,kick],q[:3],.05-.09*u,44+10*u,np.linalg.norm(p-q)-.10,.045
 class S2(Shot):             # FPV chase
     n=60;lens=20
     def build(s):
         s.base(); s.ants(); W.ground((-13,13,4,86),.085); W.dress((-15,15,0,92),2,42000)
-        s.dist=lambda t:25*t+1.5*t*t; tp=lambda dx,a,b,k=1.:Path([(T(y)*k+dx,y) for y in np.linspace(a,b,40)])
-        s.pt=tp(0,0,160); s.h=s.add(Walker(s.pt,W.surf,s.dist,3,stride=3.9,start=13.,extra=lambda t:dict(pitch=.03,mand=.25)))
+        s.dist=lambda t:29*t; tp=lambda dx,a,b,k=1.:Path([(T(y)*k+dx,y) for y in np.linspace(a,b,40)])
+        s.pt=tp(0,0,160); s.h=s.add(Walker(s.pt,W.surf,s.dist,3,stride=4.3,start=13.,extra=lambda t:dict(pitch=.03,mand=.25)))
         r=np.random.default_rng(8); 
         for i in range(17):
             back=i%3==0; y0=16+i*4.6+r.uniform(-1,1); dx=(2.5+r.uniform(0,.9))*(-1 if i%2 else 1); v=r.uniform(15,20)
             s.add(Walker(tp(dx,170,-10) if back else tp(dx,-4,180),W.surf,lambda t,v=v:v*t,30+i,stride=3.6,start=(172-y0-32) if back else y0+4))
         # a fallen blade and a twig arch to duck under
-        L=W.lib('dry_branches_medium_01'); W.put(L[1],(T(47)-1,47,6.2),(38,34,34),(.12,.25,1.35)); W.put(L[2],(T(66)+3,66.,5.6),30,(-.1,-.35,1.8))
+        L=W.lib('dry_branches_medium_01'); W.put(L[1],(T(49)-2,49,7.6),(34,30,30),(.10,.22,1.4))
         P=np.c_[r.uniform(-14,14,900),r.uniform(5,110,900),r.uniform(.5,14,900)]; W.motes(P,r.uniform(.012,.04,900),r); s.start()
     def camera(s,f):
-        t=f/24; u=t/2.5; hd=13+s.dist(t); cd=-5.5+30*t+3.2*t*t-1.*ease(1.4,2.4,t); wx=1.7*np.sin(u*8.2+.6)*(1-.6*u); wz=2.05+.95*np.sin(u*9.4+2.2)-.45*ease(.35,.55,u)*(1-ease(.75,1,u))
+        t=f/24; u=t/2.5; hd=13+s.dist(t); cd=s.dist(t)-9.5+4.2*ease(0,1.1,t)-1.6*ease(1.2,2.4,t)+1.5*np.sin(u*6); wx=1.7*np.sin(u*8.2+.6)*(1-.6*u); wz=2.05+.95*np.sin(u*9.4+2.2)-.45*ease(.35,.55,u)*(1-ease(.75,1,u))
         P,_=s.pt.at(13+cd-1); Q,_=s.pt.at(13+cd+9.5); x=P[0]+wx; hh=np.mean([H(x+a,P[1]+b) for a in(-.8,.8) for b in(-1,1,3)]); p=np.array([x,P[1],hh+max(1.15,wz)]); hB,_=s.h.base(t); q=np.array([Q[0],Q[1],H(*Q)+.9])*.55+(hB[:3,3]+[0,3.,.5])*.45 if hB[1,3]>p[1]+1.5 else np.array([Q[0],Q[1],H(*Q)+1.1])
         bank=-.30*np.cos(u*8.2+.6)*(1-.4*u); return p+shake(f,.035,2,1.3),q+shake(f,.10,5),bank,19,max(3.5,np.linalg.norm(hB[:3,3]-p)),.055
 AR=np.array([0.,102.])       # where the spider stands
 class Arena(Shot):
     def arena(s,seed=3,grit=26000):
-        s.base(); s.ants(); s.spid(); s.X=T(90.); W.ground((s.X-20,s.X+20,76,124),.08); W.dress((s.X-22,s.X+22,74,126),seed,grit,clear=lambda x,y,sz:(np.abs(x-s.X)<17)&(y>78)&(y<124)&(sz>.5))
+        s.base(); s.ants(); s.spid(); s.X=T(90.); W.ground((s.X-20,s.X+20,76,124),.08); W.dress((s.X-22,s.X+22,74,126),seed,grit,clear=lambda x,y,sz:(np.abs(x-s.X)<17)&(y>78)&(y<124)&(sz>.5)); s.fill((s.X-15,78,13),(s.X,98,5),9000,16)
+    def fill(s,p,q,e,sz,col=(1,.93,.84)):
+        from mathutils import Matrix
+        d=bpy.data.lights.new('fill','AREA'); d.energy=e; d.size=sz; d.color=col; o=bpy.data.objects.new('fill',d); C().objects.link(o); o.matrix_world=Matrix(look(p,q).tolist()); o.visible_camera=False
     def spider(s,extra,x=0,y=103.,dist=lambda t:0.,dirn=(0,-1),start=16.): 
         w=Walker(straight(s.X+x-dirn[0]*16,y-dirn[1]*16,dirn[0],dirn[1],60),W.surf,dist,5,kind='sp',ride=2.75,stride=9.,start=start,extra=extra); s.add(w,s.sm,'spider'); return w
 class S3(Arena):            # REVEAL: she skids to a halt; the wolf spider steps over the ridge
@@ -78,13 +81,13 @@ class S3(Arena):            # REVEAL: she skids to a halt; the wolf spider steps
     def build(s):
         s.arena(); s.hd=lambda t:9*(1-np.exp(-t*3.2))
         s.h=s.add(Walker(straight(s.X+.6,76,.0,1,60),W.surf,s.hd,3,stride=3.6,start=.5,extra=lambda t:dict(pitch=.03+.14*ease(.5,.8,t),mand=.15+.5*ease(.6,.9,t),head=(0,-.4*ease(.45,.8,t),0),off=(0,-.25*ease(.55,.85,t),.05))))
-        s.sd=lambda t:19*ease(-.25,.95,t)
+        s.sd=lambda t:27*ease(-.25,.95,t)
         def x(t):
-            r=ease(.72,1.12,t); L=lambda F,M,B:F+np.array([0,-3.0*r,6.8*r]); return dict(off=(0,0,.35*r),pitch=.05+.20*r,chel_open=.1+.45*r,palp=.2*r,feet={(0,1):L,(0,-1):L})
+            r=ease(.72,1.12,t); L=lambda F,M,B:F+np.array([0,-3.0*r,6.8*r]); return dict(off=(0,0,.35*r),pitch=.02+.06*r,chel_open=.1+.45*r,palp=.2*r,feet={(0,1):L,(0,-1):L})
         s.sp=s.spider(x,1.,115,s.sd,(0,-1),4.)
         r=np.random.default_rng(3); P=np.c_[s.X+r.uniform(-16,16,700),r.uniform(80,118,700),r.uniform(.3,14,700)]; W.motes(P,r.uniform(.012,.04,700),r); debris(s,[(s.X+5,97,.22),(s.X-5,96,.34),(s.X+8,102,.46),(s.X-7,103,.12)],70,3); s.start()
     def camera(s,f):
-        t=f/24; u=ease(0,1.3,t); hB,_=s.h.base(t); h=hB[:3,3]; sB,_=s.sp.base(t); p=h+np.array([-2.2+.5*u,-4.9-1.1*u,.55+.35*u]); p[2]=max(p[2],H(p[0],p[1])+.55); q=h*(1-.75*u)+(sB[:3,3]+[0,-3,3.4])*.75*u+[0,6*(1-u),.6*(1-u)]
+        t=f/24; u=ease(0,1.3,t); hB,_=s.h.base(t); h=hB[:3,3]; sB,_=s.sp.base(t); p=h+np.array([-3.4+.3*u,-4.2-1.0*u,.9+.35*u]); p[2]=max(p[2],H(p[0],p[1])+.55); q=h*(1-.75*u)+(sB[:3,3]+[0,-3,4.4])*.75*u+[0,6*(1-u),.6*(1-u)]
         im=sum(np.exp(-max(0,t-a)*9)*(t>a) for a in(.12,.22,.34,.46)); return p+shake(f,.03+.10*im,7,2),q,.03+.05*u,23,np.linalg.norm(h-p)*(1-u)+np.linalg.norm(sB[:3,3]+[0,-3,3]-p)*u*.97,.07
 def debris(s,src,n,seed,v=26,grav=95):
     """Soil thrown up by an impact: ballistic grains with drag. src: (x, y, story time)."""
@@ -109,35 +112,35 @@ class S4(Arena):            # BULLET TIME: the lunge
         s.arena(3); Y=90.
         s.h=s.add(Walker(straight(s.X+.3,Y-10,.04,1,60),W.surf,lambda t:0.,3,start=10.,extra=lambda t:s.hero(t))); s.Y=Y
         def x(t):
-            u=t/.62; j=np.clip(u,0,1.4); z=9.5*j*(1-j*.72); y=11.5*j; r=ease(0,.22,t)
+            u=t/.62; j=np.clip(u,0,1.4); z=7.5*j*(1-j*.72); y=8.8*j; r=ease(0,.22,t)
             def leg(i,sg):
                 f0={0:(3.2,10.2,2.4),1:(8.2,7.4,2.2),2:(8.2,-4.6,-3.0),3:(4.4,-12.4,-3.4)}[i]
                 def fn(F,M,B): g=(M@np.array([sg*f0[0],f0[1]-1.8*ease(.25,.6,t)*(i<2),f0[2]+(-2.2*ease(.3,.62,t) if i<2 else 0),1]))[:3]; w=ease(-.02+.04*(i<2)*0,.16,t) if i<2 else ease(.05,.24,t); q=F*(1-w)+g*w; q[2]=max(q[2],H(q[0],q[1])); return q
                 return fn
-            return dict(off=(0,y,z*1.0),pitch=.34*r-.62*ease(.12,.62,t),chel_open=.15+.62*r,palp=.5*r,abd=-.15*r,feet={(i,sg):leg(i,sg) for i in range(4) for sg in(1,-1)})
+            return dict(off=(0,y,z*1.0),pitch=.10*r-.16*ease(.2,.62,t),chel_open=.15+.62*r,palp=.5*r,abd=-.15*r,feet={(i,sg):leg(i,sg) for i in range(4) for sg in(1,-1)})
         s.sp=s.spider(x,0,104,lambda t:0.); r=np.random.default_rng(4)
         P=np.c_[s.X+r.uniform(-15,15,1500),r.uniform(74,116,1500),r.uniform(.2,15,1500)]; W.motes(P,r.uniform(.010,.045,1500),r); debris(s,[(s.X+5,107,.06),(s.X-5,107,.05),(s.X+7,112,.08),(s.X-6,113,.07),(s.X+2,101,.03)],95,5,34); s.start()
     def hero(s,t):
         r=ease(.0,.20,t); L=lambda sg:(lambda F,M,B:F*(1-r)+r*(M@np.array([sg*1.35,1.75,.55,1]))[:3])
         return dict(pitch=.62*r,off=(0,-.35*r,.42*r),head=(.05,.18*r,0),mand=.15+.85*r,gas=-.75*r,ant=((-.2*r,.5*r,.5*r),(-.15*r,.55*r,.4*r)),feet={'fR':L(1),'fL':L(-1)})
     def camera(s,f):
-        t=s.tau(f); u=ease(3,66,f); an=np.radians(-172+118*u); c=np.array([s.X+.2,s.Y+2.6+1.2*u,H(s.X,s.Y)+1.9+1.1*np.sin(u*3.1)]); R=9.2+4.2*np.sin(u*np.pi)**1.2; p=c+np.array([np.sin(an)*R,np.cos(an)*R,-.55+.5*u+.5*np.sin(u*3.1)]); p[2]=max(p[2],H(p[0],p[1])+.7)
-        hd=np.array([s.X+.3,s.Y+1.5,H(s.X,s.Y)+1.9]); q=c+[0,1.2,.9]; e=np.exp(-max(0,f-66)/2.5)*(f>66); return p+shake(f,.02+.22*e,3,2),q,.10*np.sin(u*3.1),25,np.linalg.norm(hd-p),.055
+        t=s.tau(f); u=ease(3,68,f); an=np.radians(-164+66*u); c=np.array([s.X+.2,s.Y+2.6+2.4*u,H(s.X,s.Y)+1.9+1.1*np.sin(u*3.1)]); R=12.2+2.6*np.sin(u*np.pi)**1.2+1.6*u; p=c+np.array([np.sin(an)*R,np.cos(an)*R,-.55+.5*u+.5*np.sin(u*3.1)]); p[2]=max(p[2],H(p[0],p[1])+.7)
+        hd=np.array([s.X+.3,s.Y+1.5,H(s.X,s.Y)+1.9]); q=c+[0,1.1,1.75-.45*u]; e=np.exp(-max(0,f-66)/2.5)*(f>66); return p+shake(f,.02+.22*e,3,2),q,.10*np.sin(u*3.1),24,np.linalg.norm(hd-p),.055
 class S5(Arena):            # SWARM
     n=48;lens=28
     def build(s):
         s.arena(3,20000); r=np.random.default_rng(6); s.sd=lambda t:3+7.*t
         def x(t):
-            b=.5+.5*np.sin(t*7); L=lambda sg:(lambda F,M,B:(M@np.array([sg*(3.6+.8*np.sin(t*9+sg)),8.2+1.4*np.sin(t*8+2*sg),4.2+2.2*np.sin(t*7+1.7*sg),1]))[:3]); return dict(pitch=.30+.10*np.sin(t*6),off=(.5*np.sin(t*11),0,.7+.3*b),roll=.09*np.sin(t*8),yaw=.12*np.sin(t*5),chel_open=.55+.2*np.sin(t*9),palp=.5,feet={(0,1):L(1),(0,-1):L(-1)})
+            b=.5+.5*np.sin(t*7); L=lambda sg:(lambda F,M,B:(M@np.array([sg*(3.6+.8*np.sin(t*9+sg)),8.2+1.4*np.sin(t*8+2*sg),4.2+2.2*np.sin(t*7+1.7*sg),1]))[:3]); return dict(pitch=.10+.08*np.sin(t*6),off=(.5*np.sin(t*11),0,.7+.3*b),roll=.09*np.sin(t*8),yaw=.12*np.sin(t*5),chel_open=.55+.2*np.sin(t*9),palp=.5,feet={(0,1):L(1),(0,-1):L(-1)})
         class Back(Walker):
             def pose(q,t): return Walker.pose(q,t)
-        s.sp=Back(straight(s.X,106+16,0,-1,60),W.surf,lambda t:16-7.5*t,5,kind='sp',ride=2.75,stride=9.,extra=x); s.add(s.sp,s.sm,'spider')
+        s.sp=Back(straight(s.X,106+16,0,-1,60),W.surf,lambda t:16-3.6*t,5,kind='sp',ride=2.75,stride=9.,extra=x); s.add(s.sp,s.sm,'spider')
         k=0
         for i in range(400):
-            if k>=64: break
-            x0=s.X+r.normal(0,9); y0=r.uniform(66,99); v=r.uniform(13,21); 
+            if k>=76: break
+            x0=s.X+r.normal(0,9); y0=r.uniform(70,101); v=r.uniform(17,27); 
             if any(np.hypot(x0-a,y0-b)<2.9 for a,b in getattr(s,'_o',[])): continue
-            s._o=getattr(s,'_o',[])+[(x0,y0)]; tx=s.X+(x0-s.X)*.75+r.normal(0,1.2); ty=104+r.uniform(-1,8); pth=Path([(x0-.3*(tx-x0),y0-6),(x0,y0),(x0*.5+tx*.5+r.normal(0,.6),(y0+ty)/2),(tx,ty)]); 
+            s._o=getattr(s,'_o',[])+[(x0,y0)]; tx=s.X+(x0-s.X)*.75+r.normal(0,1.2); ty=102+r.uniform(-1,9); pth=Path([(x0-.3*(tx-x0),y0-6),(x0,y0),(x0*.5+tx*.5+r.normal(0,.6),(y0+ty)/2),(tx,ty)]); 
             stop=pth.L-r.uniform(0,3)-6; s.add(Walker(pth,W.surf,lambda t,v=v,m=stop:m*(1-np.exp(-v*t/m*1.15)),100+i,stride=3.6,start=6.,extra=lambda t,i=i:dict(mand=.4+.3*np.sin(t*14+i)))); k+=1
         s.climb(r)
         P=np.c_[s.X+r.uniform(-15,15,900),r.uniform(74,122,900),r.uniform(.2,13,900)]; W.motes(P,r.uniform(.012,.045,900),r); debris(s,[(s.X+r.uniform(-7,7),r.uniform(97,108),a) for a in np.linspace(.0,1.6,9)],34,9,24); s.start()
@@ -160,9 +163,9 @@ class S5(Arena):            # SWARM
             for i,(R,pt,ix,u,ph,yw) in enumerate(s.riders): R.key(F,[one(PS[j],pt,ix,u,ph,yw,t[j],i) for j in range(3)])
         s.move.append(mv)
     def camera(s,f):
-        t=f/24; u=t/2.; sB,_=s.sp.base(t); S=sB[:3,3]; y=80+13*ease(-.2,1.1,u); x=s.X-7.5+5.0*ease(0,1,u); p=np.array([x,y,H(x,y)+2.0+3.6*ease(.1,1,u)]); q=S+np.array([.0,-3.5+1.*u,2.6]); return p+shake(f,.09,11,1.8),q,-.07+.12*u,25,np.linalg.norm(S+[0,-5,3]-p),.07
+        t=f/24; u=t/2.; sB,_=s.sp.base(t); S=sB[:3,3]; y=82+14*ease(-.2,1.1,u); x=s.X-6.5+4.5*ease(0,1,u); p=np.array([x,y,H(x,y)+2.3+2.6*ease(.1,1,u)]); q=S+np.array([.0,-3.5+1.*u,2.6]); return p+shake(f,.09,11,1.8),q,-.07+.12*u,25,np.linalg.norm(S+[0,-5,3]-p),.07
 # ---- nest ----
-TP=np.array([(0,0,0),(.4,.6,-9),(-1.,4,-22),(3,14,-34),(9,28,-41),(8,46,-47),(0,62,-55),(-2,80,-60)],float)
+TP=np.array([(0,0,0),(.4,.6,-9),(-1.,4,-22),(3,14,-34),(9,28,-41),(8,46,-47),(0,60,-54)],float)
 class Tunnel:
     def __init__(s,R=5.2):
         z=H(W.HOLE[0]+W.HR,W.HOLE[1]); P=TP+[W.HOLE[0],W.HOLE[1],z]; t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]; c=CubicSpline(t,P); T_=np.linspace(0,t[-1],1500); q=c(T_); s.a=np.r_[0,np.cumsum(np.linalg.norm(np.diff(q,axis=0),axis=1))]; s.q=q; s.L=s.a[-1]
@@ -177,31 +180,31 @@ class Tunnel:
     def pt(s,l,a,fine=False): c,d,n,b=s.fr(l); r=np.asarray(s.rad(l,a,fine)); return c+(np.cos(a)[...,None]*n+np.sin(a)[...,None]*b)*r[...,None] if not np.isscalar(l) else c+(np.cos(a)*n+np.sin(a)*b)*float(np.ravel(s.rad(np.array([l]),np.array([a]),fine))[0])
     def surf(s,u,v): return s.pt(float(v),float(-u/4.3))
 class S6(Shot):             # FPV DIVE into the nest
-    n=48;lens=17;suns=9.
+    n=48;lens=17;shutter=.2
     def build(s):
-        s.base(); s.ants(); X,Y=W.HOLE; W.ground((X-17,X+17,Y-36,Y+15),.075,True); W.dress((X-20,X+20,Y-44,Y+18),7,26000,clear=lambda x,y,z:(np.hypot(x-X,y-Y)<9)&(z>.9)); s.t=Tu=Tunnel()
+        s.base(); s.ants(); X,Y=W.HOLE; W.ground((X-17,X+17,Y-36,Y+15),.075,True); W.dress((X-20,X+20,Y-44,Y+18),7,26000,clear=lambda x,y,z:(np.hypot(x-X,y-Y)<11)&(z>.45)); s.t=Tu=Tunnel()
         l=np.r_[np.linspace(0,Tu.L,1300)]; a=np.linspace(0,2*np.pi,420,endpoint=False); A,L_=np.meshgrid(a,l); V=Tu.pt(L_.ravel(),A.ravel(),True); n,m=L_.shape
-        k=A[0]*0; rim=V[:m]; ang=np.arctan2(rim[:,1]-Y,rim[:,0]-X); V[:m,0]=X+np.cos(ang)*(W.HR+.5); V[:m,1]=Y+np.sin(ang)*(W.HR+.5); V[:m,2]=W.height(V[:m,0],V[:m,1])-.05
+        e=np.clip((L_[:,0]-(Tu.L-16))/16,0,1); w=(1+1.6*np.sin(np.pi*np.clip(e*1.15,0,1))**.8)*np.sqrt(np.clip(1-e**6,0,1)); ce=np.repeat(Tu.fr(l)[0],m,0); V=ce+(V-ce)*np.repeat(w,m)[:,None]; rim=V[:m]; ang=np.arctan2(rim[:,1]-Y,rim[:,0]-X); V[:m,0]=X+np.cos(ang)*(W.HR+.5); V[:m,1]=Y+np.sin(ang)*(W.HR+.5); V[:m,2]=W.height(V[:m,0],V[:m,1])-.05
         i,j=np.meshgrid(np.arange(n-1),np.arange(m),indexing='ij');i=i.ravel();j=j.ravel();q=(j+1)%m; C().objects.link(bpy.data.objects.new('tun',upload('tun',dict(v=V,f=np.c_[i*m+j,i*m+q,(i+1)*m+q,(i+1)*m+j]),[W.soil('tsoil',(1.25,1.05,.85),60.,.25)])))
         r=np.random.default_rng(12); N=15000; l=r.uniform(.5,Tu.L-2,N);a=r.uniform(0,6.28,N); S=np.clip(.12*r.random(N)**-.5,.12,1.3); W.scatter('tcr',W.CR(),Tu.pt(l,a,True),S,r.uniform(-3,3,(N,3)),np.where(r.random(N)<.14,r.integers(6,9,N),r.integers(0,6,N)))
         m_,N_=mat('root'); co=N_('ShaderNodeTexCoord').outputs['Object']; nn=N_('ShaderNodeTexNoise',{'Vector':co,'Scale':3.,'Detail':5.}); cc=N_.ramp(nn,[(.3,(.25,.14,.07)),(.7,(.62,.45,.28))]); N_.out(N_('ShaderNodeMixShader',{0:.35,1:N_('ShaderNodeBsdfPrincipled',{'Base Color':cc,'Roughness':.55,'Normal':N_('ShaderNodeBump',{'Height':nn,'Strength':.5,'Distance':.1})}),2:N_('ShaderNodeBsdfTranslucent',{'Color':cc})}))
         for i in range(26):
             l0=r.uniform(14,Tu.L-12);a0=r.uniform(0,6.28);da=r.uniform(.5,1.3)*r.choice([-1,1]); ps=[Tu.pt(l0+dl,a0+da*z)*(1-w)+Tu.fr(l0+dl)[0]*w for z,w,dl in((-.1,-.15,0),(.3,.22,1),(.6,.3,2),(1.,.18,3.),(1.2,-.15,3.6))]; v,f=W.tube(ps,np.array([.2,.17,.15,.13,.12])*r.uniform(.5,1.4),10); C().objects.link(bpy.data.objects.new('rt',upload('rt',dict(v=v,f=f),[m_])))
-        for i in range(26):
-            l0=6+i*4.4+r.uniform(-1,1); a0=r.uniform(0,6.28); inw=r.random()<.75; v=r.uniform(12,19); u0=-a0*4.3; pth=Path([(u0+r.normal(0,1.0),l0+q*(1 if inw else -1)) for q in np.linspace(-20,70,7)]); s.add(Walker(pth,Tu.surf,lambda t,v=v:20+v*t,200+i,stride=3.6))
-        for i in range(12):
-            a0=r.uniform(-2.6,-.5) if i<8 else r.uniform(0,6.28); R0=r.uniform(12,30); v=r.uniform(12,18); s.add(Walker(Path([(X+np.cos(a0+.1*np.sin(q))*(R0+q),Y+np.sin(a0+.1*np.sin(q))*(R0+q)) for q in np.linspace(24,-(R0-7),9)]),W.surf,lambda t,v=v:min(v*t,12)*1.,260+i,start=18.))
+        for i in range(36):
+            l0=5+i*2.4+r.uniform(-1,1); a0=r.uniform(0,6.28); inw=r.random()<.75; v=r.uniform(12,19); u0=-a0*4.3; pth=Path([(u0+r.normal(0,1.0),l0+q*(1 if inw else -1)) for q in np.linspace(-20,70,7)]); s.add(Walker(pth,Tu.surf,lambda t,v=v:20+v*t,200+i,stride=3.6))
+        for i in range(34):
+            a0=r.uniform(-2.5,-.6) if i<27 else r.uniform(0,6.28); R0=r.uniform(4,22); v=r.uniform(12,18); s.add(Walker(Path([(X+np.cos(a0+.1*np.sin(q))*(R0+q),Y+np.sin(a0+.1*np.sin(q))*(R0+q)) for q in np.linspace(24,-(R0-7),9)]),W.surf,lambda t,v=v:min(v*t,10)*1.,260+i,start=26.))
         def lamp(p,e,rad,col): d=bpy.data.lights.new('l','POINT'); d.energy=e; d.color=col; d.shadow_soft_size=rad; o=bpy.data.objects.new('l',d); C().objects.link(o); o.location=p; return o
-        for f_,e in((.45,2600),(.70,5200),(.93,26000)): c,_,n_,b_=Tu.fr(Tu.L*f_); lamp(c+n_*1.2,e*.5,1.2,(1,.55,.22))
+        for f_,e in((.30,700),(.58,1700),(.90,3600)): c,_,n_,b_=Tu.fr(Tu.L*f_); lamp(c+n_*1.2,e*.5,1.2,(1,.55,.22))
         s.hl=lamp((0,0,0),900,.8,(1,.70,.42)); P=Tu.fr(r.uniform(2,Tu.L,700)); Pm=P[0]+r.normal(0,1.7,(700,3)); W.motes(Pm,r.uniform(.008,.025,700),r); s.start()
     def camera(s,f):
-        t=f/24; u=t/2.; Tu=s.t; top=Tu.q[0]; l=-46+ (46+Tu.L-16)*(u**1.25)
+        t=f/24; u=t/2.; Tu=s.t; top=Tu.q[0]; l=-46+ (46+Tu.L-16)*(u**1.08)
         def P(l):
             if l>=0: return Tu.fr(l)[0]
-            w=-l/46; return top+np.array([-5*w+6*w*w,-40*w**1.05,3+15*np.sin(np.pi*min(1,w*1.0))**.8*(1-.25*w)+(-6*w)])*np.array([1,1,1])-[0,0,3*(1-min(1,w*8))]
-        p=P(l); q=P(l+7.5+5*(l<0)); 
+            w=-l/46; return top+np.array([-7*w+5*np.sin(w*5),-40*w,20*np.sin(np.pi/2*min(1,w*1.9))-3.*max(0,w-.5)])
+        p=P(l); g_=ease(-20,-6,l); q=P(l+8)*g_+(top+[0,1.5,-2.5])*(1-g_); 
         if l<0: p=np.array([p[0],p[1],max(p[2],H(p[0],p[1])+1.6 if np.hypot(p[0]-W.HOLE[0],p[1]-W.HOLE[1])>6 else p[2])])
-        if f==int(f): s.hl.location=p+(p-q)/np.linalg.norm(p-q)*1.; s.hl.data.energy=30+500*ease(4,20,l)
+        if f==int(f): s.hl.location=p+(p-q)/np.linalg.norm(p-q)*1.; s.hl.data.energy=30+900*ease(4,20,l)
         return p+shake(f,.10,21,1.4),q,.55*np.sin(u*6.5)*ease(0,.3,u)*(1-ease(.85,1,u)),16.5,8.,.05
 class S7(Shot):             # PAYOFF: the queen
     n=48;lens=32
@@ -211,10 +214,10 @@ class S7(Shot):             # PAYOFF: the queen
         def nse(P): return .9*np.sin(P[...,0]*.21+1)*np.sin(P[...,1]*.17+2)*np.sin(P[...,2]*.3+.5)+.5*np.sin(P[...,0]*.55+P[...,2]*.4)*np.sin(P[...,1]*.5)+.22*np.sin(P[...,0]*1.3+2*np.sin(P[...,1]*.9))*np.sin(P[...,1]*1.45+P[...,2])
         def cave(P):
             d=W.sdf.ell(P,(0,0,9.),R); d=np.maximum(d,-(P[...,2]-0*P[...,0]))*1.; d=W.sdf.su(d,W.sdf.cap(P,(4,8,14),(16,26,46),3.6,3.0),2.); d=W.sdf.su(d,W.sdf.cap(P,(-14,20,6),(-30,48,10),5,4.5),3); d=W.sdf.su(d,W.sdf.cap(P,(-10,-20,6),(-20,-60,14),6,5),3); return -(d+nse(P)*.8+.10*np.sin(P[...,0]*4+np.sin(P[...,1]*3))*np.sin(P[...,1]*4.3)*np.sin(P[...,2]*4))
-        v,f=W.sdf.march(cave,(-36,-46,-3),(36,46,42),.42); ms=W.soil('csoil',(1.3,1.05,.85),46.,.3); C().objects.link(bpy.data.objects.new('cave',upload('cave',dict(v=v,f=np.c_[f,-np.ones(len(f),'i4')]),[ms])))
+        v,f=W.sdf.march(cave,(-36,-46,-3),(36,46,42),.42); ms=W.soil('csoil',(1.,.92,.84),46.,.3); C().objects.link(bpy.data.objects.new('cave',upload('cave',dict(v=v,f=np.c_[f,-np.ones(len(f),'i4')]),[ms])))
         # floor heights for feet
         gx=np.arange(-34,34.1,.25); X,Y=np.meshgrid(gx,gx); lo=np.full(X.shape,-3.);hi=np.full(X.shape,6.)
-        for _ in range(22): m=(lo+hi)/2; ins=cave(np.stack([X,Y,m],-1).astype('f4'))>0; lo=np.where(ins,m,lo);hi=np.where(ins,hi,m)
+        for _ in range(22): m=(lo+hi)/2; ins=cave(np.stack([X,Y,m],-1).astype('f4'))<0; lo=np.where(ins,m,lo);hi=np.where(ins,hi,m)
         Z=lo; fl=lambda x,y:float(map_c(Z,x,y)); map_c=lambda Z,x,y:W.map_coordinates(Z,[[(y+34)/.25],[(x+34)/.25]],order=1,mode='nearest')[0]; s.fl=fl; surf=lambda u,v:np.array([u,v,fl(u,v)])
         P,N=W.sdf.scatter(v,f,30000,r); S=np.clip(.13*r.random(len(P))**-.55,.13,1.4); W.scatter('cc',W.CR(),P,S,r.uniform(-3,3,(len(P),3)),np.where(r.random(len(P))<.12,r.integers(6,9,len(P)),r.integers(0,6,len(P))))
         # queen
@@ -233,14 +236,14 @@ class S7(Shot):             # PAYOFF: the queen
         s.brood(r,surf,occ)
         sun((.42,.45,1.02),0.0,(1,.8,.55)); 
         def spot(p,q,e,ang,rad,col,bl=.4): d=bpy.data.lights.new('s','SPOT'); d.energy=e; d.spot_size=np.radians(ang); d.spot_blend=bl; d.shadow_soft_size=rad; d.color=col; o=bpy.data.objects.new('s',d); C().objects.link(o); from mathutils import Matrix; o.matrix_world=Matrix(look(p,q).tolist()); return o
-        spot((15.5,25,45),(-.5,-.6,1),5.2e6*.55,17,.7,(1,.80,.55)); 
+        spot((15.5,25,45),(-.5,-.6,1),4.2e5,17,.7,(1,.80,.55)); 
         def area(p,q,e,sz,col): d=bpy.data.lights.new('a','AREA'); d.energy=e; d.size=sz; d.color=col; o=bpy.data.objects.new('a',d); C().objects.link(o); from mathutils import Matrix; o.matrix_world=Matrix(look(p,q).tolist()); o.visible_camera=False; return o
-        area((-20,8,10),(0,0,2),16000,8,(1,.50,.20)); area((14,-18,15),(0,0,2),5200,10,(.55,.68,1.)); area((-12,24,9),(0,6,3),15000,6,(1,.55,.25))
+        area((-20,8,10),(0,0,2),9000,8,(1,.62,.34)); area((14,-18,15),(0,0,2),5200,10,(.62,.74,1.)); area((-12,24,9),(0,6,3),11000,6,(1,.66,.38))
         P=np.c_[r.uniform(-16,18,1100),r.uniform(-17,22,1100),r.uniform(.8,16,1100)]; W.motes(P,r.uniform(.010,.035,1100),r); s.start()
     def brood(s,r,surf,occ):
         def soft(name,c,rad,rough=.32):
-            m,N=mat(name); co=N('ShaderNodeTexCoord').outputs['Object']; n=N('ShaderNodeTexNoise',{'Vector':co,'Scale':6.,'Detail':4.}); p=N('ShaderNodeBsdfPrincipled',{'Base Color':(*c,1),'Roughness':rough,'Subsurface Weight':1.,'Subsurface Radius':rad,'Subsurface Scale':.35,'Normal':N('ShaderNodeBump',{'Height':n,'Strength':.12,'Distance':.05})}); N.out(p); return m
-        eg=soft('egg',(.88,.80,.66),(1,.65,.35),.2); lv=soft('larva',(.86,.74,.54),(1,.55,.25),.28); co=soft('coc',(.70,.50,.28),(1,.5,.2),.55)
+            m,N=mat(name); co=N('ShaderNodeTexCoord').outputs['Object']; n=N('ShaderNodeTexNoise',{'Vector':co,'Scale':6.,'Detail':4.}); p=N('ShaderNodeBsdfPrincipled',{'Base Color':(*c,1),'Roughness':rough,'Coat Weight':.4,'Coat Roughness':.12,'Normal':N('ShaderNodeBump',{'Height':n,'Strength':.12,'Distance':.05})}); N.out(N('ShaderNodeMixShader',{0:.55,1:p,2:N('ShaderNodeBsdfTranslucent',{0:(c[0],c[1]*.86,c[2]*.66,1)})})); return m
+        eg=soft('egg',(.84,.70,.50),(1,.65,.35),.2); lv=soft('larva',(.86,.74,.54),(1,.55,.25),.28); co=soft('coc',(.70,.50,.28),(1,.5,.2),.55)
         E=W.sdf; v,f=E.march(lambda P:E.ell(P,(0,0,0),(.17,.30,.17)),(-.2,-.34,-.2),(.2,.34,.2),.03); egg=upload('egg',dict(v=v,f=np.c_[f,-np.ones(len(f),'i4')]),[eg])
         def lar(P): y=P[...,1]; z=P[...,2]-.30*(y/.95)**2; Q=np.stack([P[...,0],y,z],-1); return E.ell(Q,(0,0,0),(.42,1.05,.40))+.028*np.cos(y*21)*W.sstep(1.05,.7,np.abs(y))
         v,f=E.march(lar,(-.5,-1.15,-.5),(.5,1.15,.85),.045); la=upload('lar',dict(v=v,f=np.c_[f,-np.ones(len(f),'i4')]),[lv])
@@ -254,5 +257,5 @@ class S7(Shot):             # PAYOFF: the queen
         for cx,cy,ht in((13.5,9,3.),(-14.5,11,3.),(13,-7,2.2)): heap(cx,cy,42,2,1.,3.4,ht)
         W.scatter('brood',[egg,la,cc],Ps,Ss,Rs,I)
     def camera(s,f):
-        t=f/24; u=1-(1-np.clip(t/2.05,0,1))**2.6; p=np.array([-7.5+7.2*u,-20.+6.6*u,s.fl(0,-14)+6.6-3.9*u]); q=np.array([0,-3.3*u,2.6+.45*u]); B,_=s.q.base(t); h=(B@np.array([0,3.0,2.0,1]))[:3]; return p+shake(f,.015,31),q,.10*(1-u),30+8*u,np.linalg.norm(h-p),.085
+        t=f/24; u=1-(1-np.clip(t/2.05,0,1))**2.6; z0=s.fl(0,-3.); p=np.array([-6.5+5.5*u,-16.5+7.4*u,z0+6.2-4.5*u]); q=np.array([.5*(1-u),.6-1.3*u,z0+1.9-.15*u]); B,_=s.q.base(t); h=(B@np.array([0,3.0,2.0,1]))[:3]; return p+shake(f,.015,31),q,.10*(1-u),30+4*u,np.linalg.norm(h-p),.085
 SHOTS=dict(S1=S1,S2=S2,S3=S3,S4=S4,S5=S5,S6=S6,S7=S7)

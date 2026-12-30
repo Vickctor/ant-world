@@ -77,7 +77,7 @@ def scatter(name,meshes,P,S,R,idx):
 def crumbs():
     """Self-made soil crumbs and quartz grains, plus scanned stones shrunk to grit."""
     r=np.random.default_rng(5); out=[]; ms=soil('crumb',(1.15,1.08,1.),17.)
-    m,N=mat('quartz'); co=N('ShaderNodeTexCoord').outputs['Object']; n=N('ShaderNodeTexNoise',{'Vector':co,'Scale':2.5,'Detail':4.}); c=N.ramp(n,[(.3,(.55,.36,.2)),(.6,(.82,.72,.58))]); b=N('ShaderNodeBump',{'Height':n,'Strength':.4,'Distance':.1})
+    m,N=mat('quartz'); co=N('ShaderNodeTexCoord').outputs['Object']; n=N('ShaderNodeTexNoise',{'Vector':co,'Scale':2.5,'Detail':4.}); c=N.ramp(n,[(.3,(.42,.27,.15)),(.6,(.66,.55,.42))]); b=N('ShaderNodeBump',{'Height':n,'Strength':.4,'Distance':.1})
     N.out(N('ShaderNodeMixShader',{0:.5,1:N('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.16,'Normal':b}),2:N('ShaderNodeBsdfTranslucent',{'Color':c})}))
     for i in range(9):
         off=r.random(3)*50; B=[r.normal(0,1,3) for _ in range(9)]; B=[b/np.linalg.norm(b) for b in B]; q=i>=6
@@ -89,7 +89,7 @@ def crumbs():
             return d
         v,t=sdf.march(f,(-.56,)*3,(.56,)*3,.05 if q else .035); out.append(upload(f'crumb{i}',dict(v=v,f=np.c_[t,-np.ones(len(t),'i4')]),[m if q else ms]))
     return out
-def strew(name,box,n,lo,hi,rng,clear=None,meshes=None,power=2.2,hf=height,quartz=.12):
+def strew(name,box,n,lo,hi,rng,clear=None,meshes=None,power=2.2,hf=height,quartz=.05):
     M=meshes or CR(); P=np.c_[rng.uniform(box[0],box[1],n),rng.uniform(box[2],box[3],n)]; u=rng.random(n); S=(lo**-power+(hi**-power-lo**-power)*u)**(-1/power)
     if clear is not None: k=~clear(P[:,0],P[:,1],S); P=P[k];S=S[k]
     P=P[np.hypot(*(P-HOLE).T)>HR-1] if True else P; S=S[:len(P)]
@@ -102,15 +102,13 @@ def CR():
     return _cr
 def bladeset():
     r=np.random.default_rng(9); out=[]
-    m,N=mat('blade'); uv=N('ShaderNodeUVMap').outputs[0]; sx=N('ShaderNodeSeparateXYZ',{0:uv}); w=N('ShaderNodeTexWave',{'Vector':uv,'Scale':5.5,'Distortion':.4,'Detail':1.}); co=N('ShaderNodeTexCoord').outputs['Object']; n=N('ShaderNodeTexNoise',{'Vector':co,'Scale':14.,'Detail':5.})
-    inf=N('ShaderNodeObjectInfo').outputs['Random']; g1=N.ramp(sx.outputs[1],[(0,(.20,.17,.07)),(.12,(.075,.14,.018)),(.8,(.10,.19,.025)),(1,(.34,.25,.08))]); c=N.mix(.35,g1,N.ramp(n,[(.35,(.4,.45,.3)),(.7,(1.3,1.25,1.))]),'MULTIPLY'); c=N.mix(.35,c,N.ramp(w,[(0,(.6,.65,.5)),(1,(1.2,1.2,1.1))]),'MULTIPLY')
-    b=N('ShaderNodeBump',{'Height':w,'Strength':.35,'Distance':.05}); t=N.mix(1.,c,(3.2,3.,1.5),'MULTIPLY')
-    N.out(N('ShaderNodeMixShader',{0:.45,1:N('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.38,'Normal':b}),2:N('ShaderNodeBsdfTranslucent',{'Color':t})}))
+    m,N=mat('blade'); c=N('ShaderNodeAttribute',attribute_name='col').outputs['Color']; t=N.mix(1.,c,(3.2,3.,1.5),'MULTIPLY')
+    N.out(N('ShaderNodeMixShader',{0:.45,1:N('ShaderNodeBsdfPrincipled',{'Base Color':c,'Roughness':.38}),2:N('ShaderNodeBsdfTranslucent',{'Color':t})}))
     for i in range(8):                     # unit length 1, bent strips with a fold
-        n1=36;s=np.linspace(0,1,n1); bend=r.uniform(.3,1.5); an=np.cumsum(np.r_[0,np.full(n1-1,bend/n1)*(1+s[1:]*1.6)]); y=np.r_[0,np.cumsum(np.sin(an[1:])/n1)]; z=np.r_[0,np.cumsum(np.cos(an[1:])/n1)]
+        n1=16;s=np.linspace(0,1,n1); bend=r.uniform(.3,1.5); an=np.cumsum(np.r_[0,np.full(n1-1,bend/n1)*(1+s[1:]*1.6)]); y=np.r_[0,np.cumsum(np.sin(an[1:])/n1)]; z=np.r_[0,np.cumsum(np.cos(an[1:])/n1)]
         w=.021*np.minimum(1,.5+2*s)*np.sqrt(np.clip(1-s**3,0,1))+.0004; tw=r.uniform(-1,1)*s; V=[];U=[]
         for a in(-1,-.5,0,.5,1): V.append(np.c_[a*w*np.cos(tw),y-abs(a)*w*.35+a*w*np.sin(tw),z]); U.append(np.c_[np.full(n1,a*.5+.5),s])
-        V=np.stack(V,1).reshape(-1,3);U=np.stack(U,1).reshape(-1,2); a,j=np.meshgrid(np.arange(n1-1),np.arange(4),indexing='ij');a=a.ravel();j=j.ravel(); out.append(upload(f'blade{i}',dict(v=V,f=np.c_[a*5+j,a*5+j+1,(a+1)*5+j+1,(a+1)*5+j],uv=U),[m]))
+        V=np.stack(V,1).reshape(-1,3);U=np.stack(U,1).reshape(-1,2); a,j=np.meshgrid(np.arange(n1-1),np.arange(4),indexing='ij');a=a.ravel();j=j.ravel(); h=U[:,1]; q=np.stack([np.interp(h,[0,.12,.8,1],[x[k] for x in((.20,.17,.07),(.075,.14,.018),(.10,.19,.025),(.34,.25,.08))]) for k in range(3)],1)*(r.uniform(.7,1.25)*np.where(np.abs(U[:,0]-.5)<.1,.7,1.)*(1+.25*np.sin(h*40+i)*np.sin(h*17)))[:,None]; out.append(upload(f'blade{i}',dict(v=V,f=np.c_[a*5+j,a*5+j+1,(a+1)*5+j+1,(a+1)*5+j],col=q),[m]))
     return out
 _bl=[]
 def tufts(name,C,rng,n=(8,18),L=(45,110),spread=3.):
@@ -126,18 +124,20 @@ def dress(box,seed=1,crumb=26000,far=True,clear=lambda x,y,s:(np.abs(x-track(y))
     """Clutter for a shot: `box` is the detailed zone."""
     r=np.random.default_rng(seed); x0,x1,y0,y1=box; ex=lambda e:(x0-e,x1+e,y0-e,y1+e)
     strew('grit',box,crumb,.10,.55,r,clear); strew('crumb',ex(15),crumb//5,.4,2.2,r,clear,power=1.8)
-    st=lib('namaqualand_stones_01')+lib('namaqualand_rocks_01'); cl=lambda x,y,s:(np.abs(x-track(y))<4.+s*.7)&(y<215)
+    st=lib('namaqualand_stones_01')+lib('namaqualand_rocks_01'); cl=lambda x,y,s:((np.abs(x-track(y))<4.+s*.7)&(y<215))|((np.hypot(x-HOLE[0],y-HOLE[1])<15)&(s>.8))|((np.abs(x)<17)&(y>78)&(y<112)&(s>2.6))
     strew('stones',ex(40),260,1.6,9,r,cl,st,1.6)
     if far:
         R=np.random.default_rng(3); C=[]
         for _ in range(260):
             x=R.uniform(-170,190); y=R.uniform(-90,420)
             if abs(x-track(min(y,215)))>17 and np.hypot(x-HOLE[0],y-HOLE[1])>42 and not(-26<x<30 and 78<y<128): C.append((x,y))
-        tufts('grass',C,R); mosspatch('moss',[c for c in C[::4]],R)
-        gm=lib('grass_medium_01',lod='LOD1'); P=np.c_[R.uniform(-420,420,150),R.uniform(-300,760,150)]; k=(np.abs(P[:,0])>115)|(P[:,1]>330)|(P[:,1]<-80); P=P[k]; scatter('gmed',gm,np.c_[P,height(P[:,0],P[:,1],False)-2],R.uniform(110,230,len(P)),np.c_[0*P,R.uniform(0,6.28,len(P))],R.integers(0,len(gm),len(P)))
-        for i,(x,y,s,rz) in enumerate([(-22,34,26,.4),(21,58,20,2.),(-30,92,38,1.),(36,112,44,2.6),(-15,132,16,.2),(30,10,22,1.3),(-26,-14,24,2.2),(-34,205,30,.7),(52,215,34,1.9),(-60,150,60,.3),(75,160,70,1.1),(18,150,13,.4),(-9.5,71,8,1.8)]): place('rock_moss_set_01' if i%2 else 'rock_moss_set_02',i,x,y,s,rz)
-        for k,x,y,s,rz,ry in[(0,-24,52,62,1.9,0),(1,28,86,70,-.5,0),(2,-20,112,55,.9,0),(1,30,180,75,.4,0),(2,18,-10,40,1.2,0)]: place('dry_branches_medium_01',k,x,y,s,rz,.02)
-        for i in range(9): place('bark_debris_01',i,R.uniform(8,30)*R.choice([-1,1]),R.uniform(-10,190),R.uniform(8,18),R.uniform(0,6))
+        sunny=[c for c in C if 0<c[0]<120]; shade=[c for c in C if not 0<c[0]<120]; tufts('grass',shade,R); tufts('grassS',sunny,R,(5,10),(10,30)); mosspatch('moss',[c for c in C[::4]],R)
+        far_=[(x,y) for x,y in zip(R.uniform(-420,420,170),R.uniform(-300,760,170)) if abs(x)>115 or y>330 or y<-80]; tufts('gfar',far_,R,(14,26),(90,210),9.)
+        for i,(x,y,s,rz) in enumerate([(-22,34,26,.4),(20,60,11,2.),(-43,98,38,1.),(38,118,17,2.6),(-15,132,16,.2),(27,10,10,1.3),(-26,-14,24,2.2),(-34,205,30,.7),(58,222,18,1.9),(-60,150,60,.3),(75,190,24,1.1),(18,150,13,.4),(-9.5,71,8,1.8)]): place('rock_moss_set_01' if i%2 else 'rock_moss_set_02',i,x,y,s,rz)
+        for k,x,y,s,rz,ry in[(0,-30,58,60,1.9,0),(2,-30,134,55,.3,0),(1,60,175,60,1.2,0)]: place('dry_branches_medium_01',k,x,y,s,rz,.02)
+        for i in range(12):
+            bx,by,bs,br=R.uniform(8,30)*R.choice([-1,1]),R.uniform(-10,190),R.uniform(8,18),R.uniform(0,6)
+            if not 72<by<118: place('bark_debris_01',i,bx,by,bs,br)
 def motes(P,rad,rng,gain=1.):
     """Floating dust, lit by the sun."""
     m,N=mat('mote'); N.out(N('ShaderNodeMixShader',{0:.5,1:N('ShaderNodeBsdfDiffuse',{0:(.9*gain,.8*gain,.65*gain,1)}),2:N('ShaderNodeBsdfTranslucent',{0:(.9*gain,.8*gain,.65*gain,1)})}))
