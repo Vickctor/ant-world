@@ -143,7 +143,8 @@ export const LABOR_BALANCE = {
      * (whole voxels of 2 mm, so a chamber lies on the grid), about the starting nest's; the
      * soil they keep from every hollow and from the other marks; the share of stone a chamber
      * may hold; how far an arched roof carries beyond its soil's flat span
-     * (`SoilMaterial.maxSpanDry`); and the most chambers the nest keeps. A brood chamber is 26 mm across: in loam or clay it holds, in sand not.
+     * (`StabilityRule`); and the most chambers the nest keeps. A brood chamber is 26 mm across:
+     * it holds in every layer, in the damp sand too (ADR-0161).
      */
     chambers: {
       radii: { brood: [6, 3], store: [6, 2], wintering: [5, 2], treasury: [4, 2] },

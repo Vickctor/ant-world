@@ -1,4 +1,5 @@
 import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
+import { type InstancedMesh, Matrix4, Vector3 } from '@view3d/gfx/three';
 import { StoresView } from '@view3d/nest/StoresView';
 import { describe, expect, it } from 'vitest';
 
@@ -38,6 +39,31 @@ describe('StoresView (MR-03)', () => {
     const full = view.count('sugar', 0);
     view.sync(stores(900, 0));
     expect(view.count('sugar', 0)).toBe(full);
+    view.dispose();
+  });
+
+  it('fills a pile of a set height through, only adding pieces as it grows', () => {
+    const heaped = { ...pile, spreadX: 5, spreadZ: 2.4, spacing: 1.1, layer: 0.75, highMm: 5.8 };
+    const layout = [{ zone: 0, treasury: false, piles: { sugar: heaped }, floorAt }];
+    const view = new StoresView(layout);
+    const at = () => {
+      const mesh = view.object.children[0] as InstancedMesh;
+      const matrix = new Matrix4();
+      return Array.from({ length: mesh.count }, (_, k) => {
+        mesh.getMatrixAt(k, matrix);
+        return new Vector3().setFromMatrixPosition(matrix);
+      });
+    };
+    view.sync(stores(40, 0));
+    const some = at();
+    view.sync(stores(100, 0));
+    const full = at();
+    expect(full.length).toBeGreaterThan(100);
+    expect(full.slice(0, some.length)).toEqual(some);
+    const top = (places: readonly Vector3[]) => Math.max(...places.map(({ y }) => y - floorAt()));
+    expect(top(full)).toBeGreaterThan(5);
+    expect(top(full)).toBeLessThan(6.1);
+    expect(top(some)).toBeLessThan(top(full));
     view.dispose();
   });
 

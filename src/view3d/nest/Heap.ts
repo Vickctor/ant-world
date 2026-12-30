@@ -8,6 +8,7 @@ import {
   Quaternion,
   Vector3,
 } from '../gfx/three';
+import { heapSlots, SLOT_STRIDE } from './heapSlots';
 
 /** A pile on a chamber's floor (slice mm). */
 export interface FloorPile {
@@ -20,6 +21,10 @@ export interface FloorPile {
   /** Room each piece takes on the floor (mm) and how high a layer stacks (mm). */
   readonly spacing: number;
   readonly layer: number;
+  /** A pile filled through up to this height (mm) when full; without it, as high as it gets. */
+  readonly highMm?: number;
+  /** How much larger its pieces are than their shape; 1 without. */
+  readonly pieceScale?: number;
 }
 
 /** How much the pieces of a pile differ in size (share, ±). */
@@ -39,6 +44,8 @@ export class Heap {
   readonly #name: string;
   readonly #pile: FloorPile;
   readonly #floorAt: (x: number) => number;
+  /** The places in a pile of a set height (`highMm`), as they are taken; null for the others. */
+  readonly #slots: Float32Array | null;
 
   constructor(
     name: string,
@@ -50,6 +57,7 @@ export class Heap {
     this.#name = name;
     this.#pile = pile;
     this.#floorAt = floorAt;
+    this.#slots = pile.highMm ? heapSlots(pile, pile.highMm) : null;
     this.mesh = this.#roomFor(shape, material, FIRST_ROOM);
   }
 
@@ -57,22 +65,23 @@ export class Heap {
     return this.mesh.visible ? this.mesh.count : 0;
   }
 
+  /** How many pieces fill a pile of a set height; without one there is no end to it. */
+  get room(): number {
+    return this.#slots ? this.#slots.length / SLOT_STRIDE : Number.POSITIVE_INFINITY;
+  }
+
   /**
    * Lays `sizes.length` pieces from the pile's middle out: a few lie side by side on the floor;
-   * more than one layer's room heaps up into a mound as high in the middle as needed.
+   * more than one layer's room heaps up into a mound as high in the middle as needed. A pile of
+   * a set height takes no more than its `room`. The pieces' colours are drawn from `colors`.
    */
-  lay(sizes: readonly number[], color?: Color): void {
-    const count = sizes.length;
+  lay(sizes: readonly number[], colors: readonly Color[] = []): void {
+    const count = Math.min(sizes.length, this.room);
     if (count > this.mesh.instanceMatrix.count) this.#grow(count);
     const { mesh } = this;
     mesh.visible = count > 0;
     mesh.count = count;
-    const { x, z, spreadX, spreadZ, spacing, layer } = this.#pile;
-    const perLayer = Math.max(1, (Math.PI * spreadX * spreadZ) / (spacing * spacing));
-    const fill = count / perLayer;
-    const reach = Math.sqrt(Math.min(1, fill));
-    // A paraboloid holds half its cylinder: this high, it holds what one layer cannot.
-    const mound = 2 * layer * Math.max(0, fill - 1);
+    const { pieceScale = 1 } = this.#pile;
     const [at, turn, size, matrix] = [
       new Vector3(),
       new Quaternion(),
@@ -80,17 +89,11 @@ export class Heap {
       new Matrix4(),
     ];
     for (let k = 0; k < count; k++) {
-      const r = Math.sqrt((k + 0.5) / count);
-      const angle = k * GOLDEN_ANGLE;
-      at.set(
-        x + r * reach * spreadX * Math.cos(angle),
-        0,
-        z + r * reach * spreadZ * Math.sin(angle),
-      );
-      at.y = this.#floorAt(at.x) + mound * (1 - r * r);
+      this.#place(k, count, at);
       leaning(k, turn);
-      size.setScalar((sizes[k] ?? 1) * (1 + SIZE_SPREAD * (2 * copyHash(k, 1) - 1)));
+      size.setScalar(pieceScale * (sizes[k] ?? 1) * (1 + SIZE_SPREAD * (2 * copyHash(k, 1) - 1)));
       mesh.setMatrixAt(k, matrix.compose(at, turn, size));
+      const color = colors[Math.floor(copyHash(k, 5) * colors.length)];
       if (color) mesh.setColorAt(k, color);
     }
     mesh.instanceMatrix.needsUpdate = true;
@@ -100,6 +103,26 @@ export class Heap {
   /** Frees the instances; the shape and the material are the owner's. */
   dispose(): void {
     this.mesh.dispose();
+  }
+
+  /** Where piece `k` of `count` lies (slice mm). */
+  #place(k: number, count: number, at: Vector3): void {
+    const { x, z, spreadX, spreadZ, spacing, layer } = this.#pile;
+    if (this.#slots) {
+      const [dx = 0, dz = 0, up = 0] = this.#slots.subarray(k * SLOT_STRIDE);
+      at.set(x + dx, this.#floorAt(x + dx) + up, z + dz);
+      return;
+    }
+    const perLayer = Math.max(1, (Math.PI * spreadX * spreadZ) / (spacing * spacing));
+    const fill = count / perLayer;
+    const reach = Math.sqrt(Math.min(1, fill));
+    // A paraboloid holds half its cylinder: this high, it holds what one layer cannot.
+    const mound = 2 * layer * Math.max(0, fill - 1);
+    const r = Math.sqrt((k + 0.5) / count);
+    const angle = k * GOLDEN_ANGLE;
+    at.x = x + r * reach * spreadX * Math.cos(angle);
+    at.y = this.#floorAt(at.x) + mound * (1 - r * r);
+    at.z = z + r * reach * spreadZ * Math.sin(angle);
   }
 
   #grow(count: number): void {

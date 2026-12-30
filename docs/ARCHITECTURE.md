@@ -1001,7 +1001,7 @@ interface MoistureField {   // a vékony szeletben és a felszínen 2D mező, m�
 - A nézet saját `GardenGround`-ba tükrözi a `Mound` lekérdezést (`MoundMirror`): a felszíni háló helyben frissül, a fű a kupac alól eltűnik, a legutóbbi 300 golyó kis gömbként látszik (`MoundPelletsView`).
 - A kamra oda kerül, ahová a játékos kattintott; ahol nem lehet, ott nem jön létre jelölés (a tulajdonos döntése, ADR-0055).
 - Az építész invariánsai (tesztelve): a fészek összefüggő, a `StabilityRule` szerint stabil, és **minden üreg a metszetsíkhoz ér**, különben a játékos nem látná.
-- A `StabilityRule` tiszta függvény, amit az MVP-ben csak az építész használ korlátként. A beomlás bekapcsolásakor (MVP után) ezért a meglévő mentések fészkei nem omlanak össze.
+- A `StabilityRule` a laza talajt nedvesen méri, ezért a homokba is ásható kamra ([ADR-0161](adr/0161-kamra-a-nedves-homokban.md)). Tiszta függvény, amit az MVP-ben csak az építész használ korlátként. A beomlás bekapcsolásakor (MVP után) ezért a meglévő mentések fészkei nem omlanak össze.
 
 ### Navigáció
 

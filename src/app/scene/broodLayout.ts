@@ -85,14 +85,32 @@ function floorOf(nest: VoxelGridView, zone: Zone, z: number): (x: number) => num
   };
 }
 
-/** Where the stores lie on a chamber's floor (shares of its half width from the middle). */
-const STORE_PILES: Readonly<Record<'food' | 'treasury', Readonly<Partial<Record<Good, number>>>>> =
-  {
-    food: { waste: -0.76, mould: -0.58, sugar: -0.3, protein: 0.38 },
-    treasury: { resinMg: -0.55, needlesMg: -0.18, violetSeedMg: 0.2, chitinMg: 0.55 },
-  };
-const STORE_SPREAD = { food: 0.27, treasury: 0.15 } as const;
+/** Where a good's pile lies and how far it spreads (shares of the chamber's half width). */
+type StorePile = readonly [at: number, spread: number];
+type StorePiles = Readonly<Partial<Record<Good, StorePile>>>;
+
+const LITTER = { waste: [-0.76, 0.2], mould: [-0.58, 0.2] } as const satisfies StorePiles;
+
+/**
+ * The stores' piles by the chamber's kind. A full store chamber looks full: its two heaps cover
+ * the floor and reach over the ants. In the founding chamber the young lie beside the stores, so
+ * those stay low.
+ */
+const STORE_PILES: Readonly<Record<'store' | 'founding' | 'treasury', StorePiles>> = {
+  store: { ...LITTER, sugar: [-0.32, 0.46], protein: [0.5, 0.33] },
+  founding: { ...LITTER, sugar: [-0.3, 0.27], protein: [0.38, 0.27] },
+  treasury: {
+    resinMg: [-0.55, 0.15],
+    needlesMg: [-0.18, 0.15],
+    violetSeedMg: [0.2, 0.15],
+    chitinMg: [0.55, 0.15],
+  },
+};
 const STORE_PIECE = { spacing: 0.85, layer: 0.5 } as const;
+/** The food in a store chamber: larger pieces, heaped up to a share of the chamber's height. */
+const HEAPED = { spacing: 1.1, layer: 0.75, pieceScale: 1.35, spreadZ: 2.4, highShare: 0.42 };
+/** The litter lies before the food, towards the cut face (mm). */
+const LITTER_FORWARD_MM = 2;
 
 /** The heaps of the store chambers and the treasuries (MR-03), like the young's. */
 export function storeLayout(
@@ -104,23 +122,32 @@ export function storeLayout(
   const z = thicknessVoxels * voxel - chamberDepthVoxels * voxel * 0.6;
   return zones
     .filter((zone) => keepsStores(zone) || zone.purpose === 'treasury')
-    .map((zone) => {
-      const kind = zone.purpose === 'treasury' ? 'treasury' : 'food';
-      const pile = (at: number): FloorPile => ({
-        x: (zone.x + 0.5 + at * zone.radiusX) * voxel,
-        z,
-        spreadX: STORE_SPREAD[kind] * zone.radiusX * voxel,
-        spreadZ: BROOD_PILES.spreadZMm,
-        ...STORE_PIECE,
-      });
-      const piles = Object.fromEntries(
-        Object.entries(STORE_PILES[kind]).map(([good, at]) => [good, pile(at)]),
-      );
-      return {
-        zone: zone.id,
-        treasury: kind === 'treasury',
-        piles,
-        floorAt: floorOf(nest, zone, z),
-      };
-    });
+    .map((zone) => ({
+      zone: zone.id,
+      treasury: zone.purpose === 'treasury',
+      piles: storePiles(zone, z),
+      floorAt: floorOf(nest, zone, z),
+    }));
+}
+
+/** The piles of store chamber or treasury `zone`, `z` mm back in the slice. */
+function storePiles(zone: Zone, z: number): Partial<Record<Good, FloorPile>> {
+  const voxel = NEST_SLICE.voxelMm;
+  const kind = zone.purpose === 'treasury' || zone.purpose === 'founding' ? zone.purpose : 'store';
+  const piles: Partial<Record<Good, FloorPile>> = {};
+  for (const [good, [at, spread]] of Object.entries(STORE_PILES[kind]) as [Good, StorePile][]) {
+    const litter = good in LITTER;
+    const { highShare, ...heaped } = HEAPED;
+    piles[good] = {
+      x: (zone.x + 0.5 + at * zone.radiusX) * voxel,
+      z: litter ? z + LITTER_FORWARD_MM : z,
+      spreadX: spread * zone.radiusX * voxel,
+      spreadZ: BROOD_PILES.spreadZMm,
+      ...STORE_PIECE,
+      ...(kind === 'store' && !litter
+        ? { ...heaped, highMm: highShare * (2 * zone.radiusY + 1) * voxel }
+        : {}),
+    };
+  }
+  return piles;
 }
