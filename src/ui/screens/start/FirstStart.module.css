@@ -1,0 +1,42 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  overflow-y: auto;
+  background: rgb(30 20 10 / 0.6);
+}
+
+.card {
+  width: 100%;
+  max-width: 30rem;
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  color: var(--ink);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.4rem;
+}
+
+.button {
+  min-height: 42px;
+  margin-top: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--paper-edge);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--paper-deep);
+}

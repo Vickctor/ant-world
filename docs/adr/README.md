@@ -170,6 +170,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0165](0165-a-kiralyno-panelje.md) | A királynő panelje, és a királynő jár a kamrák között | Elfogadva |
 | [0166](0166-kezdokepernyo-es-profil.md) | Kezdőképernyő és profil | Elfogadva |
 | [0168](0168-a-feszek-attekintoje.md) | A fészek áttekintője | Elfogadva |
+| [0169](0169-belepes-es-felhomentes.md) | Belépés és titkosított felhőmentés | Elfogadva |
 
 ## Sablon
 

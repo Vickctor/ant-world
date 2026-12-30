@@ -17,7 +17,7 @@ import { HU_NATURE } from './huNature';
 import { HU_NEST } from './huNest';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
-import { HU_PROFILE, HU_START_PAGE } from './huProfile';
+import { HU_CLOUD, HU_PROFILE, HU_START_PAGE } from './huProfile';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_REASONS } from './huReasons';
 import { HU_RETURNS } from './huReturns';
@@ -268,6 +268,7 @@ export const hu = {
         'new-colony': 'az új kolónia előtt',
         import: 'a fájl betöltése előtt',
         restore: 'a visszatöltés előtt',
+        cloud: 'a másik eszközön folytatott kolónia átvétele előtt',
       },
       // "Mohavár, normál mód · 33 dolgozó, 12 fióka"
       line: '{name}, {mode} · {workers} dolgozó, {brood} fióka',
@@ -919,6 +920,7 @@ export const hu = {
   layout: HU_CONSOLE,
   profile: HU_PROFILE,
   startPage: HU_START_PAGE,
+  cloud: HU_CLOUD,
   units: {
     days: '{count} nap',
     hours: '{count} óra',

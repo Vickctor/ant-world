@@ -14,15 +14,19 @@ export interface Loaded {
 /** The saved colony the start can go on with. */
 export type SavedGame = Extract<LoadResult, { readonly kind: 'loaded' }>;
 
+/** What the player chose on the start page. */
+export type StartDecision =
+  | { readonly kind: 'go-on'; readonly saved: SavedGame }
+  | { readonly kind: 'new'; readonly choice: NewGameChoice };
+
 /** What the start may put on the screen while it decides. */
 export interface StartScreens {
   /**
-   * The start page over a saved colony (MF-02a). Gives the new colony the player chose there,
-   * once the saved one is put aside, or null to go on with the saved one.
+   * The start page (MF-02a) over the colony saved here, or the one the player's other device sent
+   * to the cloud (ADR-0169); the new-game dialog where there is neither. A colony that a new one
+   * was chosen over is put aside by then.
    */
-  welcome(saved: SavedGame): Promise<NewGameChoice | null>;
-  /** Shows the new-game dialog, and gives what the player chose in it. */
-  askNewGame(): Promise<NewGameChoice>;
+  welcome(saved: SavedGame | null): Promise<StartDecision>;
   /**
    * No copy of the ring loads (M2-04): the restore page. Gives the new colony the player chose
    * there, or null when a copy or a file was brought back and the page starts again.
@@ -59,17 +63,18 @@ export async function chooseGame(
   if (result.kind === 'loaded') {
     // The debug URL and a reload the game asked for go straight on.
     const straightOn = takeStraightOn() || launch.debug;
-    const choice = straightOn ? null : await screens.welcome(result);
-    if (choice) return newGame(launch, choice);
-    const resume: ResumedGame = {
-      game: result.game,
-      copy: result.copy,
-      problems: result.problems,
-      loadMs,
-    };
-    return { ...newGame(launch, null), resume };
+    if (straightOn) return resumed(launch, result, loadMs);
   }
-  return newGame(launch, await screens.askNewGame());
+  const decision = await screens.welcome(result.kind === 'loaded' ? result : null);
+  return decision.kind === 'new'
+    ? newGame(launch, decision.choice)
+    : resumed(launch, decision.saved, loadMs);
+}
+
+function resumed(launch: LaunchOptions, saved: SavedGame, loadMs: number): GameOptions {
+  const { game, copy, problems } = saved;
+  const resume: ResumedGame = { game, copy, problems, loadMs };
+  return { ...newGame(launch, null), resume };
 }
 
 /** A new game's options; a resumed game takes seed, phase and the rest from its save. */

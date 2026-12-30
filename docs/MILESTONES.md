@@ -1266,16 +1266,16 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
 
 ## MF – Egy kolónia több eszközön
 
-Kezdőképernyő, profil és belépés, hogy ugyanaz a kolónia több eszközön is folytatható legyen ([ADR-0166](adr/0166-kezdokepernyo-es-profil.md)). Aki nem lép be, annál a mentés ugyanúgy csak a saját böngészőjében él.
+Kezdőképernyő, profil és belépés, hogy ugyanaz a kolónia több eszközön is folytatható legyen ([ADR-0166](adr/0166-kezdokepernyo-es-profil.md), [ADR-0169](adr/0169-belepes-es-felhomentes.md)). Aki nem lép be, annál a mentés ugyanúgy csak a saját böngészőjében él.
 
 - [x] **MF-02a Kezdőképernyő és profil** · `mf-02-start-and-profile`
   - Folytatás vagy új játék induláskor; név és kép jobb felül, a kezdőképernyőn és a játékban.
   - Kipróbálás: megnyitod a játékot, és a saját kolóniádat látod a „Folytatás” gombon.
-- [ ] **MF-02b Belépés és háttérmentés** · `mf-02b-sign-in`
-  - Belépés titkos kóddal vagy QR-kóddal, a böngészőben titkosított háttérmentés, törlés, rövid adatkezelési tájékoztató.
+- [x] **MF-02b Belépés és háttérmentés** · `mf-02b-sign-in`
+  - Belépés meghívóval, a másik eszközön linkkel vagy QR-kóddal; a böngészőben titkosított háttérmentés; átvétel a másik eszközről, ütközésnél a frissebb folytatódik; kijelentkezés, törlés, rövid adatkezelési tájékoztató.
   - Kipróbálás: a laptopon játszol, a tableten ugyanott folytatod.
-- [ ] **MF-03 Átvétel és ütközés** · `mf-03-handover`
-  - A játék átvétele a másik eszközről; ha mindkettőn hálózat nélkül játszottál, a frissebb folytatódik, a másik visszahozható.
+- [ ] **MF-03 Felhőváltozatok** · `mf-03-cloud-copies`
+  - A felhőben megőrzött korábbi állapotok a Mentések oldalon, visszahozhatóan (az ütközésben alulmaradt is); átvételkor az első eszköz még felküldi az utolsó perceit.
 
 ## MO – Online szomszédok (az MVP után)
 

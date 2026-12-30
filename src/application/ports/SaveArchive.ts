@@ -6,17 +6,23 @@ import type { SaveProblem } from './SaveRepository';
  * Which stored copy (M2-04, ADR-0036):
  * - `latest`, `recent`: the ring of the last saves, newest first;
  * - `daily`: the first save of a day, kept for some days;
- * - `previous`: the state before the last change (a new colony, an import, a restore).
+ * - `previous`: the state before the last change (a new colony, an import, a restore, a colony from the cloud).
  */
 export type SaveCopyKind = 'latest' | 'recent' | 'daily' | 'previous';
 
 /** What replaced the running game; the previous copy remembers it. */
-export type ReplaceCause = 'new-colony' | 'import' | 'restore';
+export type ReplaceCause = 'new-colony' | 'import' | 'restore' | 'cloud';
 
 /** A game with the machine's wall time it was saved at. */
 export interface TimedSave {
   readonly game: SaveGame;
   readonly savedAt: EpochMs;
+}
+
+/** A stored save as a file, ready to be sent (ADR-0169). */
+export interface SavedFile {
+  readonly file: Uint8Array;
+  readonly savedAt: number;
 }
 
 export interface SaveCopy {
@@ -58,6 +64,8 @@ export interface SaveArchive {
   replace(replacement: Replacement): Promise<void>;
   /** The save as a file to keep (gzip, ADR-0018). */
   exportFile(save: TimedSave): Promise<Uint8Array>;
+  /** The latest stored save as a file, unread; null where there is none. */
+  latestFile(): Promise<SavedFile | null>;
   /** Reads, checks and migrates a file; nothing is stored. */
   readFile(bytes: Uint8Array): Promise<FileResult>;
   /** A stored copy as a file exactly as it is, even a broken one (for a bug report). */
