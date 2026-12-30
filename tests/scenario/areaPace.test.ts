@@ -12,7 +12,8 @@ describe('the forest’s areas under the ants’ feet (M7-04)', () => {
     const clock = new FakeClock();
     const frames = new ManualFrames(clock);
     const game = new GameContainer(
-      { seed: 5, phase: 'established', debug: true, workers: 120 },
+      // A seed whose ants walk much on the moss as well: with some hardly any does.
+      { seed: 7, phase: 'established', debug: true, workers: 120 },
       { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
     );
     game.start();

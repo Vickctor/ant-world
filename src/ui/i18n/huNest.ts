@@ -25,6 +25,7 @@ export const HU_NEST = {
     materials: 'A ritka anyagoknak fogy a helyük. Új kincskamra kell.',
     digging: 'Már kijelölted, a hangyák ássák.',
   },
+  plenty: 'Bőven van cukor: a királynő többet petézik, és a fejlesztések gyorsabban készülnek.',
   dig: 'Új kamra kijelölése',
   chambers: 'Kamrák',
   // "Fiókakamra (3)"

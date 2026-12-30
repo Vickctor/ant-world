@@ -35,6 +35,7 @@ function setup() {
     young: 0,
     youngRoom: 0,
     crowded: false,
+    plenty: false,
     full: { sugar: false, protein: false },
     treasury: null,
     mould: null,

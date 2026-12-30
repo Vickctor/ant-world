@@ -2,6 +2,7 @@ import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { BioMs } from '../core/units';
 import { MS_PER_DAY, mg } from '../core/units';
 import type { Rule, RuleContext } from '../rules/Rule';
+import type { SugarPlenty } from '../rules/SugarPlenty';
 import type { SurplusLedger } from './SurplusLedger';
 import { atLevel, levelCost } from './Upgrade';
 
@@ -17,9 +18,12 @@ const MATERIALS = ['sugar', 'protein'] as const;
 export class ProjectWork implements Rule {
   readonly id = 'projects';
   readonly #ledger: SurplusLedger;
+  readonly #plenty: SugarPlenty | null;
 
-  constructor(ledger: SurplusLedger) {
+  /** `plenty`: how much faster a plenty of sugar makes the work (M8-25); null: not at all. */
+  constructor(ledger: SurplusLedger, plenty: SugarPlenty | null = null) {
     this.#ledger = ledger;
+    this.#plenty = plenty;
   }
 
   apply(context: RuleContext, dtBio: BioMs): void {
@@ -38,7 +42,8 @@ export class ProjectWork implements Rule {
     // What is built of soil moves on with the ants' own trips (M3-02b).
     if (cost.by !== 'surplus') return;
     // How far the workers' time would take it.
-    let step = (colony.workers * UPGRADE_BALANCE.workShare * days) / cost.workerDays;
+    const time = colony.workers * UPGRADE_BALANCE.workShare * days;
+    let step = (time * (this.#plenty?.building(colony) ?? 1)) / cost.workerDays;
     step = Math.min(step, 1 - projects.progressOf(id));
     if (!(step > 0)) return;
     // As far as the surplus allows.

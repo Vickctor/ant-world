@@ -75,6 +75,11 @@ export function NestPanel(props: NestPanelProps) {
           ))}
         </ul>
         <Advice advice={nest.advice} />
+        {nest.plenty && (
+          <p className={styles.plenty} data-testid="nest-plenty">
+            {t('nest.plenty')}
+          </p>
+        )}
         {onDig && (
           <button type="button" className={sheet.order} data-testid="nest-dig" onClick={onDig}>
             {t('nest.dig')}

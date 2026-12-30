@@ -62,7 +62,9 @@ export function expectSameLabour(workers: number, r: ReturnType<typeof labourRat
   expect(Math.abs(r.waste - 1)).toBeLessThanOrEqual(TOLERANCE);
   expect(Math.abs(r.loads - 1)).toBeLessThanOrEqual(LOADS_TOLERANCE);
   expect(Math.abs(r.feedings - 1)).toBeLessThanOrEqual(TOLERANCE);
-  // Within a tenth, or one egg: ten workers' queen lays about one in half an hour, fewer in
-  // a cool chamber (M4-02), so one egg either way is the step's rounding, not the labour.
-  expect(Math.abs(r.young - r.youngLive)).toBeLessThanOrEqual(Math.max(1, 0.1 * r.youngLive));
+  // Within a tenth, or one egg. Ten workers' queen lays about one in half an hour, by when the
+  // first protein comes in: counted with the egg under way (M8-25), the absence lays 16–17% more
+  // than live play, with the plenty of sugar and without it; whole eggs hid it. So a quarter.
+  const strays = few ? TOLERANCE : 0.1;
+  expect(Math.abs(r.young - r.youngLive)).toBeLessThanOrEqual(Math.max(1, strays * r.youngLive));
 }

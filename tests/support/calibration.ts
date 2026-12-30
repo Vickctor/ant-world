@@ -24,6 +24,7 @@ export interface WorkSample {
   readonly milkings: number;
   readonly cleanings: number;
   readonly feedings: number;
+  /** With the part of the next egg already owed: whole ones alone would tell of rounding. */
   readonly eggs: number;
   readonly larvae: number;
   readonly pupae: number;
@@ -69,6 +70,7 @@ function sample(game: GameContainer, since: ReturnType<typeof deeds>): WorkSampl
   const now = deeds(game);
   const brood = game.port.query({ type: 'Brood' });
   const needs = game.port.query({ type: 'Needs' });
+  const saved = (game.port as LocalSimulationPort).save(0).world.colony;
   return {
     sugarMg: tally.sugarMg,
     proteinMg: tally.proteinMg,
@@ -79,7 +81,7 @@ function sample(game: GameContainer, since: ReturnType<typeof deeds>): WorkSampl
     milkings: now.milkings - since.milkings,
     cleanings: now.cleanings - since.cleanings,
     feedings: now.feedings - since.feedings,
-    eggs: brood?.eggs ?? 0,
+    eggs: (brood?.eggs ?? 0) + (saved?.brood?.layCredit ?? 0),
     larvae: brood?.larvae ?? 0,
     pupae: brood?.pupae ?? 0,
     sugarStore: needs?.sugar.storeMg ?? 0,

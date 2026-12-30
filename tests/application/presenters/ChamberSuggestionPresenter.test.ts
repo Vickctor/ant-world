@@ -15,6 +15,7 @@ function setup() {
     sugar: 0,
     protein: 0,
     marks: [] as DigMarkInfo[],
+    plenty: false,
     busy: false,
   };
   const chambers = () =>
@@ -30,6 +31,7 @@ function setup() {
       ],
       young: now.young,
       youngRoom: now.room,
+      plenty: now.plenty,
       crowded: now.young > now.room * 0.7,
       full: { sugar: now.sugar >= 95, protein: now.protein >= 95 },
     }) as unknown as ChambersInfo;
@@ -66,6 +68,14 @@ describe('the suggestion of a new chamber', () => {
     expect(shown({ young: 80 })).toBe('brood');
     expect(shown({ young: 0, protein: 90 })).toBe('protein');
     expect(shown({ protein: 80 })).toBeNull();
+  });
+
+  it('leaves a store full of sugar alone while the colony thrives on it (M8-25)', () => {
+    const { shown } = setup();
+    expect(shown({ sugar: 96, plenty: true })).toBeNull();
+    expect(shown({ plenty: false })).toBe('sugar');
+    expect(shown({ plenty: true })).toBeNull();
+    expect(shown({ protein: 96 })).toBe('protein');
   });
 
   it('goes once the player marks such a chamber, and the sun chamber is not one', () => {

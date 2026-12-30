@@ -173,6 +173,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0168](0168-a-feszek-attekintoje.md) | A fészek áttekintője | Elfogadva |
 | [0169](0169-belepes-es-felhomentes.md) | Belépés és titkosított felhőmentés | Elfogadva |
 | [0170](0170-kismadar-a-tisztason.md) | A kismadár kódból készül; seedelt látogatások mentés nélkül, jel a kép szélén, kinyíló növények | Elfogadva |
+| [0172](0172-cukorboseg.md) | A fölös cukor több petét és gyorsabb fejlesztést ad; a tele cukorkamra jó hír | Elfogadva |
 
 ## Sablon
 

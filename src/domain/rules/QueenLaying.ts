@@ -11,6 +11,7 @@ import type { LayingData, SpeciesProfile } from '../species/SpeciesProfile';
 import { chamberTemperature } from './chamberTemperature';
 import { type MeterFactor, meterFactor } from './meterFactor';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
+import type { SugarPlenty } from './SugarPlenty';
 
 const EGG_FOOD = ['sugar', 'protein'] as const;
 
@@ -45,7 +46,10 @@ export interface NurseryRoom {
   keeps?(zone: number): boolean;
 }
 
-/** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day), `favour` and `pace`. */
+/**
+ * The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day), `favour`,
+ * `plenty` and `pace`.
+ */
 export interface LayingFactors {
   /** Eggs a day her colony's size calls for. */
   size: number;
@@ -75,6 +79,8 @@ export interface LayingFactors {
   ration: number;
   /** Its growth levels (MJ-02): less while it lacks what a colony of its size needs. */
   growth: number;
+  /** Plenty of sugar (M8-25): 1 without. */
+  plenty: number;
   /** Eggs a biological day: the product of them all; 0 without a queen. */
   perDay: number;
 }
@@ -97,6 +103,7 @@ export function emptyLayingFactors(): LayingFactors {
     pace: 1,
     ration: 1,
     growth: 1,
+    plenty: 1,
     perDay: 0,
   };
 }
@@ -129,12 +136,13 @@ export class QueenLaying implements Rule {
   readonly #needs: NeedsEvaluator;
   readonly #nursery: NurseryRoom | null;
   readonly #levels: GrowthBalance | null;
+  readonly #plenty: SugarPlenty | null;
   /** The factors of the last run, for the debug panel. */
   readonly last = emptyLayingFactors();
 
   /**
    * `nursery` null: the young always have room (the rules' tests); `levels` null: nothing holds
-   * the colony's growth (kid mode).
+   * the colony's growth (kid mode); `plenty` null: it makes nothing of a plenty of sugar.
    */
   constructor(
     balance: LayingBalance,
@@ -142,12 +150,14 @@ export class QueenLaying implements Rule {
     needs: NeedsEvaluator,
     nursery: NurseryRoom | null = null,
     levels: GrowthBalance | null = null,
+    plenty: SugarPlenty | null = null,
   ) {
     this.#balance = balance;
     this.#room = room;
     this.#needs = needs;
     this.#nursery = nursery;
     this.#levels = levels;
+    this.#plenty = plenty;
   }
 
   /** Works the laying out into `out` (the debug panel shows it). */
@@ -190,6 +200,7 @@ export class QueenLaying implements Rule {
     out.growth = this.#levels
       ? colony.growth.layingFactor(population.size + brood.total, this.#levels)
       : 1;
+    out.plenty = this.#plenty?.laying(colony) ?? 1;
     out.perDay = queen ? product(out) : 0;
     return out;
   }
@@ -253,6 +264,6 @@ export function ageFactor(days: number, lay: LayingData, old: QueenAgeing = lay)
 function product(f: LayingFactors): number {
   const body = f.size * f.health * f.age * f.warmth;
   const stores = f.protein * f.sugar * f.water * f.humidity;
-  const asked = f.favour * f.pace * f.ration * f.growth;
+  const asked = f.favour * f.pace * f.ration * f.growth * f.plenty;
   return body * stores * f.load * f.care * f.room * f.crowding * asked;
 }

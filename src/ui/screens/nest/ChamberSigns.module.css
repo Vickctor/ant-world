@@ -35,6 +35,10 @@
   border: 2px solid #ff6a4a;
 }
 
+.badge[data-state="plenty"] {
+  border-color: var(--gauge-ok);
+}
+
 .badge[data-open] {
   background: var(--bark-button);
   border-color: var(--cream);
@@ -88,4 +92,8 @@
 
 .gauge[data-state="full"] {
   color: #ff9a80;
+}
+
+.gauge[data-state="plenty"] {
+  color: var(--gauge-ok);
 }
