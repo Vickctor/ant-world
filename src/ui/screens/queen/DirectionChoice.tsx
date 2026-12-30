@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import styles from './QueenTab.module.css';
+import styles from './Queen.module.css';
 
 export interface DirectionChoiceProps<T extends string> {
   /** The radio group's name, and the start of its test ids. */

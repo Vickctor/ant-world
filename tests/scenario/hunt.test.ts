@@ -20,7 +20,7 @@ const FPS = 60;
 const SLOW_MS = 120_000;
 type Hunted = Extract<DomainEvent, { type: 'HuntEnded' }>;
 
-function boot({ seed = 7, difficulty = 'normal' as DifficultyId, workers = 100 } = {}) {
+function boot({ seed = 4, difficulty = 'normal' as DifficultyId, workers = 100 } = {}) {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const saves: SaveGame[] = [];

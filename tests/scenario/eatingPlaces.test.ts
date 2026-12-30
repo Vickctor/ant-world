@@ -36,7 +36,7 @@ function garden(left: number, far = false): Game {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
-    { seed: 7, phase: 'established', debug: true, workers: 60, difficulty: 'normal' },
+    { seed: 4, phase: 'established', debug: true, workers: 60, difficulty: 'normal' },
     { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
   );
   game.start();

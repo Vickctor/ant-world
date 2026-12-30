@@ -1,5 +1,6 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
+import { QUEEN_BALANCE } from '@content/balance/queen';
 import { MOISTURE_BALANCE, WATER_BALANCE } from '@content/balance/weather';
 import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
 import type { Colony } from '@domain/colony/Colony';
@@ -812,5 +813,36 @@ describe('Privation: a queen lost (M10-08)', () => {
       8,
     );
     expect(colony.queen?.condition).toBe(1);
+  });
+});
+
+describe('Privation: what the player asks for the queen (M8-21)', () => {
+  const need = hunger.graceBioDays + QUEEN.weakenBioDays / 2;
+
+  it('fed first she holds out longer, and the workers starve sooner', () => {
+    const usual = starving(200);
+    const first = starving(200);
+    first.colony.rearing.setQueenFirst(true);
+    pass(usual.context, need);
+    pass(first.context, need);
+    expect(condition(first.colony)).toBeGreaterThan(condition(usual.colony) ?? 1);
+    expect(workersOf(first.colony)).toBeLessThan(workersOf(usual.colony));
+    expect(first.colony.queen?.trouble).toBe('hunger');
+  });
+
+  it('an escort heals her faster, as far as the nurses reach', () => {
+    const healed = (escort: number, nurses: number) => {
+      const colony = testColony(1, 1, 10);
+      colony.queen?.strain(-1);
+      colony.rearing.setEscort(escort);
+      colony.brood.setNursing(nurses, 4);
+      applyInSteps(privation(), ruleContext(colony), bioDays(QUEEN.recoverBioDays / 4), 8);
+      expect(colony.queen?.trouble).toBeNull();
+      return condition(colony) ?? 0;
+    };
+    const { healsEach } = QUEEN_BALANCE.escort;
+    expect(healed(0, 4)).toBeCloseTo(0.25, 9);
+    expect(healed(4, 4)).toBeCloseTo(0.25 * (1 + 4 * healsEach), 9);
+    expect(healed(4, 2)).toBeCloseTo(0.25 * (1 + 2 * healsEach), 9);
   });
 });

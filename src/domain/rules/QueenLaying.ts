@@ -41,6 +41,8 @@ export interface LayingRoom {
 export interface NurseryRoom {
   /** The laying with `brood` in the brood chambers: 1 until they get crowded, 0 when full. */
   layingFactor(brood: Brood): number;
+  /** Whether young lie in chamber `zone`: elsewhere she does not lay her eggs down (M8-21). */
+  keeps?(zone: number): boolean;
 }
 
 /** The laying now and what it is made of; every factor 0 … 1 but `size` (eggs a day), `favour` and `pace`. */
@@ -200,11 +202,15 @@ export class QueenLaying implements Rule {
     this.#feedForPace(context, factors, dtBio / MS_PER_DAY);
     const credit = brood.layCredit + (factors.perDay * dtBio) / MS_PER_DAY;
     const eggs = Math.floor(credit);
-    // She lays in her chamber. With no room for another cohort the eggs are lost (in
-    // practice never: ADR-0031).
+    // She lays in her chamber, or on the eggs' pile when she is out for a walk (M8-21). With no
+    // room for another cohort the eggs are lost (in practice never: ADR-0031).
     const queen = context.colony.queen;
-    if (queen)
-      brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR, queen.chamber);
+    if (queen) {
+      const pile = brood.siteOf(STAGE_EGG);
+      const here = pile < 0 || (this.#nursery?.keeps?.(queen.chamber) ?? true);
+      const zone = here ? queen.chamber : pile;
+      brood.lay(eggs, context.bioMs, this.#balance.batchHours * MS_PER_HOUR, zone);
+    }
     brood.layCredit = credit - eggs;
   }
 

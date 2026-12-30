@@ -17,7 +17,6 @@ import type {
   MissionsViewModel,
 } from '@application/presenters/MissionsPresenter';
 import type { ObservationsViewModel } from '@application/presenters/ObservationsPresenter';
-import type { QueenPresenter, QueenViewModel } from '@application/presenters/QueenPresenter';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SeasonNewsViewModel } from '@application/presenters/SeasonNewsPresenter';
 import type { StampNoticeViewModel } from '@application/presenters/StampNoticePresenter';
@@ -52,6 +51,8 @@ import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import type { PlantCardProps } from './screens/PlantCard';
 import type { PreyCardProps } from './screens/PreyCard';
+import { QueenPanel, type QueenPanelProps } from './screens/queen/QueenPanel';
+import { QueenPick } from './screens/queen/QueenPick';
 import type { ReturnProps } from './screens/ReturnDecisions';
 import { SeasonCard, type SeasonCardProps } from './screens/SeasonCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
@@ -132,10 +133,9 @@ export interface AppProps {
     readonly observations: ViewModelSource<ObservationsViewModel>;
     readonly onSeeObservations: () => void;
     readonly onSwapObservation: (slot: number) => void;
-    /** The field journal's chronicle (M2-07c), the queen's page and the favourites (M2-07d). */
+    /** The chronicle (M2-07c), the queen's page and panel (M8-21), the favourites (M2-07d). */
     readonly chronicle: ViewModelSource<ChronicleViewModel>;
-    readonly queen: ViewModelSource<QueenViewModel> &
-      Pick<QueenPresenter, 'setPace' | 'setSoldiers'>;
+    readonly queen: QueenPanelProps['queen'];
     readonly favourites: ViewModelSource<FavouritesViewModel>;
     /** The statistics page and the gauges explained (M2-07e). */
     readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;
@@ -252,7 +252,7 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
   const { journal, squads } = app;
   return (
     <>
-      {journal && ui.page !== 'buildings' && (
+      {journal && ui.page !== 'buildings' && ui.page !== 'queen' && (
         <div className={styles.missions}>
           <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
           <SeasonCard year={journal.year} onOpen={() => ui.openBook('year')} />
@@ -285,6 +285,8 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           onClose={close}
         />
       )}
+      {journal && antCard && <QueenPick card={antCard.presenter} onQueen={ui.openQueen} />}
+      {journal && ui.page === 'queen' && <QueenPanel queen={journal.queen} onClose={close} />}
       {journal && (
         <FieldJournal
           book={ui.book}
@@ -298,6 +300,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           onSwapObservation={journal.onSwapObservation}
           chronicle={journal.chronicle}
           queen={journal.queen}
+          onQueenPanel={ui.openQueen}
           stats={journal.stats}
           onShowAnt={(antId) => {
             ui.setBook({ ...ui.book, open: false });

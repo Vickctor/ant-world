@@ -150,6 +150,10 @@ export type Command =
   | { readonly type: 'SetLayingPace'; readonly pace: LayingPace }
   /** Whether some of the larvae should grow into soldiers (M8-01b), once the colony can. */
   | { readonly type: 'SetSoldierRearing'; readonly direction: RearingDirection }
+  /** Whether the queen eats first when food is short (M8-21, ADR-0165). */
+  | { readonly type: 'SetQueenFirst'; readonly on: boolean }
+  /** How many nurses more than usual keep with the queen (M8-21). */
+  | { readonly type: 'SetQueenEscort'; readonly nurses: number }
   /**
    * Assigns `count` workers to a work (MS-01b, ADR-0062), from the free ones or back to them:
    * no other work changes. More than there are free is taken as all of them.

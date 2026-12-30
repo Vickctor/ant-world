@@ -29,7 +29,7 @@ function bootKnowing() {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const first = new GameContainer(
-    { seed: 11, phase: 'established', debug: true, workers: 300, difficulty: 'normal' },
+    { seed: 7, phase: 'established', debug: true, workers: 300, difficulty: 'normal' },
     { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
   );
   first.start();

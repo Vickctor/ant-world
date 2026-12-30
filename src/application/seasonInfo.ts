@@ -1,6 +1,7 @@
 import { COLD_BALANCE } from '@content/balance/cold';
 import { SEASON_BALANCE } from '@content/balance/seasons';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { NO_SITE, STAGE_EGG } from '@domain/colony/Brood';
 import type { Simulation } from '@domain/sim/Simulation';
 import {
   airTemperatureC,
@@ -66,12 +67,16 @@ export function seasonInfo(
   };
 }
 
-/** The soil's temperature at the queen's chamber's depth now (M4-02); null without one. */
+/**
+ * The soil's temperature where the eggs lie now (M4-02), not where the queen walks (M8-21), so
+ * it does not jump; before a pile was chosen, in her chamber. Null without one.
+ */
 function nestTemperature(
   sim: Pick<Simulation, 'season' | 'weather' | 'clock' | 'colony' | 'zones'>,
 ): number | null {
   const { season, weather, colony, zones } = sim;
-  const zone = zones?.list[colony?.queen?.chamber ?? 0];
+  const pile = colony?.brood.siteOf(STAGE_EGG) ?? NO_SITE;
+  const zone = zones?.list[pile === NO_SITE ? (colony?.queen?.chamber ?? 0) : pile];
   if (!season || !weather || !zone) return null;
   const depthMm = (NEST_SLICE.depthVoxels - 1 - zone.y) * NEST_SLICE.voxelMm;
   return season.soilAt(depthMm, sim.clock.worldMs, weather.kind);

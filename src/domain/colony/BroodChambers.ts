@@ -65,6 +65,12 @@ export class BroodChambers {
     return Math.floor(mm3 / this.#balance.mm3PerYoung);
   }
 
+  /** Whether chamber `zone` is one for the young; without known chambers, any is. */
+  keeps(zone: number): boolean {
+    const chamber = this.#zones[zone];
+    return !chamber || keepsBrood(chamber);
+  }
+
   /** How many young all the brood chambers hold; infinite where the nest has none. */
   get capacity(): number {
     let sum = 0;

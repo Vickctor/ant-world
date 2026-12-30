@@ -6,6 +6,7 @@ import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
+import { QUEEN_BALANCE } from '@content/balance/queen';
 import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import { WASTE_BALANCE } from '@content/balance/waste';
 import { MOISTURE_BALANCE, WATER_BALANCE } from '@content/balance/weather';
@@ -28,6 +29,7 @@ import { Metabolism } from '@domain/rules/Metabolism';
 import { Mould } from '@domain/rules/Mould';
 import { Privation } from '@domain/rules/Privation';
 import type { QueenLaying } from '@domain/rules/QueenLaying';
+import { QueenRoaming } from '@domain/rules/QueenRoaming';
 import { ResinWear } from '@domain/rules/ResinWear';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import type { SoldierRearing } from '@domain/rules/SoldierRearing';
@@ -65,6 +67,13 @@ export function economy(
 ): RuleSystem {
   return new RuleSystem(
     [
+      // Where the queen is, before anything wears her down there (M8-21).
+      new QueenRoaming(
+        QUEEN_BALANCE,
+        world.zones,
+        ENTRANCE_BALANCE.soaked.from,
+        world.state.config.seed,
+      ),
       new Metabolism(['sugar', 'protein']),
       new Hydration({
         ...WATER_BALANCE,

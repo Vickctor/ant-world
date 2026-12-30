@@ -14,9 +14,65 @@ export const HU_QUEEN = {
   condition: {
     label: 'Állapota',
     well: 'Jó erőben van.',
-    tired: 'Elfáradt: kevesebbet petézik, amíg a készletek nem pótolják a hiányt.',
-    weak: 'Legyengült: alig petézik. Élelem és víz kell neki, hogy felépüljön.',
+    tired: 'Elfáradt, ezért kevesebbet petézik.',
+    weak: 'Legyengült, ezért alig petézik.',
   },
+  strength: 'Ereje: {percent}%.',
+  /** What wears her down now, and what helps (M8-21). */
+  trouble: {
+    flood:
+      'Vízben áll a kamrája, és nincs szárazabb: ez gyengíti. Ásass egy mélyebb kamrát, esőben pedig zárd le a bejáratot.',
+    hunger: 'Éhezik a kolónia: ez gyengíti. Cukor kell a készletkamrába.',
+    thirst: 'Szomjazik a kolónia: ez gyengíti. Víz kell a készletbe.',
+  },
+  heals: 'Már gyógyul: kb. {hours} óra múlva lesz jó erőben.',
+  place: {
+    label: 'Merre jár',
+    at: '{name}, {cm} cm mélyen.',
+    moist: 'A talaj nedvessége itt {percent}%.',
+    hint: 'A királynő kamráról kamrára jár. Az elázott kamrát elkerüli, ha van szárazabb.',
+  },
+  /** What holds her laying back (M8-21): each with what helps. */
+  limits: {
+    label: 'Mi fogja vissza a petézést?',
+    none: 'Semmi: annyit petézik, amennyit ekkora kolóniában lehet.',
+    percent: '{percent}%',
+    hint: 'A szám azt mutatja, mennyit petézik miatta ahhoz képest, amennyit nélküle petézne.',
+    health: { name: 'Gyenge', help: 'Etetéssel és kísérettel gyorsabban felépül.' },
+    growth: {
+      name: 'A kolónia elérte a mostani méretét',
+      help: 'A Fejlesztések lapon látod, mi kell a következő szinthez.',
+    },
+    protein: { name: 'Kevés a fehérje', help: 'Rovar kell: küldj gyűjtőket vagy vadászokat.' },
+    sugar: { name: 'Kevés a cukor', help: 'Több gyűjtő vagy tetűgondozó segít.' },
+    water: { name: 'Kevés a víz', help: 'Eső után a gyűjtők vizet is hoznak.' },
+    humidity: { name: 'Száraz a fészek', help: 'Egy mélyebb fiókakamra nyirkosabb.' },
+    warmth: { name: 'Hűvös a kamrája', help: 'Melegebb időben magától gyorsul.' },
+    load: { name: 'Sok a fióka egy dolgozóra', help: 'Enyhül, ahogy a bábok kikelnek.' },
+    care: { name: 'Kevés a dajka', help: 'Adj több hangyát a dajkáláshoz.' },
+    room: { name: 'Szűk a fészek a hangyáknak', help: 'Ásass új kamrát.' },
+    crowding: { name: 'Tele vannak a fiókakamrák', help: 'Ásass új fiókakamrát.' },
+    ration: { name: 'Takarékos fejadag', help: 'Teljes fejadaggal többet petézik.' },
+  },
+  /** She eats first in need (M8-21). */
+  first: {
+    label: 'Ki egyen előbb, ha fogy az élelem?',
+    even: { label: 'Mindenki egyformán', hint: 'A királynő és a dolgozók együtt éheznek.' },
+    queen: {
+      label: 'A királynő',
+      hint: 'Éhínségben kétszer olyan sokáig bírja, de a dolgozók ötödével hamarabb pusztulnak.',
+    },
+  },
+  /** The nurses who keep with her (M8-21). */
+  escort: {
+    label: 'Kíséret',
+    count: '{nurses} dajka gondozza',
+    fewer: 'Kisebb kíséret',
+    more: 'Nagyobb kíséret',
+    hint: 'Minden plusz dajkától gyorsabban épül fel, de kevesebb jut a lárvákra.',
+    few: 'Most kevés a dajka: a kíséret a lárváktól vesz el.',
+  },
+  panel: { title: 'Királynő', open: 'Beállítások a királynő lapján' },
   laying: {
     label: 'Petézés',
     perDay: 'Most kb. {eggs} petét rak naponta.',
@@ -27,7 +83,6 @@ export const HU_QUEEN = {
       slowing: 'Öregszik: fiatalkori petéi {percent}%-át rakja.',
       old: 'Idős királynő: már csak fiatalkori petéi {percent}%-át rakja.',
     },
-    hint: 'A petézés a dolgozók számától, a készletektől, a melegtől, a dajkáktól, a fészek helyétől, a kért ütemtől és a királynő korától függ.',
   },
   pace: {
     label: 'Mennyit petézzen?',

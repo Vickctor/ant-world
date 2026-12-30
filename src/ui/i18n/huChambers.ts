@@ -21,7 +21,7 @@ export const HU_CHAMBERS = {
       'Ezt a kis kamrát a királynő ásta a nászrepülés után. Itt fekszenek a fiókák és az élelem is, amíg a kolónia nem ás nekik saját kamrát.',
     sun: 'A lapos kő alatt van. Napos időben a kő felmelegszik, és itt gyorsabban fejlődnek a bábok. Hőségben a dajkák lejjebb viszik őket.',
   },
-  queen: 'Itt él a királynő.',
+  queen: 'Most itt van a királynő.',
   winter: 'Itt telel a kolónia.',
   // "Telelők: 60 / 45"
   wintering: 'Telelők',

@@ -3,6 +3,7 @@ import type { SavedLife } from '@domain/colony/AntLife';
 import type { Colony } from '@domain/colony/Colony';
 import { LACK_HUNGER, LACK_THIRST } from '@domain/colony/Hardship';
 import { bioMs } from '@domain/core/units';
+import { hungerPatience } from '@domain/rules/queenCare';
 import type { AntDetail, ColonyInfo, LifeInfo, LossesInfo, WasteInfo } from '../SimulationPort';
 
 /** What the losses' answer needs besides the colony (M2-03). */
@@ -97,7 +98,7 @@ export function lossesInfo(colony: Colony, parts: LossesParts | null): LossesInf
   return {
     hunger: {
       days: hardship.days[LACK_HUNGER] ?? 0,
-      graceDays: (parts?.graceDays.hunger ?? 0) * colony.projects.skills.patience,
+      graceDays: (parts?.graceDays.hunger ?? 0) * hungerPatience(colony),
     },
     thirst: {
       days: hardship.days[LACK_THIRST] ?? 0,

@@ -1,4 +1,5 @@
 import type { BroodStage } from '../../colony/Brood';
+import type { Colony } from '../../colony/Colony';
 import type { RegionId } from '../../world/Region';
 
 /** A garden plant the ants climb to its aphids (M1-07). */
@@ -71,10 +72,10 @@ export function cellsUnder(
   return region === far.region ? far.cells : (far.fine[region - far.firstFine] ?? surface);
 }
 
-/** Where the queen stays: her chamber, or the winter chamber she moved to (M10-02). */
-export function queenFloor(places: LaborPlaces, winterHome: number): readonly number[] {
-  const winter = winterHome < 0 ? null : places.chambers?.[winterHome];
-  return winter && winter.length > 0 ? winter : places.queen;
+/** Where the queen is: the floor of the chamber she walked to (M8-21). */
+export function queenFloor(places: LaborPlaces, { queen }: Colony): readonly number[] {
+  const floor = queen ? places.chambers?.[queen.chamber] : null;
+  return floor && floor.length > 0 ? floor : places.queen;
 }
 
 /** The places the colony's ants walk to (cells of the regions' navigation graphs). */
@@ -83,7 +84,7 @@ export interface LaborPlaces {
   readonly home: readonly number[];
   /** The store chamber's floor, where the food goes. */
   readonly store: readonly number[];
-  /** The queen's chamber. */
+  /** The queen's chamber when the game began, where the chambers' floors are not known. */
   readonly queen: readonly number[];
   /** Scouts' waypoints in the garden. */
   readonly patrol: readonly number[];

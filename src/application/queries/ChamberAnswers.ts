@@ -86,9 +86,7 @@ export class ChamberAnswers {
     weather: WeatherKind | null,
   ): ChamberInfo {
     const base = this.#chamber(zone, zone.purpose, moisture);
-    // In winter she may have moved to the winter chamber (M10-02).
-    const lives = colony.winterHome >= 0 ? colony.winterHome : colony.queen?.chamber;
-    const queen = lives === zone.id;
+    const queen = colony.queen?.chamber === zone.id;
     const pick = {
       chosen: colony.winterChoice === zone.id,
       pickable: zone.purpose !== 'treasury',

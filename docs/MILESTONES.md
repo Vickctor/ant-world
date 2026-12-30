@@ -1102,6 +1102,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-20 Vadászok a távoli erdőben** · `m8-20-far-hunters`
   - A vadászok a távoli erdőben is a rovar oldalához lépnek, köré, és nem 5 mm-rel arrébb, egymásban harapnak.
   - Kipróbálás: egy messzi rovarra osztagot küldesz, és közelről nézed a harcot.
+- [x] **M8-21 A királynő panelje** · `m8-21-queen-care` ([ADR-0165](adr/0165-a-kiralyno-panelje.md))
+  - A királynő kamráról kamrára jár, és elkerüli az elázottat. Saját panelje van: mi gyengíti, mi fogja vissza a petézést, ütem, katonák, etetési elsőbbség, kíséret.
+  - Kipróbálás: a lenti sávban megnyitod a „Királynő” lapot, növeled a kíséretet, majd a fészekben a királynőre kattintasz.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.

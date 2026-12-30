@@ -10,6 +10,8 @@ export const HU_CONSOLE = {
     upgrades: 'Fejlesztések',
     pointsHint: 'Fejlesztések: {points} elkölthető pont',
     buildings: 'Építmények',
+    queen: 'Királynő',
+    queenHint: 'Királynő: beállítások, és ami visszafogja',
     journal: 'Terepnapló',
     favourites: 'Kedvencek',
   },

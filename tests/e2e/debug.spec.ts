@@ -139,7 +139,19 @@ test.describe('debug panel (/?debug)', () => {
     await page.getByTestId('field-journal-tab-queen').click();
     await expect(page.getByTestId('queen-name')).toContainText('királynő');
     await expect(page.getByTestId('queen-condition')).toBeVisible();
-    await expect(page.getByTestId('queen-laying')).toContainText('petézés');
+    await expect(page.getByTestId('queen-laying')).toContainText('petét');
+    // Her own panel (M8-21), from her page: the journal gives way to it, and it asks for her.
+    await page.getByTestId('queen-panel-open').click();
+    const panel = page.getByTestId('queen-panel');
+    await expect(panel.getByTestId('queen-limits')).toBeVisible();
+    await expect(panel.getByTestId('queen-place')).toContainText('cm mélyen');
+    const nurses = panel.getByTestId('queen-escort-count');
+    const before = await nurses.innerText();
+    await panel.getByTestId('queen-escort-more').click();
+    await expect(nurses).not.toHaveText(before);
+    await panel.getByTestId('queen-panel-close').click();
+    await expect(panel).toHaveCount(0);
+    await page.getByTestId('journal-open').click();
     // The statistics (M2-07e): five charts, today's values, and the spans.
     await page.getByTestId('field-journal-tab-stats').click();
     const stats = page.getByTestId('journal-stats');

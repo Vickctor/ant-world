@@ -3,9 +3,11 @@ import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import type { Colony } from '../colony/Colony';
 import type { DeathCause } from '../colony/Corpses';
 import { LACK_HUNGER, LACK_PROTEIN, LACK_THIRST } from '../colony/Hardship';
+import type { QueenTrouble } from '../colony/Queen';
 import { loseQueen, queenCanBeLost, type SuccessionBalance } from '../colony/succession';
 import { type BioMs, MS_PER_DAY, mg } from '../core/units';
 import { famineSpared } from '../projects/upgradeEffects';
+import { hungerPatience, queenHealing, queenHolds } from './queenCare';
 import type { Rule, RuleContext } from './Rule';
 
 /** How long the colony bears a lack, and how fast its workers then die of it. */
@@ -72,7 +74,7 @@ export class Privation implements Rule {
     const scale = difficulty.graceScale;
     // The young are eaten after a shorter wait than the dying starts: read before the clock moves.
     const mealHunger = past(colony, LACK_HUNGER, days, broodMeal.afterBioDays);
-    const patience = hunger.graceBioDays * scale * colony.projects.skills.patience;
+    const patience = hunger.graceBioDays * scale * hungerPatience(colony);
     const hungry = this.#clock(colony, LACK_HUNGER, days, patience, hunger);
     const thirsty = this.#clock(colony, LACK_THIRST, days, thirst.graceBioDays * scale, thirst);
     const mealProtein = this.#clock(colony, LACK_PROTEIN, days, broodMeal.afterBioDays, broodMeal);
@@ -186,19 +188,23 @@ export class Privation implements Rule {
     const queen = colony.queen;
     if (!queen || !difficulty.queenWeakens) return;
     const { weakenBioDays, recoverBioDays, floodBioDays } = this.#balance.queen;
-    const home = colony.winterHome >= 0 ? colony.winterHome : queen.chamber;
-    const soaked = this.#soaked(context, home);
+    const soaked = this.#soaked(context, queen.chamber);
     const over = Math.max(hungry, thirsty);
+    const cause: DeathCause & QueenTrouble = soaked
+      ? 'flood'
+      : thirsty > hungry
+        ? 'thirst'
+        : 'hunger';
+    queen.trouble = soaked || over > 0 ? cause : null;
     const { short } = colony.hardship;
     if (soaked) queen.strain(-days / floodBioDays);
-    else if (over > 0) queen.strain(-over / (weakenBioDays * colony.projects.skills.queenHolds));
+    else if (over > 0) queen.strain(-over / (weakenBioDays * queenHolds(colony)));
     else if (!((short[LACK_HUNGER] ?? 0) > 0 || (short[LACK_THIRST] ?? 0) > 0)) {
-      queen.strain(days / recoverBioDays);
+      queen.strain((days * queenHealing(colony)) / recoverBioDays);
     }
     if (queen.condition > 0 || !queenCanBeLost(colony, difficulty, this.#balance.succession)) {
       return;
     }
-    const cause: DeathCause = soaked ? 'flood' : thirsty > hungry ? 'thirst' : 'hunger';
     const death = { cause, bioMs: context.bioMs, massMg: this.#balance.corpses.massMg.queen };
     loseQueen(colony, difficulty.queenSucceeds, this.#balance.succession, death, context.events);
   }

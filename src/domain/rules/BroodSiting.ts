@@ -27,7 +27,8 @@ export interface SitingBalance {
  * its purpose; the rule only holds them there. So does a winter chamber the player picked or
  * dug (M10-02) while the colony winters.
  *
- * The first time, every stage belongs where the queen lives. Without weather (the measurement
+ * The first time, every stage belongs in the first brood chamber, the queen's first home (she
+ * walks about, M8-21). Without weather (the measurement
  * scene, older tests) the young stay where they are. A choice, not a rate: the same in any
  * step size.
  */
@@ -60,9 +61,8 @@ export class BroodSiting implements Rule {
       return;
     }
     if (this.#zones.length === 0) return;
-    const home = colony.queen?.chamber ?? this.#zones[0] ?? 0;
     for (let stage = 0; stage < BROOD_STAGES.length; stage++) {
-      const site = this.#settled(brood, stage, home);
+      const site = this.#settled(brood, stage);
       if (!climate || this.#zones.length < 2) continue;
       const better = this.#better(climate, stage === STAGE_PUPA, site);
       if (better !== site) brood.setSite(stage, better);
@@ -76,11 +76,11 @@ export class BroodSiting implements Rule {
     }
   }
 
-  /** Where `stage` belongs so far; the first time, where the queen lives (`home`). */
-  #settled(brood: Brood, stage: number, home: number): number {
+  /** Where `stage` belongs so far; the first time, the first brood chamber. */
+  #settled(brood: Brood, stage: number): number {
     const site = brood.siteOf(stage);
     if (site !== NO_SITE && this.#zones.includes(site)) return site;
-    const first = this.#zones.includes(home) ? home : (this.#zones[0] ?? home);
+    const first = this.#zones[0] ?? 0;
     brood.setSite(stage, first);
     return first;
   }

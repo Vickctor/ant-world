@@ -105,7 +105,13 @@ interface Expected {
     };
     /** From schema 55 (M8-01a): the pace of laying; an older queen lays at the usual one. */
     /** The soldiers from schema 56 (M8-01b). */
-    readonly rearing?: { readonly pace: string; readonly soldiers?: string };
+    /** The queen's food and escort from schema 76 (M8-21). */
+    readonly rearing?: {
+      readonly pace: string;
+      readonly soldiers?: string;
+      readonly queenFirst?: boolean;
+      readonly escort?: number;
+    };
     /** From schema 71 (MJ-02): the growth levels. */
     readonly growth?: unknown;
     /** From schema 62 (M10-02). */
@@ -554,6 +560,8 @@ describe('golden saves', () => {
       );
       expect(colony?.rearing).toEqual({
         ...{ pace: 'usual', soldiers: 'workers', soldierCredit: 0 },
+        // Before schema 76 (M8-21) nobody asked anything for the queen herself.
+        ...{ queenFirst: false, escort: 0 },
         ...expected.colony.rearing,
       });
       // Before schema 71 (MJ-02) there were no growth levels: the colony keeps the size it had.

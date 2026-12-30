@@ -7,7 +7,7 @@ import {
   type SavedBrood,
 } from '../colony/Brood';
 import { RATION_LEVELS } from '../colony/Rationing';
-import { isLayingPace, isRearingDirection, type SavedRearing } from '../colony/Rearing';
+import { isEscort, isLayingPace, isRearingDirection, type SavedRearing } from '../colony/Rearing';
 import type { MaterialAmounts } from '../colony/Treasury';
 import type { WasteAmounts } from '../colony/Waste';
 import type { SavedGrowth } from '../growth/GrowthLevels';
@@ -97,7 +97,7 @@ function parseGrowth(raw: unknown): SavedGrowth {
 
 function parseRearing(raw: unknown): SavedRearing {
   const path = 'world.colony.rearing';
-  const { pace, soldiers, soldierCredit } = record(raw, path);
+  const { pace, soldiers, soldierCredit, queenFirst, escort } = record(raw, path);
   if (!isLayingPace(pace)) {
     throw new SaveFormatError('world.colony.rearing.pace', `unknown pace ${String(pace)}`);
   }
@@ -106,7 +106,11 @@ function parseRearing(raw: unknown): SavedRearing {
   }
   const credit = nonNegative(soldierCredit, `${path}.soldierCredit`);
   if (credit >= 1) throw new SaveFormatError(`${path}.soldierCredit`, 'must be below 1');
-  return { pace, soldiers, soldierCredit: credit };
+  if (typeof queenFirst !== 'boolean') {
+    throw new SaveFormatError(`${path}.queenFirst`, 'must be true or false');
+  }
+  if (!isEscort(escort)) throw new SaveFormatError(`${path}.escort`, `bad size ${String(escort)}`);
+  return { pace, soldiers, soldierCredit: credit, queenFirst, escort };
 }
 
 function parseTreasury(raw: unknown): MaterialAmounts {

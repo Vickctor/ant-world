@@ -1,11 +1,16 @@
 import { BROOD_BALANCE } from '@content/balance/brood';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
+import { QUEEN_BALANCE } from '@content/balance/queen';
 import type { DepartureCause } from '@domain/colony/Departed';
+import type { QueenTrouble } from '@domain/colony/Queen';
 import type { LayingPace, RearingDirection } from '@domain/colony/Rearing';
 import { MS_PER_DAY } from '@domain/core/units';
 import type { ChronicleEntry } from '@domain/journal/ChronicleEntry';
+import type { ChamberUse } from '../chamberInfo';
+import type { QueenInfo } from '../queries/queenAnswers';
 import type { BroodInfo, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import { type QueenLimit, queenLimits } from './queenLimits';
 
 /** How she is, in a word: well, tired (lays less), or weak. */
 export type QueenCondition = 'well' | 'tired' | 'weak';
@@ -30,6 +35,35 @@ export interface SoldiersCard {
   readonly short: 'protein' | 'care' | null;
 }
 
+/** The chamber she is in. */
+export interface QueenPlace {
+  readonly use: ChamberUse | 'sun';
+  readonly depthCm: number;
+  /** The soil's moisture (percent); null where it is not followed. */
+  readonly percent: number | null;
+}
+
+/** How she is and what is asked for her (M8-21, ADR-0165). */
+export interface QueenCare {
+  /** Her strength, percent. */
+  readonly strength: number;
+  /** What wears her down now; null: nothing. */
+  readonly trouble: QueenTrouble | null;
+  /** She is well again in about so many hours; null: she is, or something wears her down. */
+  readonly wellInHours: number | null;
+  readonly place: QueenPlace | null;
+  /** What holds her laying back, the strongest first. */
+  readonly limits: readonly QueenLimit[];
+  /** She eats first in need. */
+  readonly first: boolean;
+  /** Nurses kept with her besides the usual ones, and at most; all of them together. */
+  readonly escort: number;
+  readonly mostEscort: number;
+  readonly nurses: number;
+  /** The colony has fewer nurses at work than the young and she want. */
+  readonly fewNurses: boolean;
+}
+
 export interface QueenPage {
   readonly id: number;
   readonly name: string;
@@ -50,6 +84,7 @@ export interface QueenPage {
   readonly underfed: boolean;
   /** The raising of soldiers (M8-01b). */
   readonly soldiers: SoldiersCard;
+  readonly care: QueenCare;
   readonly gone: { readonly cause: DepartureCause; readonly daysAgo: number } | null;
   /** The new queen's raising, percent (M10-08); null without one under way. */
   readonly successorPercent: number | null;
@@ -67,6 +102,7 @@ const NONE: QueenViewModel = { page: null };
 const SLOWING_BELOW = 0.95;
 const OLD_BELOW = 0.7;
 const YOUNG_DAYS = 365;
+const HOURS_PER_DAY = 24;
 /** A pace this much below the one asked for is told. */
 const UNDERFED_MARGIN = 0.05;
 /** Raising this much fewer soldiers than asked is told. */
@@ -81,9 +117,9 @@ const NO_SOLDIERS: SoldiersCard = {
 };
 
 /**
- * The queen's page in the field journal (M2-07d, ADR-0040, ADR-0044): who she is, how old,
- * how she is in words, how much she lays and how her age bears on it, and her life story
- * from the chronicle.
+ * The queen's panel (M8-21) and her page in the field journal (M2-07d, ADR-0044): who she
+ * is, how old, how she is and why, how much she lays and what holds it back, what is asked for
+ * her, and her life story from the chronicle.
  */
 export class QueenPresenter extends Presenter<QueenViewModel> {
   readonly #port: SimulationPort;
@@ -104,6 +140,17 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     this.#port.send({ type: 'SetSoldierRearing', direction });
   }
 
+  /** Has her eat first in need, or not (M8-21). */
+  setFirst(on: boolean): void {
+    this.#port.send({ type: 'SetQueenFirst', on });
+  }
+
+  /** Keeps `nurses` more with her than usual, within the escort's size (M8-21). */
+  setEscort(nurses: number): void {
+    const wanted = Math.min(QUEEN_BALANCE.escort.most, Math.max(0, nurses));
+    this.#port.send({ type: 'SetQueenEscort', nurses: wanted });
+  }
+
   protected compute(previous: QueenViewModel): QueenViewModel {
     const port = this.#port;
     const queen = port.query({ type: 'Queen' });
@@ -113,6 +160,7 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     const laying = brood?.laying;
     const feeding = feedingOf(brood);
     const soldiers = soldiersOf(brood, bioScale);
+    const care = careOf(queen, brood, bioScale, placeOf(port, queen.chamber));
     const chronicle = port.query({ type: 'Chronicle' });
     const days = (from: number, to: number) => Math.max(0, Math.floor((to - from) / MS_PER_DAY));
     const ageDays = days(queen.bornAt, queen.gone ? queen.gone.at : now);
@@ -121,7 +169,7 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
     const condition = conditionOf(queen.condition);
     const colonyDay = Math.floor(now / MS_PER_DAY) + 1;
     const successorPercent = percentOf(queen.successor);
-    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}|${feeding.pace}|${feeding.extraProteinUg}|${feeding.underfed}|${Object.values(soldiers).join()}|${successorPercent}`;
+    const key = `${queen.id}|${queen.name}|${ageDays}|${colonyDay}|${condition}|${eggsPerDay}|${agePercent}|${chronicle.entries.length}|${queen.gone?.at}|${feeding.pace}|${feeding.extraProteinUg}|${feeding.underfed}|${Object.values(soldiers).join()}|${successorPercent}|${JSON.stringify(care)}`;
     if (key === this.#key) return previous;
     this.#key = key;
     return {
@@ -136,12 +184,43 @@ export class QueenPresenter extends Presenter<QueenViewModel> {
         agePercent,
         ...feeding,
         soldiers,
+        care,
         gone: queen.gone ? { cause: queen.gone.cause, daysAgo: days(queen.gone.at, now) } : null,
         successorPercent,
         story: storyOf(chronicle.entries, queen.id),
       },
     };
   }
+}
+
+function careOf(
+  queen: QueenInfo,
+  brood: BroodInfo | null,
+  bioScale: number,
+  place: QueenPlace | null,
+): QueenCare {
+  const { condition, trouble, healBioDays, first, escort, nurses } = queen;
+  const heals = trouble === null && condition < 1 && !queen.gone && bioScale > 0;
+  return {
+    strength: Math.floor(condition * 100),
+    trouble,
+    wellInHours: heals ? Math.max(1, Math.ceil((healBioDays / bioScale) * HOURS_PER_DAY)) : null,
+    place,
+    limits: queen.gone ? [] : queenLimits(brood?.laying),
+    ...{ first, escort, nurses, mostEscort: QUEEN_BALANCE.escort.most },
+    fewNurses: brood !== null && brood.nurses < brood.nursesWanted,
+  };
+}
+
+/** The chamber she is in, as the chamber cards tell it. */
+function placeOf(port: SimulationPort, chamber: number): QueenPlace | null {
+  const at = port.query({ type: 'Chambers' })?.chambers.find(({ id }) => id === chamber);
+  if (!at) return null;
+  return {
+    use: at.sunny ? 'sun' : at.use,
+    depthCm: Math.round(at.depthMm / 10),
+    percent: at.moisture === null ? null : Math.round(at.moisture * 100),
+  };
 }
 
 function percentOf(share: number | null): number | null {

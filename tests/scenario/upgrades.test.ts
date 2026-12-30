@@ -19,7 +19,7 @@ function boot() {
   const clock = new FakeClock();
   const frames = new ManualFrames(clock);
   const game = new GameContainer(
-    { seed: 3, phase: 'established', debug: true },
+    { seed: 5, phase: 'established', debug: true },
     { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
   );
   game.start();

@@ -1,9 +1,10 @@
 import type { CommandHandlers } from '../sim/CommandHandler';
-import { isLayingPace, isRearingDirection } from './Rearing';
+import { isEscort, isLayingPace, isRearingDirection } from './Rearing';
 
 /**
  * The player's direction for the young (M8-01, ADR-0110): how much the queen should lay, and
- * whether soldiers are raised, which the colony must have learnt first (its upgrade).
+ * whether soldiers are raised, which the colony must have learnt first (its upgrade); and for
+ * the queen (M8-21): whether she eats first in need, and her escort.
  */
 export const REARING_COMMAND_HANDLERS = {
   SetLayingPace: {
@@ -27,4 +28,27 @@ export const REARING_COMMAND_HANDLERS = {
       state.colony?.rearing.setSoldiers(direction);
     },
   },
-} satisfies Pick<CommandHandlers, 'SetLayingPace' | 'SetSoldierRearing'>;
+  SetQueenFirst: {
+    validate({ colony }, { on }) {
+      if (typeof on !== 'boolean') return 'invalid-value';
+      if (!colony) return 'not-found';
+      return colony.rearing.queenFirst === on ? 'no-change' : null;
+    },
+    apply(state, { on }) {
+      state.colony?.rearing.setQueenFirst(on);
+    },
+  },
+  SetQueenEscort: {
+    validate({ colony }, { nurses }) {
+      if (!isEscort(nurses)) return 'invalid-value';
+      if (!colony) return 'not-found';
+      return colony.rearing.escort === nurses ? 'no-change' : null;
+    },
+    apply(state, { nurses }) {
+      state.colony?.rearing.setEscort(nurses);
+    },
+  },
+} satisfies Pick<
+  CommandHandlers,
+  'SetLayingPace' | 'SetSoldierRearing' | 'SetQueenFirst' | 'SetQueenEscort'
+>;

@@ -47,6 +47,27 @@ function eggsIn(colony: Colony, days: number, steps: number): number {
   return colony.brood.count(STAGE_EGG) + colony.brood.layCredit;
 }
 
+describe('QueenLaying and her walks (M8-21)', () => {
+  it('lays in a brood chamber she is in, and on the eggs’ pile when she is elsewhere', () => {
+    const PILE = 1;
+    const OTHER_BROOD = 2;
+    const STORE = 3;
+    const laidIn = (chamber: number) => {
+      const colony = testColony(1, PILE);
+      colony.brood.setSite(STAGE_EGG, PILE);
+      colony.queen?.moveTo(chamber);
+      const nursery = { layingFactor: () => 1, keeps: (zone: number) => zone !== STORE };
+      const rule = new QueenLaying(BROOD_BALANCE, ROOM, needs, nursery);
+      rule.apply(ruleContext(colony), bioMs(MS_PER_DAY));
+      expect(colony.brood.count(STAGE_EGG)).toBeGreaterThan(0);
+      return colony.brood.zoneAt(0);
+    };
+    expect(laidIn(PILE)).toBe(PILE);
+    expect(laidIn(OTHER_BROOD)).toBe(OTHER_BROOD);
+    expect(laidIn(STORE)).toBe(PILE);
+  });
+});
+
 describe('QueenLaying', () => {
   it('lays a few eggs a day in the starting colony, fed and in her prime', () => {
     const f = factors(testColony());
