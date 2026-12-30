@@ -14,7 +14,10 @@ export type ScanPart = (typeof SCAN_PARTS)[number];
 
 const ANISOTROPY = 8;
 
-/** A scan repeats on both sides; `data` holds numbers, not colours. */
+/**
+ * A scan repeats on both sides; `data` holds numbers, not colours. One still on its way is sent to
+ * the graphics card when it comes: its loader asks for that.
+ */
 export function configureTiledTexture(map: Texture, data: boolean): void {
   map.wrapS = RepeatWrapping;
   map.wrapT = RepeatWrapping;
@@ -23,7 +26,7 @@ export function configureTiledTexture(map: Texture, data: boolean): void {
   map.generateMipmaps = true;
   map.anisotropy = ANISOTROPY;
   if (!data) map.colorSpace = SRGBColorSpace;
-  map.needsUpdate = true;
+  if (map.image) map.needsUpdate = true;
 }
 
 /**
