@@ -22,7 +22,7 @@ A tulajdonos döntései: a felesleg hajtson hasznot, a jelzés legyen nyugodt, �
 - A mentés sémája nem változik, a szabálynak nincs saját állapota. A régi kolóniákra is azonnal hat.
 - A cukor továbbra is gyakran áll a kamra teteje közelében, de ez most jó hír. 150 hangyánál a hét végére 113 helyett kb. 70 mg maradt.
 - 400 hangyánál egyetlen készletkamra nem elég a bőséghez: ott az új kamra valódi haszon.
-- A számok becslések. A nyári hét egy maggal, módonként a célsávban maradt; a teljes `pnpm balance` nem futott.
+- A számok becslések. A `pnpm balance` mindhárom módban, három maggal a célsávban maradt.
 
 ## Elvetett lehetőségek
 
