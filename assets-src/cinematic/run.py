@@ -1,0 +1,10 @@
+"""python run.py SHOT f0,f1,.. W H SPP OUTDIR"""
+import sys,time,os,json,numpy as np,bpy
+from bl import *; import shots
+n,fr,w,h,spp,out=sys.argv[1:7]; w,h,spp=int(w),int(h),int(spp); os.makedirs(out,exist_ok=True); t=time.time(); reset(); s=shots.SHOTS[n](); s.build(); print('BUILD',round(time.time()-t,1),flush=True)
+settings(w,h,spp); sc=bpy.context.scene; sc.frame_start=-100; sc.frame_end=500
+for f in ([int(x) for x in fr.split(',')] if ',' in fr or fr.isdigit() else range(*[int(x) for x in fr.split(':')])):
+    p=f'{out}/{n}_{f:03d}.exr'
+    if os.path.exists(p): continue
+    t=time.time(); s.frame(f); sc.frame_set(f); k=s.camera(f); json.dump(dict(M=look(*k[:3]).tolist(),lens=k[3],sun=(s.sunv/np.linalg.norm(s.sunv)).tolist(),t=s.tau(f)),open(p[:-4]+'.json','w')); a=time.time()-t
+    sc.render.filepath=p[:-4]+'.tmp.exr'; bpy.ops.render.render(write_still=True); os.replace(p[:-4]+'.tmp.exr',p); print('FRAME',n,f,'pose',round(a,1),'total',round(time.time()-t,1),flush=True)
