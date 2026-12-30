@@ -3,9 +3,13 @@ import type { ChamberInfo } from '../chamberInfo';
 import type { DigMarkInfo } from '../diggingInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Controller } from './Controller';
+import type { SettingsController } from './SettingsController';
 
 /** A click this many voxels outside a chamber's ellipse still means it. */
 const MARGIN = 1;
+
+/** Where the player's wish for all the signs is kept. */
+export type SignSetting = Pick<SettingsController, 'chamberSigns' | 'setChamberSigns'>;
 
 /**
  * The nest chamber (M3-02c) or the still undug, marked one whose card is open: the player's
@@ -13,15 +17,17 @@ const MARGIN = 1;
  */
 export class ChamberController extends Controller {
   readonly #port: SimulationPort;
+  readonly #settings: SignSetting;
   #opened: number | null = null;
   #openedMark: number | null = null;
   #toShow: number | null = null;
   /** The signs over the chambers (M8-22). */
   readonly signs = new ChamberSigns();
 
-  constructor(port: SimulationPort) {
+  constructor(port: SimulationPort, settings: SignSetting) {
     super();
     this.#port = port;
+    this.#settings = settings;
   }
 
   /** The open chamber's id (`ChamberInfo.id`), or null. */
@@ -37,6 +43,22 @@ export class ChamberController extends Controller {
   /** The chamber the camera is asked to go to (M8-22), until it is there. */
   get toShow(): number | null {
     return this.#toShow;
+  }
+
+  /** Whether every chamber has its sign, or only the open one. */
+  get allSigns(): boolean {
+    return this.#settings.chamberSigns;
+  }
+
+  setAllSigns(on: boolean): void {
+    if (on === this.allSigns) return;
+    this.#settings.setChamberSigns(on);
+    this.changed();
+  }
+
+  /** Whether chamber `id` has its sign now. */
+  hasSign(id: number): boolean {
+    return this.allSigns || id === this.#opened;
   }
 
   /** Opens the card of chamber `id`. */

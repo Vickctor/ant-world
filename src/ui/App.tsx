@@ -91,7 +91,7 @@ export interface AppProps {
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
   /** The nest at a glance (M8-22); omitted where there is no 3D view. */
-  readonly nest?: Pick<NestPanelProps, 'overview' | 'picture' | 'onShow'>;
+  readonly nest?: Pick<NestPanelProps, 'overview' | 'picture' | 'onShow' | 'onSigns'>;
   /** The card of the garden plant the player clicked (M4-02b). */
   readonly plant?: PlantCardProps;
   /** The cards of a piece of food and a forest thing (M5-02e). */

@@ -17,13 +17,14 @@ export interface ChamberSignsProps {
 }
 
 /**
- * The signs over the nest's chambers (M8-22, ADR-0168): what each is for and how full it is. The
- * scene moves them; clicks go through them to the scene, which knows whose sign it is.
+ * The signs over the nest's chambers (M8-22, ADR-0168): what each is for and how full it is. Only
+ * the open chamber has one, unless the player asked for all of them on the nest's page. The scene moves them; clicks go through them to the scene, which knows whose sign it is.
  */
 export function ChamberSigns({ overview, signs }: ChamberSignsProps) {
-  const { groups, opened } = useViewModel(overview);
+  const { groups, opened, allSigns } = useViewModel(overview);
   return groups
     .flatMap(({ chambers }) => chambers)
+    .filter(({ id }) => allSigns || id === opened)
     .map((chamber) => (
       <Sign
         key={chamber.id}

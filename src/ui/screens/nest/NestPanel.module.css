@@ -21,6 +21,16 @@
   height: 100%;
 }
 
+.signs {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: fit-content;
+  margin-top: var(--space-1);
+  font-size: 15px;
+  cursor: pointer;
+}
+
 .chamber {
   cursor: pointer;
 }
@@ -209,6 +219,10 @@
 }
 
 @media (pointer: coarse) {
+  .signs {
+    min-height: 42px;
+  }
+
   .row {
     min-height: 42px;
   }

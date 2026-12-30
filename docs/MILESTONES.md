@@ -1111,6 +1111,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-22 A fészek áttekintője** · `m8-22-nest-overview` ([ADR-0168](adr/0168-a-feszek-attekintoje.md))
   - „Fészek” lap térképpel, mérőkkel és a kamrák listájával; felirat minden kamra fölött; a királynő lapja a valódi foglaltságot írja.
   - Kipróbálás: a lenti sávban megnyitod a „Fészek” lapot, rákattintasz egy kamrára, majd a fészekben egy kamra feliratára.
+- [x] **M8-22c Csendesebb feliratok** · `m8-22c-quiet-signs`
+  - Felirat csak a kiválasztott kamra fölött van; a „Fészek” lap kapcsolója mindet megmutatja.
+  - Kipróbálás: a fészekben rákattintasz egy kamrára, majd a „Fészek” lapon bekapcsolod a feliratokat.
 - [ ] **M8-23 Pihenőkamra és átalakítás** · `m8-23-rest-chamber`
   - Új kamratípus, amely sokkal több hangyának ad helyet; egy meglévő kamra új célt kaphat, a tartalmát előbb kihordják. Új mentési séma.
   - Kipróbálás: egy üres fiókakamrát pihenőkamrává alakítasz, és nézed, ahogy nő a hangyák helye.

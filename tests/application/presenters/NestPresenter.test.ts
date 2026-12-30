@@ -1,5 +1,6 @@
 import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
 import { ChamberController } from '@application/controllers/ChamberController';
+import { SettingsController } from '@application/controllers/SettingsController';
 import type { DigMarkInfo } from '@application/diggingInfo';
 import { NestPresenter } from '@application/presenters/NestPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
@@ -43,7 +44,10 @@ function open(info = NEST, ants = 118, marks: readonly DigMarkInfo[] = []) {
     Digging: { version: 3, marks },
   };
   const port = { query: ({ type }: { type: string }) => answers[type] ?? null };
-  const controller = new ChamberController(port as unknown as SimulationPort);
+  const controller = new ChamberController(
+    port as unknown as SimulationPort,
+    new SettingsController(port as unknown as SimulationPort, null),
+  );
   const presenter = new NestPresenter(port as unknown as SimulationPort, controller);
   presenter.refresh();
   return { controller, presenter, nest: presenter.getSnapshot() };

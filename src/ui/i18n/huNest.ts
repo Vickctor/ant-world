@@ -3,6 +3,8 @@ export const HU_NEST = {
   title: 'Fészek',
   count: '{count} kamra',
   map: 'A fészek metszete a kamrákkal',
+  signs: 'Feliratok minden kamra fölött',
+  signsHint: 'Kikapcsolva csak a kiválasztott kamra fölött látszik felirat.',
   room: 'Mennyi hely van?',
   gauge: {
     ants: 'Hangyák',

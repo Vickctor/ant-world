@@ -25,13 +25,15 @@ export interface NestViewModel {
   readonly advice: NestAdvice | null;
   /** The chamber whose card is open. */
   readonly opened: number | null;
+  /** Every chamber has its sign, not only the open one. */
+  readonly allSigns: boolean;
   /** Changes with the soil dug: the tunnels are drawn anew. */
   readonly dugVersion: number;
 }
 
 const NONE: NestViewModel = {
   ...{ available: false, count: 0, gauges: [], groups: [], marks: [] },
-  ...{ advice: null, opened: null, dugVersion: -1 },
+  ...{ advice: null, opened: null, allSigns: false, dugVersion: -1 },
 };
 
 /**
@@ -63,6 +65,7 @@ export class NestPresenter extends Presenter<NestViewModel> {
       marks,
       advice: nestAdvice(gauges, marks),
       opened: this.#controller.opened,
+      allSigns: this.#controller.allSigns,
       dugVersion: digging?.version ?? 0,
     };
   }

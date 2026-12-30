@@ -13,10 +13,11 @@ const SOUND = {
   calmMotion: false,
   sparing: true,
   halfRate: false,
+  chamberSigns: false,
   forestNewsRead: false,
 } as const;
 /** What of it the settings page shows. */
-const { forestNewsRead: _, qualityFrom: __, ...REST } = SOUND;
+const { forestNewsRead: _, qualityFrom: __, chamberSigns: ___, ...REST } = SOUND;
 const SHOWN = { ...REST, automatic: false, needsReload: false };
 
 /** The colony's name and mode, shown with the settings (M2-03). */
@@ -158,6 +159,16 @@ describe('SettingsController', () => {
     expect(controller.calmMotion).toBe(true);
     expect(store.saved.at(-1)).toMatchObject({ calmMotion: true });
     expect(new SettingsPresenter(fake, controller).getSnapshot().calmMotion).toBe(true);
+  });
+
+  it('keeps the wish for a sign over every chamber on the device (ADR-0168)', () => {
+    const { fake } = port({ follow: true });
+    const store = new MemoryStore({ quality: 'medium', notes: true, crewUnit: 'count', ...SOUND });
+    const controller = new SettingsController(fake, store);
+    controller.setChamberSigns(false);
+    expect(store.saved).toEqual([]);
+    controller.setChamberSigns(true);
+    expect(new SettingsController(fake, store).chamberSigns).toBe(true);
   });
 
   it('remembers on the device that the news of the forest was read (M7-02c3)', () => {

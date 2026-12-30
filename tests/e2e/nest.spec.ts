@@ -16,6 +16,15 @@ test('the nest is on one page', async ({ page }) => {
   await expect(panel).toBeVisible();
   await panel.getByRole('button', { name: /cukor/ }).first().click();
   await expect(page.getByTestId('chamber-card')).toHaveAttribute('data-use', 'store');
+
+  // Only the picked chamber has a sign, until all are asked for.
+  const signs = page.locator('[data-testid^="chamber-sign-"]');
+  await expect(signs).toHaveCount(1);
+  await page.getByTestId('nest-signs-toggle').check();
+  await expect.poll(() => signs.count()).toBeGreaterThan(1);
+  await page.screenshot({ path: 'test-results/nest-signs-all.png' });
+  await page.getByTestId('nest-signs-toggle').uncheck();
+  await expect(signs).toHaveCount(1);
   await page.screenshot({ path: 'test-results/nest-panel.png' });
 
   // The way to a new chamber leads to the buildings.
