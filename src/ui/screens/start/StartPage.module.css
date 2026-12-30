@@ -1,0 +1,147 @@
+.screen {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  overflow: hidden auto;
+  color: var(--cream);
+  background: radial-gradient(circle at 50% 40%, var(--bark-mid), var(--bark) 75%);
+}
+
+.profile {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+}
+
+.middle {
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(26rem, 100%);
+  margin-bottom: 6vh;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 3.4rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.greeting {
+  margin: 0 0 var(--space-6);
+  font-size: var(--text-lg);
+  color: var(--cream-soft);
+}
+
+.continue {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-4) var(--space-6);
+  color: var(--ink);
+  text-align: left;
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border: 0;
+  border-radius: 14px;
+  box-shadow: var(--paper-frame);
+  cursor: pointer;
+}
+
+.continue:hover {
+  background: var(--paper);
+}
+
+.action {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--leaf);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.colony {
+  font-family: var(--font-heading);
+  font-size: 1.7rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.saved {
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
+.newGame,
+.confirm button {
+  padding: var(--space-2) var(--space-6);
+  color: var(--cream);
+  background: var(--bark-button);
+  border: 2px solid var(--bark-frame);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.newGame {
+  width: 100%;
+  margin-top: var(--space-3);
+  font-weight: 700;
+}
+
+.newGame:hover {
+  border-color: var(--gold);
+}
+
+.confirm {
+  margin-top: var(--space-3);
+  text-align: center;
+}
+
+.confirm p {
+  margin: 0 0 var(--space-3);
+}
+
+.confirm button + button {
+  margin-left: var(--space-2);
+  background: none;
+}
+
+.confirm button:hover {
+  border-color: var(--gold);
+}
+
+.failed {
+  margin: var(--space-3) 0 0;
+  color: var(--gauge-low);
+}
+
+.hill {
+  position: absolute;
+  bottom: -12px;
+  left: 50%;
+  width: min(44rem, 100%);
+  pointer-events: none;
+  opacity: 0.85;
+  transform: translateX(-50%);
+}
+
+.screen :focus-visible {
+  outline-color: var(--gold);
+}
+
+/* A low window: the mound gives its place to the buttons. */
+@media (max-height: 620px) {
+  .hill {
+    display: none;
+  }
+
+  .title {
+    font-size: 2.4rem;
+  }
+}

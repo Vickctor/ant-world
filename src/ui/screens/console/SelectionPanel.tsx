@@ -2,24 +2,12 @@ import type { AntCardViewModel } from '@application/presenters/AntCardPresenter'
 import type { PreyViewModel } from '@application/presenters/PreyPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ReactNode } from 'react';
-import antPortrait from '../../assets/console/portrait_ant.jpg';
-import caterpillarPortrait from '../../assets/console/portrait_cat.jpg';
-import queenPortrait from '../../assets/console/portrait_queen.jpg';
-import spiderPortrait from '../../assets/console/portrait_spider.jpg';
+import { PORTRAITS, type PortraitKind } from '../../components/portraits';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
 import type { CommandIcon } from './commandIcons';
 import { IconWell } from './IconWell';
 import styles from './SelectionPanel.module.css';
-
-export const PORTRAITS = {
-  ant: antPortrait,
-  queen: queenPortrait,
-  spider: spiderPortrait,
-  caterpillar: caterpillarPortrait,
-} as const;
-
-export type PortraitKind = keyof typeof PORTRAITS;
 
 export interface SelectionPanelProps {
   /** What a tool asks for right now: a click in the garden, a squad's plan. */

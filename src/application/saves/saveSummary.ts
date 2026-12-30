@@ -1,3 +1,4 @@
+import { MS_PER_DAY } from '@domain/core/units';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { SaveGame } from '@domain/sim/SaveGame';
 
@@ -6,6 +7,8 @@ export interface SaveSummary {
   /** Empty: the colony has no name (a save from before M2-03). */
   readonly colonyName: string;
   readonly difficulty: DifficultyId;
+  /** The colony's day, from 1, as the top bar counts it. */
+  readonly day: number;
   readonly workers: number;
   /** Eggs, larvae and pupae together. */
   readonly brood: number;
@@ -26,6 +29,7 @@ export function summarizeSave(game: SaveGame): SaveSummary {
   return {
     colonyName: game.config.colonyName,
     difficulty: game.config.difficulty,
+    day: Math.floor(game.time.bioMs / MS_PER_DAY) + 1,
     workers,
     brood,
     queen,

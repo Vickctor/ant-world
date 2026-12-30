@@ -1,3 +1,4 @@
+import type { ProfileController } from '@application/controllers/ProfileController';
 import { settleQuality } from '@application/deviceTier';
 import type { NewGameChoice } from '@application/newGame';
 import type { SettingsStore } from '@application/ports/SettingsStore';
@@ -14,7 +15,7 @@ import { StartNotice } from '@ui/screens/StartNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
-import { browserPlatform, browserSettings } from './browserPlatform';
+import { browserPlatform, browserProfile, browserSettings } from './browserPlatform';
 import { chooseGame, type Loaded } from './chooseGame';
 import { feedbackFacts } from './feedbackFacts';
 import { GameContainer } from './GameContainer';
@@ -25,6 +26,7 @@ import { nameOffers } from './nameOffers';
 import { leaveNewGameRequest } from './newGameRequest';
 import type { GameView } from './scene/GameView';
 import { startScreens } from './startScreens';
+import { reloadStraightOn } from './straightOn';
 
 /** One colony per browser profile: every tab asks for this lock (ADR-0018). */
 const TAB_LOCK = 'hangyavilag-colony';
@@ -39,8 +41,8 @@ const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 type Show = (node: ReactNode) => void;
 
 /**
- * Starts the game: waits for this tab's turn, loads the save, asks about a new colony where
- * there is none (M2-03), then runs and saves the colony. A save that cannot be loaded stops
+ * Starts the game: waits for this tab's turn, loads the save, asks on the start page
+ * whether to go on with it (MF-02a), or about a new colony where there is none (M2-03), then runs and saves the colony. A save that cannot be loaded stops
  * the start, so it is never overwritten.
  */
 export async function startGame(root: HTMLElement): Promise<void> {
@@ -54,7 +56,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const lease = await tabTurn(show);
 
   const { repository, loaded } = await loadSave();
-  const options = await chooseGame(launch, loaded, startScreens(show, repository));
+  const profile = browserProfile();
+  const options = await chooseGame(launch, loaded, startScreens(show, repository, profile));
   if (!options) return;
 
   const settings = browserSettings();
@@ -62,7 +65,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const game = createGame(options, repository, settings);
   if (scene3d) show(<LoadingScreen stage="code" />);
   const { view, scene } = await sceneOf(game, scene3d, launch);
-  const screen = gameScreen(game, view, scene, machine);
+  const screen = gameScreen(game, view, scene, machine, profile);
   const stopSaving = saveOnLeaving(game);
   // The 3D view warms up first (shaders), so its long first frame is not taken for an
   // absence; a view that takes too long, or fails, does not hold the colony up.
@@ -105,6 +108,7 @@ function gameScreen(
   view: GameView | null,
   scene: ReactNode,
   machine: BrowserMachine,
+  profile: ProfileController,
 ): ReactNode {
   return (
     <GameScreen
@@ -115,7 +119,8 @@ function gameScreen(
       names={nameOffers()}
       onNewGame={(choice) => void startOver(game, choice)}
       onDebugColony={(workers) => void debugColony(game, workers)}
-      onReload={() => window.location.reload()}
+      onReload={reloadStraightOn}
+      profile={{ profile, onToStart: () => window.location.reload() }}
       softwareDrawing={machine.software && !game.debug}
       feedback={feedbackFacts(game, machine, view)}
     />

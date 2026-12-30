@@ -3,6 +3,7 @@ import type { LoadResult, SaveProblem } from '@application/ports/SaveRepository'
 import type { GameOptions, ResumedGame } from './gameOptions';
 import { type LaunchOptions, randomSeed } from './launchOptions';
 import { takeNewGameRequest } from './newGameRequest';
+import { takeStraightOn } from './straightOn';
 
 /** What the start learnt from the save repository. */
 export interface Loaded {
@@ -10,8 +11,16 @@ export interface Loaded {
   readonly loadMs: number;
 }
 
+/** The saved colony the start can go on with. */
+export type SavedGame = Extract<LoadResult, { readonly kind: 'loaded' }>;
+
 /** What the start may put on the screen while it decides. */
 export interface StartScreens {
+  /**
+   * The start page over a saved colony (MF-02a). Gives the new colony the player chose there,
+   * once the saved one is put aside, or null to go on with the saved one.
+   */
+  welcome(saved: SavedGame): Promise<NewGameChoice | null>;
   /** Shows the new-game dialog, and gives what the player chose in it. */
   askNewGame(): Promise<NewGameChoice>;
   /**
@@ -24,9 +33,10 @@ export interface StartScreens {
 /**
  * Which game starts (M2-03, ADR-0035), in this order: the new colony the player just asked for
  * from a running game; the one the debug URL asks for (no dialog, no name: the same URL gives
- * the same game); the saved one; and with no save the one the new-game dialog decides. When
- * the save does not load, the restore page decides (M2-04); null when the page starts again
- * with a copy brought back. Nothing is written before the player chooses.
+ * the same game); the saved one, if the player goes on with it on the start page (MF-02a); and
+ * with no save the one the new-game dialog decides. When the save does not load, the restore
+ * page decides (M2-04); null when the page starts again with a copy brought back. Nothing is
+ * written before the player chooses.
  */
 export async function chooseGame(
   launch: LaunchOptions,
@@ -47,6 +57,10 @@ export async function chooseGame(
     return choice ? newGame(launch, choice) : null;
   }
   if (result.kind === 'loaded') {
+    // The debug URL and a reload the game asked for go straight on.
+    const straightOn = takeStraightOn() || launch.debug;
+    const choice = straightOn ? null : await screens.welcome(result);
+    if (choice) return newGame(launch, choice);
     const resume: ResumedGame = {
       game: result.game,
       copy: result.copy,

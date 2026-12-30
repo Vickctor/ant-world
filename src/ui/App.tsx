@@ -51,6 +51,7 @@ import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import type { PlantCardProps } from './screens/PlantCard';
 import type { PreyCardProps } from './screens/PreyCard';
+import { ProfileMenu, type ProfileMenuProps } from './screens/profile/ProfileMenu';
 import { QueenPanel, type QueenPanelProps } from './screens/queen/QueenPanel';
 import { QueenPick } from './screens/queen/QueenPick';
 import type { ReturnProps } from './screens/ReturnDecisions';
@@ -105,6 +106,8 @@ export interface AppProps {
   readonly squads?: ActionsProps;
   /** The settings (M1-12); omitted where there is nothing to set. */
   readonly settings?: Omit<SettingsMenuProps, 'onNewColony' | 'saves'>;
+  /** The player's profile, top right (MF-02a). */
+  readonly profile?: ProfileMenuProps | undefined;
   /** The saves page (M2-04), opened from the settings; omitted where nothing is saved. */
   readonly saves?: {
     readonly presenter: ViewModelSource<SavesViewModel>;
@@ -225,7 +228,7 @@ export function App(props: AppProps) {
   );
 }
 
-/** The top bar: the clock and speeds, the sound and the settings. */
+/** The top bar: the clock and speeds, the sound, the settings and the player. */
 function Top(props: { app: AppProps; onNewColony: (() => void) | undefined; onSaves: () => void }) {
   const { app } = props;
   const { settings, saves } = app;
@@ -240,6 +243,7 @@ function Top(props: { app: AppProps; onNewColony: (() => void) | undefined; onSa
           {settings && (
             <SettingsMenu {...settings} onNewColony={props.onNewColony} saves={savesStatus} />
           )}
+          {app.profile && <ProfileMenu {...app.profile} />}
         </>
       }
     />

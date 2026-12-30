@@ -1,8 +1,10 @@
+import { ProfileController } from '@application/controllers/ProfileController';
 import type { SaveArchive } from '@application/ports/SaveArchive';
 import type { SaveRepository } from '@application/ports/SaveRepository';
 import type { SettingsStore } from '@application/ports/SettingsStore';
 import { WebAudioService } from '@infrastructure/audio/WebAudioService';
 import { BrowserStoragePersistence } from '@infrastructure/persistence/BrowserStoragePersistence';
+import { LocalProfileStore } from '@infrastructure/settings/LocalProfileStore';
 import {
   type KeyValueStorage,
   LocalSettingsStore,
@@ -11,6 +13,7 @@ import { BrowserCalendar } from '@infrastructure/time/BrowserCalendar';
 import { BrowserWallClock } from '@infrastructure/time/BrowserWallClock';
 import { RafFrameScheduler } from '@infrastructure/time/RafFrameScheduler';
 import type { Platform } from './gameOptions';
+import { reloadStraightOn } from './straightOn';
 
 /**
  * The browser's clocks and frames; `saves` is the repository the boot loaded from, which also
@@ -26,7 +29,7 @@ export function browserPlatform(
     saves,
     archive: saves,
     persistence: new BrowserStoragePersistence(),
-    reload: () => window.location.reload(),
+    reload: reloadStraightOn,
     calendar: new BrowserCalendar(),
     settings,
     audio: browserAudio(),
@@ -36,6 +39,11 @@ export function browserPlatform(
 /** This device's settings, in the browser's local storage. */
 export function browserSettings(): SettingsStore {
   return new LocalSettingsStore(browserStorage());
+}
+
+/** The player's profile on this device (MF-02a): of the start page and of the game alike. */
+export function browserProfile(): ProfileController {
+  return new ProfileController(new LocalProfileStore(browserStorage()));
 }
 
 /** What lets the page sound: a mouse at its press, a finger only when it is lifted (M8-16). */

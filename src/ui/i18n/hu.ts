@@ -16,6 +16,7 @@ import { HU_MISSIONS } from './huMissions';
 import { HU_NATURE } from './huNature';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
+import { HU_PROFILE, HU_START_PAGE } from './huProfile';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_REASONS } from './huReasons';
 import { HU_RETURNS } from './huReturns';
@@ -914,6 +915,8 @@ export const hu = {
   rescue: HU_RESCUE,
   stats: HU_STATS,
   layout: HU_CONSOLE,
+  profile: HU_PROFILE,
+  startPage: HU_START_PAGE,
   units: {
     days: '{count} nap',
     hours: '{count} óra',

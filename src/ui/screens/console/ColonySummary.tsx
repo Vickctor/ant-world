@@ -1,11 +1,12 @@
 import type { DirectivesViewModel } from '@application/presenters/DirectivesPresenter';
 import type { HudViewModel } from '@application/presenters/HudPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { PORTRAITS } from '../../components/portraits';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import styles from './ColonySummary.module.css';
-import { Picked, PORTRAITS } from './SelectionPanel';
+import { Picked } from './SelectionPanel';
 
 const NO_DIRECTIVES: ViewModelSource<DirectivesViewModel | null> = {
   subscribe: () => () => {},
