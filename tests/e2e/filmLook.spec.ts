@@ -12,8 +12,17 @@ test('the film look draws the garden and the nest', async ({ page }) => {
     if (pathname.includes('/film/')) files.set(pathname, response.status());
   });
 
+  // Over a network the pictures come after the first frame.
+  await page.route('**/film/*.webp', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3_000));
+    await route.continue();
+  });
+
   await page.goto(`${GAME}&look=film`);
   await expect(page.getByTestId('view-switch')).toBeVisible();
+  await expect(page.getByTestId('debug-triangles')).toHaveAttribute('data-value', /^\d{4,}$/, {
+    timeout: 20_000,
+  });
   await page.getByTestId('view-to-slice').click();
   await expect.poll(() => [...files.keys()]).toContain('/film/ant.bin');
   await expect.poll(() => [...files.keys()]).toContain('/film/wall.webp');
