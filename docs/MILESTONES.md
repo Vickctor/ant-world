@@ -1091,6 +1091,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Kipróbálás: tableten megnyitod a játékot, közelítesz, osztagot küldesz, kamrát jelölsz.
 - [x] **M8-16b Tele készletkamra, kamra a homokban** · `fix-stores-and-deep-chambers` ([ADR-0161](adr/0161-kamra-a-nedves-homokban.md))
   - A megtelt készletkamra tele látszik, külön cukor- és fehérjekupaccal; a homokrétegbe és alá is jelölhető kamra.
+- [x] **M8-18 A növényi élelem jelölése** · `m8-18-food-marks` ([ADR-0162](adr/0162-novenyi-elelem-jelolese.md))
+  - A megtalált gyümölcs, makk, mogyoró és mag fölött messziről is látható, kattintható tű áll, mint a rovarok fölött.
+  - Kipróbálás: nyáron vagy ősszel kizoomolsz, rákattintasz egy rózsaszín gyümölcsös tűre, és osztagot küldesz érte.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.
