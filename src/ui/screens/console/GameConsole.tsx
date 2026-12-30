@@ -121,6 +121,7 @@ function Dock({ app, ui }: { app: AppProps; ui: AppUi }) {
     <ConsoleDock
       upgrades={upgrades}
       buildings={Boolean(directives?.dig || upgrades)}
+      queen={Boolean(journal)}
       page={ui.page}
       onPage={ui.setPage}
       book={
@@ -163,7 +164,7 @@ function Selection({ app, ui }: { app: AppProps; ui: AppUi }) {
         <ColonySummary
           hud={app.hud}
           directives={app.directives?.panel}
-          onQueen={app.journal && (() => ui.openBook('queen'))}
+          onQueen={app.journal && ui.openQueen}
         />
       }
     />

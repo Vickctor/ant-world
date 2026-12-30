@@ -30,6 +30,8 @@ export interface RegionCrowdOptions {
   readonly lookRow?: number;
   /** They carry bites in their mandibles (the ants). */
   readonly carries?: boolean;
+  /** Their bodies are this many times as long as the pick's (the queen's model): 1 if left out. */
+  readonly bodyScale?: number;
   /** Its antennae and jaws can be moved by themselves (`gesture`): the player's own ant. */
   readonly gestures?: boolean;
   /** When the levels of detail hand over (M1-11). */
@@ -63,6 +65,10 @@ export class RegionCrowd {
   #lod: CrowdLod | null = null;
   #shown = 0;
   #pickedPx = Number.POSITIVE_INFINITY;
+  /** The last pick's target with this crowd's body size. */
+  readonly #pickTarget: { -readonly [K in keyof PickTarget]: PickTarget[K] } = {
+    ...{ ndcX: 0, ndcY: 0, widthPx: 1, heightPx: 1, minRadiusPx: 0, bodyRadiusMm: 0 },
+  };
   /** The ant left out (M9-02): the one the player is in; −1: none. */
   hidden = -1;
 
@@ -104,7 +110,10 @@ export class RegionCrowd {
     return this.#views.length;
   }
 
-  /** How far (px) from the pointer the last `pick` found its ant; ∞ when it found none. */
+  /**
+   * How far (px) from the pointer the last `pick` found its ant, for its body's size: of two
+   * as far, the larger is nearer (M8-21); ∞ when it found none.
+   */
   get pickedPx(): number {
     return this.#pickedPx;
   }
@@ -114,6 +123,10 @@ export class RegionCrowd {
    */
   pick(camera: Camera, target: PickTarget): number {
     this.#pickedPx = Number.POSITIVE_INFINITY;
+    const { bodyScale = 1 } = this.#options;
+    const own = this.#pickTarget;
+    Object.assign(own, target);
+    own.bodyRadiusMm = target.bodyRadiusMm * bodyScale;
     const writer = this.#writer;
     if (!writer || writer.written === 0) return -1;
     const toClip = this.#toClip
@@ -130,7 +143,7 @@ export class RegionCrowd {
         INSTANCE_LAYOUT,
         toClip,
         camera.projectionMatrix.elements[5] ?? 1,
-        target,
+        own,
         this.#hit,
       );
       if (n >= 0 && this.#hit.px < bestPx) {
@@ -138,7 +151,7 @@ export class RegionCrowd {
         bestPx = this.#hit.px;
       }
     }
-    this.#pickedPx = bestPx;
+    this.#pickedPx = bestPx / bodyScale;
     return best;
   }
 

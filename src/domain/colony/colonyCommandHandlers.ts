@@ -4,7 +4,7 @@ import { MS_PER_DAY } from '../core/units';
 import { PROJECT_COMMAND_HANDLERS } from '../projects/projectCommandHandlers';
 import type { CommandHandlers } from '../sim/CommandHandler';
 import { antId, isAntName } from './Ant';
-import { BROOD_STAGES, type BroodStage } from './Brood';
+import { BROOD_STAGES, type BroodStage, NO_SITE, STAGE_EGG } from './Brood';
 import { FAVOURITE_COMMAND_HANDLERS } from './favouriteCommandHandlers';
 import { REARING_COMMAND_HANDLERS } from './rearingCommandHandlers';
 import { RESOURCES } from './Stores';
@@ -82,12 +82,14 @@ export const COLONY_COMMAND_HANDLERS = {
     },
     apply(state, command) {
       const colony = state.colony;
-      // Where the queen lays (M2-02): the nurses carry them on to their stage's chamber.
+      // On the eggs' pile (M2-02): the nurses carry them on to their stage's chamber. The queen
+      // may be out for a walk (M8-21).
+      const pile = colony?.brood.siteOf(STAGE_EGG) ?? NO_SITE;
       colony?.brood.add(
         BROOD_STAGES.indexOf(command.stage),
         command.count,
         state.clock.bioMs,
-        colony.queen?.chamber ?? 0,
+        pile === NO_SITE ? (colony.queen?.chamber ?? 0) : pile,
       );
     },
   },
@@ -118,6 +120,8 @@ export const COLONY_COMMAND_HANDLERS = {
   | 'SetFavourite'
   | 'SetLayingPace'
   | 'SetSoldierRearing'
+  | 'SetQueenFirst'
+  | 'SetQueenEscort'
   | 'DebugAddWaste'
   | 'DebugLoseQueen'
   | 'DebugAddBrood'

@@ -12,13 +12,15 @@ import styles from './ConsoleDock.module.css';
 import type { CommandIcon } from './commandIcons';
 
 /** The pages the dock opens over the scene (ADR-0105). */
-export type DockPage = 'upgrades' | 'buildings' | null;
+export type DockPage = 'upgrades' | 'buildings' | 'queen' | null;
 
 export interface ConsoleDockProps {
   /** The upgrades, for the points on their button; omitted where none can be made. */
   readonly upgrades?: ViewModelSource<UpgradesViewModel>;
   /** Whether the buildings page can open. */
   readonly buildings: boolean;
+  /** Whether the queen's panel can open (M8-21). */
+  readonly queen?: boolean;
   readonly page: DockPage;
   readonly onPage: (page: DockPage) => void;
   /** The field journal, with what it has unread; omitted where there is none. */
@@ -39,11 +41,12 @@ export interface ConsoleDockProps {
 
 /**
  * The console's pages, at its right end above the commands (ADR-0105, M5-02j): the upgrades with
- * their points, the buildings, the field journal and the favourite ants.
+ * their points, the buildings, the queen, the field journal and the favourite ants.
  */
 export function ConsoleDock({
   upgrades,
   buildings,
+  queen,
   page,
   onPage,
   book,
@@ -66,6 +69,16 @@ export function ConsoleDock({
           open={page === 'buildings'}
           testId="buildings-sheet-open"
           onClick={toggle('buildings')}
+        />
+      )}
+      {queen && (
+        <DockButton
+          icon="queen"
+          label={t('layout.dock.queen')}
+          hint={t('layout.dock.queenHint')}
+          open={page === 'queen'}
+          testId="queen-panel-toggle"
+          onClick={toggle('queen')}
         />
       )}
       {book && <BookButton {...book} />}

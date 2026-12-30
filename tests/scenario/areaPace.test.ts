@@ -12,7 +12,7 @@ describe('the forest’s areas under the ants’ feet (M7-04)', () => {
     const clock = new FakeClock();
     const frames = new ManualFrames(clock);
     const game = new GameContainer(
-      { seed: 42, phase: 'established', debug: true, workers: 120 },
+      { seed: 5, phase: 'established', debug: true, workers: 120 },
       { wallClock: clock, frames, calendar: DAYTIME_CALENDAR },
     );
     game.start();

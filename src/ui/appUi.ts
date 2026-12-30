@@ -10,9 +10,11 @@ export interface AppUi {
   readonly setBook: (book: BookState) => void;
   readonly toggleBook: () => void;
   readonly openBook: (tab: JournalTab) => void;
-  /** The page the dock opened: the upgrades or the buildings. */
+  /** The page the dock opened: the upgrades, the buildings or the queen's panel. */
   readonly page: DockPage;
   readonly setPage: (page: DockPage) => void;
+  /** Opens the queen's panel (M8-21), the journal put away. */
+  readonly openQueen: () => void;
   /** The meter whose explanation is open. */
   readonly gauge: NeedMeter['kind'] | null;
   readonly setGauge: (kind: NeedMeter['kind'] | null) => void;
@@ -32,9 +34,13 @@ export function useAppUi(): AppUi {
   const [focus, setFocus] = useState<MoundFocus | null>(null);
   const toggleBook = useCallback(() => setBook((last) => ({ ...last, open: !last.open })), []);
   const openBook = useCallback((tab: JournalTab) => setBook({ open: true, tab }), []);
+  const openQueen = useCallback(() => {
+    setBook((last) => ({ ...last, open: false }));
+    setPage('queen');
+  }, []);
   const toggleDetails = useCallback(() => setDetails((last) => !last), []);
   return {
-    ...{ book, setBook, toggleBook, openBook, page, setPage, gauge, setGauge },
+    ...{ book, setBook, toggleBook, openBook, page, setPage, openQueen, gauge, setGauge },
     ...{ details, toggleDetails, focus, setFocus },
   };
 }

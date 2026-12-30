@@ -23,7 +23,7 @@ export interface ChamberInfo {
   readonly radiusX: number;
   readonly radiusY: number;
   readonly depthMm: number;
-  /** The queen lives here. */
+  /** The queen is here now. */
   readonly queen: boolean;
   /** A brood chamber's young by stage, and how many fit there. */
   readonly young: (Readonly<Record<BroodStage, number>> & { readonly room: number }) | null;

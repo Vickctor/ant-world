@@ -15,7 +15,7 @@ const NO_DIRECTIVES: ViewModelSource<DirectivesViewModel | null> = {
 export interface ColonySummaryProps {
   readonly hud: ViewModelSource<HudViewModel>;
   readonly directives?: ViewModelSource<DirectivesViewModel>;
-  /** Opens the field journal at the queen's page. */
+  /** Opens the queen's panel. */
   readonly onQueen?: () => void;
 }
 

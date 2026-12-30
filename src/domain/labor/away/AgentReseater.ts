@@ -180,8 +180,7 @@ export class AgentReseater {
     this.#nurses(Math.round(colony.brood.nurses), plan, placed);
     for (let i = 0; i < agents.count; i++) {
       if (placed.has(agents.ids[i] ?? 0)) continue;
-      const spots =
-        agents.caste(i) === 'queen' ? queenFloor(places, colony.winterHome) : places.home;
+      const spots = agents.caste(i) === 'queen' ? queenFloor(places, colony) : places.home;
       if (spots.length > 0) this.#place(i, REGION_NEST, spots[rng.int(spots.length)] ?? 0);
     }
   }

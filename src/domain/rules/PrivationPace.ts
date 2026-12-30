@@ -3,6 +3,7 @@ import type { Colony } from '../colony/Colony';
 import { LACK_HUNGER, LACK_THIRST } from '../colony/Hardship';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { PrivationBalance } from './Privation';
+import { hungerPatience } from './queenCare';
 
 /**
  * How fast a game's ants walk (M2-03, ADR-0035), 0 … 1: slower the further the colony is into
@@ -29,7 +30,7 @@ export class PrivationPace {
     const scale = this.#difficulty.graceScale;
     const h = colony.hardship;
     const level = Math.max(
-      h.level(LACK_HUNGER, hunger.graceBioDays * scale * colony.projects.skills.patience),
+      h.level(LACK_HUNGER, hunger.graceBioDays * scale * hungerPatience(colony)),
       h.level(LACK_THIRST, thirst.graceBioDays * scale),
     );
     // The quarantine slows the work too (M10-03).

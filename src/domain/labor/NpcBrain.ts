@@ -267,7 +267,7 @@ export class NpcBrain {
     const kit = this.#kit;
     const agents = kit.agents;
     if (agents.caste(i) === 'queen') {
-      kit.wander(i, queenFloor(kit.places, ctx.colony.winterHome));
+      kit.wander(i, queenFloor(kit.places, ctx.colony));
       return;
     }
     // The player left it with a load (M9-02), or the game was loaded then: home with it.

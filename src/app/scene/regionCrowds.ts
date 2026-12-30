@@ -21,6 +21,9 @@ export const PREY_LOD: CrowdLodOptions = {
  */
 const ANT_LOD: CrowdLodOptions = { ...PREY_LOD, handoverPx: [150, 60, 20] };
 
+/** The queen's model is this many times as long as a worker's: her whole body can be picked. */
+const QUEEN_BODY_SCALE = 2;
+
 /**
  * Makes the colony's crowds: the ants of one region, drawn with the workers' model or the
  * queen's (M2-01); a caste sized 0 is left to the other crowd. `alone`: a single ant, the one
@@ -44,6 +47,7 @@ export function crowdMaker(
       capacity: alone ? 1 : capacity,
       casteScales,
       carries: true,
+      bodyScale: queen ? QUEEN_BODY_SCALE : 1,
       gestures: alone,
       lod: alone ? { ...lod, always: true } : lod,
     });

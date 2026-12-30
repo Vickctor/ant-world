@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { testColony } from '../../support/colonyFixtures';
 import { createState } from '../../support/testSimulation';
 
-const { SetLayingPace, SetSoldierRearing } = REARING_COMMAND_HANDLERS;
+const { SetLayingPace, SetSoldierRearing, SetQueenFirst, SetQueenEscort } =
+  REARING_COMMAND_HANDLERS;
 const ask = (pace: LayingPace) => ({ type: 'SetLayingPace', pace }) as const;
 
 describe('SetLayingPace', () => {
@@ -60,5 +61,23 @@ describe('SetSoldierRearing', () => {
       'invalid-value',
     );
     expect(SetSoldierRearing.validate(createState(), direct('few'))).toBe('not-found');
+  });
+});
+
+describe('the queen’s food and escort (M8-21)', () => {
+  it('are asked for once, within the escort’s size', () => {
+    const state = { ...createState(), colony: testColony() };
+    const first = (on: boolean) => ({ type: 'SetQueenFirst', on }) as const;
+    const escort = (nurses: number) => ({ type: 'SetQueenEscort', nurses }) as const;
+    expect(SetQueenFirst.validate(state, first(false))).toBe('no-change');
+    expect(SetQueenFirst.validate(state, first(true))).toBeNull();
+    SetQueenFirst.apply(state, first(true));
+    SetQueenEscort.apply(state, escort(2));
+    expect(state.colony.rearing).toMatchObject({ queenFirst: true, escort: 2 });
+    expect(SetQueenEscort.validate(state, escort(2))).toBe('no-change');
+    for (const bad of [-1, 1.5, 7]) {
+      expect(SetQueenEscort.validate(state, escort(bad))).toBe('invalid-value');
+    }
+    expect(SetQueenEscort.validate(createState(), escort(1))).toBe('not-found');
   });
 });

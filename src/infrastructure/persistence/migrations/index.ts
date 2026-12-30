@@ -73,6 +73,7 @@ import { V71_TO_V72 } from './v71ToV72';
 import { V72_TO_V73 } from './v72ToV73';
 import { V73_TO_V74 } from './v73ToV74';
 import { V74_TO_V75 } from './v74ToV75';
+import { V75_TO_V76 } from './v75ToV76';
 
 /**
  * Every migration, oldest first.
@@ -157,4 +158,5 @@ export const MIGRATIONS: readonly Migration[] = [
   V72_TO_V73,
   V73_TO_V74,
   V74_TO_V75,
+  V75_TO_V76,
 ];

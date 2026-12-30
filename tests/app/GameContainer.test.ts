@@ -201,24 +201,17 @@ describe('GameContainer', () => {
     expect(game.snapshots.current.antCount).toBe(13);
   });
 
-  it('keeps the queen in the brood chamber while the workers go in and out', () => {
+  it('keeps the queen in the nest, on her way between its chambers, while the workers go in and out', () => {
     const { game, frames } = boot({ phase: 'established' });
     const { moves } = game.work.labor;
     const countIn = (region: number) =>
       moves.region.subarray(0, moves.count).filter((r) => r === region).length;
-    const brood = zoneFor(game.world.zones, 'brood');
-    if (!brood) throw new Error('a brood chamber expected');
-    const voxel = 2;
-    const at = new Float32Array(3);
     let outside = 0;
     let inside = 0;
     for (let second = 0; second < 90; second++) {
       frames.frames(60);
       // The queen is the first ant.
       expect(moves.region[0]).toBe(REGION_NEST);
-      moves.position(0, at, 0);
-      expect(Math.abs((at[0] ?? 0) / voxel - brood.x)).toBeLessThan(brood.radiusX + 2);
-      expect(Math.abs((at[1] ?? 0) / voxel - brood.y)).toBeLessThan(brood.radiusY + 3);
       outside = Math.max(outside, countIn(REGION_SURFACE));
       inside = Math.max(inside, countIn(REGION_NEST) - 1);
     }

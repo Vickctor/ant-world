@@ -10,18 +10,19 @@ import { calibrationRun, type WorkSample } from '../support/calibration';
 const FULL = process.env.HV_CALIBRATE === 'full';
 const SEEDS = [7, 11, 23];
 /**
- * Ten workers bring so few loads in half an hour that one run alone strays by 30–50% either way
- * (16 seeds, M3-02b); their three seeds are added up. Three still stray: over 18 seeds they bring 1.19 × away (M7-04;
- * 1.33 × before it), so their food is held to a looser 35%.
- */
-const SMALL: readonly [workers: number, seeds: readonly number[]] = [10, SEEDS];
-/**
- * Fifty's seeds are added up too, twelve of them (M9): with seed 23 the scouts come upon the food by
+ * Fifty's seeds are added up, twelve of them (M9): with seed 23 the scouts come upon the food by
  * chance in 6 minutes or in 20, and one run alone strays by 50–70%, before the pool as well. So are
  * the larger colonies' three (M7): with 300 workers and seed 23 the walking scouts came upon the
  * apple in 5 minutes before the rotting log and in 25 after it; eight more seeds held 0.78–1.10.
  */
 const FIFTY = [...SEEDS, 1, 2, 3, 4, 5, 6, 8, 9, 10];
+/**
+ * Ten workers bring so few loads in half an hour that one run alone strays by 30–50% either way
+ * (16 seeds, M3-02b), and three added up still did: over 18 seeds they bring 1.19 × away (M7-04;
+ * 1.33 × before it), so their food is held to a looser 35%. Fifty's twelve are added up for them
+ * too (M8-21).
+ */
+const SMALL: readonly [workers: number, seeds: readonly number[]] = [10, FIFTY];
 const CASES: readonly (readonly [workers: number, seeds: readonly number[]])[] = FULL
   ? [SMALL, [50, FIFTY], [150, SEEDS], [300, SEEDS]]
   : [SMALL, [50, [11]]];
