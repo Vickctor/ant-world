@@ -1,5 +1,6 @@
 import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
 import { ChamberController } from '@application/controllers/ChamberController';
+import { SettingsController } from '@application/controllers/SettingsController';
 import type { DigMarkInfo } from '@application/diggingInfo';
 import { ChamberPresenter } from '@application/presenters/ChamberPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
@@ -39,7 +40,7 @@ function setup() {
     mould: null,
   };
   const port = { query: () => info } as unknown as SimulationPort;
-  const controller = new ChamberController(port);
+  const controller = new ChamberController(port, new SettingsController(port, null));
   return { food, controller, presenter: new ChamberPresenter(port, controller) };
 }
 
@@ -79,7 +80,7 @@ describe('why mould grows, on the card', () => {
     const mould = { wetFrom: 0.8, wasteMg, wasteFromMg: 185 };
     const info = { chambers: [store(here), brood(there)], treasury: null, mould };
     const port = { query: () => info } as unknown as SimulationPort;
-    const controller = new ChamberController(port);
+    const controller = new ChamberController(port, new SettingsController(port, null));
     const presenter = new ChamberPresenter(port, controller);
     controller.openAt(10, 10);
     return presenter.getSnapshot().card?.mould;
@@ -117,7 +118,7 @@ describe('the card of a marked chamber', () => {
       },
       send: (command: unknown) => sent.push(command),
     } as unknown as SimulationPort;
-    const controller = new ChamberController(port);
+    const controller = new ChamberController(port, new SettingsController(port, null));
     return { marks, sent, controller, presenter: new ChamberPresenter(port, controller) };
   }
 

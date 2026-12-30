@@ -113,6 +113,17 @@ export class SettingsController {
     this.#store?.save(this.#settings);
   }
 
+  /** A sign over every chamber, not only the picked one (ADR-0168); at once, kept on the device. */
+  get chamberSigns(): boolean {
+    return this.#settings.chamberSigns;
+  }
+
+  setChamberSigns(chamberSigns: boolean): void {
+    if (chamberSigns === this.#settings.chamberSigns) return;
+    this.#settings = { ...this.#settings, chamberSigns };
+    this.#store?.save(this.#settings);
+  }
+
   /** Whether the player read that the garden is a forest now (M7-02c3); kept on the device. */
   get forestNewsRead(): boolean {
     return this.#settings.forestNewsRead;

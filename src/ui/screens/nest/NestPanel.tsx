@@ -23,6 +23,8 @@ export interface NestPanelProps {
   readonly picture: AntMapNest;
   /** Goes to a chamber in the nest and opens its card. */
   readonly onShow: (id: number) => void;
+  /** Puts a sign over every chamber, or only over the open one. */
+  readonly onSigns: (on: boolean) => void;
   /** Opens the buildings, where a new chamber is marked; omitted where nothing is dug. */
   readonly onDig?: (() => void) | undefined;
   readonly onClose: () => void;
@@ -33,7 +35,8 @@ export interface NestPanelProps {
  * how much room the ants, the young and the food have, what to dig for next, and every chamber
  * by its kind.
  */
-export function NestPanel({ overview, picture, onShow, onDig, onClose }: NestPanelProps) {
+export function NestPanel(props: NestPanelProps) {
+  const { overview, picture, onShow, onSigns, onDig, onClose } = props;
   const nest = useViewModel(overview);
   useEscape(onClose);
   return (
@@ -56,6 +59,15 @@ export function NestPanel({ overview, picture, onShow, onDig, onClose }: NestPan
       </header>
       <div className={sheet.panel}>
         <NestMap nest={nest} picture={picture} onShow={onShow} />
+        <label className={styles.signs} title={t('nest.signsHint')}>
+          <input
+            type="checkbox"
+            checked={nest.allSigns}
+            onChange={(event) => onSigns(event.currentTarget.checked)}
+            data-testid="nest-signs-toggle"
+          />
+          {t('nest.signs')}
+        </label>
         <h3 className={`${sheet.heading} ${styles.roomHeading}`}>{t('nest.room')}</h3>
         <ul className={styles.gauges}>
           {nest.gauges.map((gauge) => (

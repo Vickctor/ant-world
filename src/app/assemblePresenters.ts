@@ -166,9 +166,9 @@ export function assemblePresenters(
   const viewPresenter = new ViewPresenter(views);
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
-  const [chamber, prey, ground] = [chamberCard(port), preyCard(port), groundCards(port)];
-  const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const settings = new SettingsController(port, platform.settings ?? null);
+  const [chamber, prey, ground] = [chamberCard(port, settings), preyCard(port), groundCards(port)];
+  const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
     fillingFrom: COLONY_ROOM.fillingFrom,
@@ -217,8 +217,8 @@ export function assemblePresenters(
 }
 
 /** The card of the nest's chambers (M3-02c). */
-function chamberCard(port: SimulationPort): Presenters['chamber'] {
-  const controller = new ChamberController(port);
+function chamberCard(port: SimulationPort, settings: SettingsController): Presenters['chamber'] {
+  const controller = new ChamberController(port, settings);
   const presenter = new ChamberPresenter(port, controller);
   return { controller, presenter, overview: new NestPresenter(port, controller) };
 }

@@ -8,6 +8,7 @@ const REST = {
   calmMotion: false,
   sparing: true,
   halfRate: false,
+  chamberSigns: false,
   forestNewsRead: false,
 } as const;
 const SOUND = { ...REST, qualityFrom: 'default' } as const;

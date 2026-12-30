@@ -56,6 +56,7 @@ export class LocalSettingsStore implements SettingsStore {
       calmMotion: typeof calm === 'boolean' ? calm : DEFAULT_DEVICE_SETTINGS.calmMotion,
       sparing: saved?.sparing !== false,
       halfRate: saved?.halfRate === true,
+      chamberSigns: saved?.chamberSigns === true,
       forestNewsRead: forestNews === true,
     };
   }

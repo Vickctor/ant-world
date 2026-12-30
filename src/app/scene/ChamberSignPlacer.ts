@@ -84,6 +84,7 @@ export class ChamberSignPlacer {
     const y = ((1 - ndcY) * this.#heightPx) / 2;
     const slack = (reach - 1) * SIGN.gapPx;
     for (const { id, rows, xPx, yPx } of this.#signs) {
+      if (!this.#controller?.hasSign(id)) continue;
       const height = Math.max(SIGN.leastPx, rows * SIGN.rowPx + SIGN.edgePx);
       const up = yPx - y;
       if (Math.abs(x - xPx) > SIGN.halfPx + slack) continue;
