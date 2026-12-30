@@ -59,14 +59,21 @@ function boot(resume?: SaveGame) {
 }
 
 describe('chambers', () => {
-  it('marks a chamber where the soil holds, refuses one where it would not, and the dug one becomes a zone', () => {
+  it('marks a chamber in the sand and below it, refuses one too near, and the dug one becomes a zone', () => {
     const { game, frames } = boot();
     const refused: DomainEvent[] = [];
     game.port.on('CommandRejected', (event) => refused.push(event));
     game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 120, y: 39 });
     game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 120, y: 11 });
     frames.frames(2);
-    expect(refused).toMatchObject([{ type: 'CommandRejected', reason: 'unstable' }]);
+    // Both the damp sand and the clay under it carry a chamber (ADR-0161).
+    expect(refused).toEqual([]);
+    const sandy = game.port.query({ type: 'Digging' })?.marks[0];
+    expect(sandy).toMatchObject({ purpose: 'brood', x0: 114, y0: 36, x1: 126, y1: 42 });
+    game.port.send({ type: 'MarkChamber', purpose: 'brood', x: 120, y: 15 });
+    game.port.send({ type: 'ClearDigMark', markId: sandy?.id ?? -1 });
+    frames.frames(2);
+    expect(refused).toMatchObject([{ type: 'CommandRejected', reason: 'too-close' }]);
     const info = game.port.query({ type: 'Digging' });
     expect(info?.marks).toMatchObject([{ purpose: 'brood', x0: 114, y0: 8, x1: 126, y1: 14 }]);
     const zonesBefore = game.world.zones.length;

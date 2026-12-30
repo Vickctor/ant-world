@@ -57,7 +57,7 @@ Az M3-01-ben a játékos téglalapot húzott a szeletben, és a hangyák kiást�
 ## Következmények
 
 - A kamra férőhelye és zsúfoltsága még nem számít: a fiókák a nedvesség szerint választanak kamrát, nem aszerint, hogy melyik van tele. A férőhely az M3-02c-ben jön, akkor töltik a hangyák a közelebbi, még nem teli kamrát.
-- A homokrétegbe (kb. 88–152 mm mélyen) egyik kamra sem ásható. A kezdő fészek ottani fiókakamrája a tervrajz része, a szabály nem vonatkozik rá.
+- A homokrétegbe (kb. 88–152 mm mélyen) egyik kamra sem ásható. *(Felülírta: [ADR-0161](0161-kamra-a-nedves-homokban.md), a nedves homok elbírja.)* A kezdő fészek ottani fiókakamrája a tervrajz része, a szabály nem vonatkozik rá.
 - Távollétben továbbra sem ásnak (M3-03).
 
 ## Elvetett lehetőségek

@@ -66,20 +66,25 @@ describe('NestArchitect', () => {
     expect(architect.check(digging, zones, 'brood', 15, 12)).toBe('too-many');
   });
 
-  it('refuses a chamber in stone, or under a roof that would not carry it', () => {
+  it('refuses a chamber in stone, or wider than the soil over it carries', () => {
     const stony = nest();
     fill(stony.grid, 24, 36, 17, 23, STONE);
     expect(stony.architect.check(stony.digging, stony.zones, 'brood', 30, 20)).toBe('stony');
     const sandy = nest();
     fill(sandy.grid, 20, 40, 24, 24, SAND);
-    expect(sandy.architect.check(sandy.digging, sandy.zones, 'brood', 30, 20)).toBe('unstable');
-    // A narrower chamber than sand's arched span would hold.
-    expect(
-      vaultHolds(sandy.grid, MATERIALS, { x0: 28, y0: 20, x1: 33, y1: 23, depthVoxels: 4 }, 2.5),
-    ).toBe(true);
+    // Damp sand carries a chamber (ADR-0161), but not any width.
+    expect(sandy.architect.check(sandy.digging, sandy.zones, 'brood', 30, 20)).toBeNull();
+    const vault = (width: number) =>
+      vaultHolds(
+        sandy.grid,
+        MATERIALS,
+        { x0: 22, y0: 20, x1: 21 + width, y1: 23, depthVoxels: 4 },
+        RULES.vaultFactor,
+      );
+    expect([vault(15), vault(16)]).toEqual([true, false]);
   });
 
-  it('lets the starting nest take a deep chamber in clay, but not a wide one in sand', () => {
+  it('lets the starting nest take a chamber of every purpose in the sand and in the clay under it', () => {
     const grid = starterNest();
     const architect = new NestArchitect({
       grid,
@@ -90,8 +95,10 @@ describe('NestArchitect', () => {
     const digging = new NestDigging(NO_DIGGING);
     const zones = new NestZones(START, []);
     // Depth 88 (clay) and depth 60 (sand), well away from the hollows.
-    expect(architect.check(digging, zones, 'brood', 120, 11)).toBeNull();
-    expect(architect.check(digging, zones, 'brood', 120, 39)).toBe('unstable');
+    for (const purpose of ['brood', 'store', 'wintering', 'treasury'] as const) {
+      expect(architect.check(digging, zones, purpose, 120, 11)).toBeNull();
+      expect(architect.check(digging, zones, purpose, 120, 39)).toBeNull();
+    }
   });
 });
 

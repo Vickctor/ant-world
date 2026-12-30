@@ -5,16 +5,20 @@ import { type BufferGeometry, Color, Group } from '../gfx/three';
 import { buildHoneydew, buildLump } from './broodShapes';
 import { type FloorPile, Heap } from './Heap';
 
-/** What lies in the store chambers and the treasuries, with its look (sRGB; the resin glows). */
+/**
+ * What lies in the store chambers and the treasuries, with its look (sRGB; the resin glows). The
+ * insects' pieces are of several colours, shell and flesh, so they stand out from the soil.
+ * `pieces` make a full pile where the layout sets no height for it.
+ */
 const GOODS = {
-  sugar: { color: '#ffffff', clear: true, pieces: 60 },
-  protein: { color: '#8a6a48', clear: false, pieces: 45 },
-  waste: { color: '#4a4038', clear: false, pieces: 40 },
-  mould: { color: '#c8d8b4', clear: false, pieces: 30 },
-  resinMg: { color: '#ffb347', clear: true, pieces: 24 },
-  needlesMg: { color: '#7a5233', clear: false, pieces: 24 },
-  violetSeedMg: { color: '#c8a876', clear: false, pieces: 24 },
-  chitinMg: { color: '#5a6440', clear: false, pieces: 24 },
+  sugar: { colors: ['#ffffff'], clear: true, pieces: 60 },
+  protein: { colors: ['#7a3b26', '#cdb58c', '#5e5a38', '#94603a'], clear: false, pieces: 45 },
+  waste: { colors: ['#4a4038'], clear: false, pieces: 40 },
+  mould: { colors: ['#c8d8b4'], clear: false, pieces: 30 },
+  resinMg: { colors: ['#ffb347'], clear: true, pieces: 24 },
+  needlesMg: { colors: ['#7a5233'], clear: false, pieces: 24 },
+  violetSeedMg: { colors: ['#c8a876'], clear: false, pieces: 24 },
+  chitinMg: { colors: ['#5a6440'], clear: false, pieces: 24 },
 } as const;
 export type Good = keyof typeof GOODS;
 
@@ -122,11 +126,17 @@ export class StoresView {
 
   #fill(zone: number, good: Good, mg: number, roomMg: number): void {
     const key = `${zone} ${good}`;
-    const { pieces, color } = GOODS[good];
+    const heap = this.#heaps.get(key);
+    if (!heap) return;
+    const { colors } = GOODS[good];
+    const pieces = Number.isFinite(heap.room) ? heap.room : GOODS[good].pieces;
     const share = roomMg > 0 ? Math.min(1, mg / roomMg) : 0;
     const count = mg > 0 ? Math.max(1, Math.round(share * pieces)) : 0;
     if (this.#shown.get(key) === count) return;
     this.#shown.set(key, count);
-    this.#heaps.get(key)?.lay(new Array<number>(count).fill(1), new Color(color));
+    heap.lay(
+      new Array<number>(count).fill(1),
+      colors.map((color) => new Color(color)),
+    );
   }
 }

@@ -1089,6 +1089,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-16 Tablet** · `m8-16-tablet` ([ADR-0160](adr/0160-tablet.md))
   - A kolóniajáték iPaden és Androidon, fektetve: kétujjas kamera, ujjal nyomható konzol, súgó hosszú nyomásra, hang az első érintésre.
   - Kipróbálás: tableten megnyitod a játékot, közelítesz, osztagot küldesz, kamrát jelölsz.
+- [x] **M8-16b Tele készletkamra, kamra a homokban** · `fix-stores-and-deep-chambers` ([ADR-0161](adr/0161-kamra-a-nedves-homokban.md))
+  - A megtelt készletkamra tele látszik, külön cukor- és fehérjekupaccal; a homokrétegbe és alá is jelölhető kamra.
 - [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.
