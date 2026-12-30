@@ -221,9 +221,9 @@ export class SceneLight {
     const noon = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, 'clear');
     const night = sliceDaylight(day?.nightness ?? 0, weather);
     this.#sliceMood = {
-      sun: noon.sun * night.sun * (FILM ? 0.8 : 1),
+      sun: noon.sun * night.sun * (FILM ? 0.875 : 1),
       sunColor: tint(noon.sunColor, night.tint),
-      sky: noon.sky * night.sky * (FILM ? 1.25 : 1),
+      sky: noon.sky * night.sky * (FILM ? 0.82 : 1),
       skyColor: tint(noon.skyColor, night.tint),
       groundColor: noon.groundColor,
       softness: SLICE_SOFTNESS,

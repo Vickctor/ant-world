@@ -35,8 +35,8 @@ export interface FilmLeaf {
 /** The relief of a leaf between its veins, as a share of the atlas's side. */
 const RELIEF = 0.011;
 /** Farther than this (mm) the relief is finer than a pixel. */
-const RELIEF_FROM_MM = 350;
-const RELIEF_TO_MM = 1_100;
+const RELIEF_FROM_MM = 90;
+const RELIEF_TO_MM = 420;
 
 /** 1 on a vein: little light shines through it. */
 function veinOf(atlas: Node<'vec4'>): Num {

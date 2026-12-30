@@ -2,13 +2,19 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { dof } from 'three/addons/tsl/display/DepthOfFieldNode.js';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import {
+  cross,
+  dFdx,
+  dFdy,
   float,
   mix,
   mrt,
   normalView,
   output,
   pass,
+  positionView,
+  positionViewDirection,
   screenUV,
+  sign,
   smoothstep,
   uniform,
   vec3,
@@ -93,7 +99,7 @@ export class CinematicPipeline implements PostPipeline {
     const scenePass = pass(scene, camera, { samples: options.samples });
     if (options.occlusion > 0) {
       // Blended: rain and water leave the slopes behind them, or they would look like crevices.
-      const slopes = mrt({ output, normal: vec4(normalView, output.a) });
+      const slopes = mrt({ output, normal: vec4(FILM ? drawnFace() : normalView, output.a) });
       scenePass.setMRT(slopes.setBlendMode('normal', new BlendMode(NormalBlending)));
     }
     this.#scenePass = scenePass;
@@ -200,10 +206,19 @@ export class CinematicPipeline implements PostPipeline {
   }
 }
 
+/**
+ * The side of the drawn face that is seen (view space). The leaves' and the blades' own normals
+ * lean up for the light's sake: measured from those, a leaf shaded itself in grains.
+ */
+function drawnFace(): Node<'vec3'> {
+  const face = cross(dFdx(positionView), dFdy(positionView)).normalize();
+  return face.mul(sign(face.dot(positionViewDirection))) as Node<'vec3'>;
+}
+
 /** The film's colours: cooler shadows, warm lights, a little less colour. */
 function graded(c: Node<'vec3'>): Node<'vec3'> {
   const light = c.dot(vec3(0.2126, 0.7152, 0.0722)) as Node<'float'>;
-  const tone = mix(vec3(0.93, 1.0, 1.06), vec3(1.05, 1.0, 0.92), smoothstep(0.03, 0.5, light));
+  const tone = mix(vec3(0.97, 1.0, 1.02), vec3(1.05, 1.0, 0.92), smoothstep(0.03, 0.5, light));
   return mix(vec3(light), c, 0.88).mul(tone).mul(1.12) as Node<'vec3'>;
 }
 
