@@ -4,6 +4,7 @@ import {
   modelWorldMatrix,
   positionLocal,
   positionWorld,
+  sin,
   smoothstep,
   texture,
   uniform,
@@ -34,6 +35,11 @@ const LITTER_SHARE = 0.86;
 const LOW_LEAF_MM = { full: 9, none: 15 } as const;
 /** …this far round her: a leaf has few corners, so it sinks as a whole (mm). */
 const PRESSED_MM = { full: 28, none: 62 } as const;
+/** Under a bird the grass bends away this near, and its wings blow this far (mm). */
+const TREAD_MM = { full: 9, none: 34 } as const;
+const GUST_MM = { full: 30, none: 210 } as const;
+/** They lift a fallen leaf this much (mm). */
+const LEAF_UP_MM = 7;
 /** They keep this share of their height, clear of the soil. */
 const PRESSED_SHARE = 0.06;
 
@@ -49,6 +55,11 @@ export class GrassParting {
   readonly #low = uniform(0);
   readonly #among = uniform(0);
   readonly #groundY = uniform(0);
+  /** The bird on the clearing (MV-01): where it is, how it treads the grass, the air it moves. */
+  readonly #bird = uniform(new Vector2());
+  readonly #tread = uniform(0);
+  readonly #gust = uniform(0);
+  readonly #gustS = uniform(0);
   #empty = true;
 
   /** Sends up this frame's field; nothing while the camera is far. */
@@ -78,6 +89,37 @@ export class GrassParting {
     return vec3(blade.x, blade.y.mul(height), blade.z) as Vec3;
   }
 
+  /**
+   * A bird at (x, z): it bends the grass it stands in by `tread` (0 … 1), and its wings blow at
+   * what lies round it by `gust` (0 … 1); `seconds` runs with it.
+   */
+  stir(x: number, z: number, tread: number, gust: number, seconds: number): void {
+    this.#bird.value.set(x, z);
+    this.#tread.value = tread;
+    this.#gust.value = gust;
+    this.#gustS.value = seconds;
+  }
+
+  /** No bird any more. */
+  still(): void {
+    this.#tread.value = 0;
+    this.#gust.value = 0;
+  }
+
+  /** `blade` as `lower` left it, of a tuft standing at `place` (x, z): bent away from the bird. */
+  bent(blade: Vec3, place: Node<'vec2'>): Vec3 {
+    const away = place.sub(this.#bird);
+    const far = length(away).add(0.01);
+    const shaking = sin(this.#gustS.mul(41).sub(far.mul(0.11)).add(place.x.mul(0.7)));
+    const blown = smoothstep(GUST_MM.none, GUST_MM.full, far)
+      .mul(this.#gust)
+      .mul(shaking.mul(0.4).add(0.6));
+    const trodden = smoothstep(TREAD_MM.none, TREAD_MM.full, far).mul(this.#tread);
+    const lean = blown.add(trodden).min(1.1).mul(blade.y);
+    const out = away.div(far).mul(lean);
+    return vec3(blade.x.add(out.x), blade.y.sub(lean.mul(0.45)), blade.z.add(out.y)) as Vec3;
+  }
+
   /** How much of a leaf lying here is left out (0 … 1), for it covers an ant. */
   bare(): Num {
     const { full, none } = LITTER_MM;
@@ -96,12 +138,19 @@ export class GrassParting {
     const middle = this.#corner.add((PARTING_CELLS * PARTING_CELL_MM) / 2);
     const away = length(vec2(world.x, world.z).sub(middle));
     const pressed = smoothstep(PRESSED_MM.none, PRESSED_MM.full, away).mul(this.#among);
+    const off = vec2(world.x, world.z).sub(this.#bird);
+    const flutter = sin(this.#gustS.mul(33).add(world.x.mul(0.19)).add(world.z.mul(0.23)));
+    const up = smoothstep(GUST_MM.none, GUST_MM.full, length(off))
+      .mul(this.#gust)
+      .mul(flutter.mul(0.5).add(0.5))
+      .mul(LEAF_UP_MM);
     const scale = length(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz);
     const down = lift
       .mul(low)
       .mul(pressed)
       .mul(leaf)
       .mul(1 - PRESSED_SHARE)
+      .sub(up.mul(leaf))
       .div(scale);
     return positionLocal.sub(vec3(0, down, 0)) as Vec3;
   }

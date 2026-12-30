@@ -64,6 +64,7 @@ export function DebugPanel(props: DebugPanelProps) {
           onStorm={() => controller.callCloudburst()}
           onFeast={() => controller.callFeast()}
           onWeb={() => controller.spinWeb()}
+          onBird={() => controller.callBird()}
           onWilds={() => controller.findWilds()}
         />
       )}

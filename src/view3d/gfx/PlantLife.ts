@@ -22,6 +22,7 @@ import type { ViewFocus } from '../scene/ViewFocus';
 
 type Num = Node<'float'>;
 type Vec3 = Node<'vec3'>;
+type Place = Pick<ViewFocus, 'x' | 'y' | 'z'>;
 
 /** How hard the wind blows in each weather, 0 … 1. */
 const WIND: Readonly<Record<WeatherKind, number>> = {
@@ -56,6 +57,11 @@ const CONE = { inner: 0.08, outer: 0.16, share: 0.82 } as const;
 /** Only well before the place itself, and only when the camera is this close to it (mm). */
 const CONE_END = { from: 0.93, to: 0.8 } as const;
 const CONE_REACH_MM = { full: 900, none: 1_500 } as const;
+/**
+ * An animal this near the place looked at (mm) draws the hole to itself, as wide as it needs
+ * (MV-01), at this rate (a second).
+ */
+const GUEST = { nearMm: 260, inner: 0.2, outer: 0.3, perS: 6 } as const;
 
 /**
  * What moves and changes the forest's plants (MR-05, ADR-0117): the wind, by the weather; the
@@ -76,6 +82,11 @@ export class PlantLife {
   readonly #withered = uniform(0);
   readonly #place = uniform(new Vector3());
   readonly #cone = uniform(0);
+  readonly #inner = uniform(CONE.inner);
+  readonly #outer = uniform(CONE.outer);
+  /** The animal last seen there, and how far the hole has gone over to it, 0 … 1. */
+  readonly #guest = new Vector3();
+  #given = 0;
   #target = WIND.clear;
 
   /** The wind's clock (s): it stands still when the player asked for less motion. */
@@ -103,8 +114,8 @@ export class PlantLife {
     this.#target = WIND[weather ?? 'clear'];
   }
 
-  /** Once per frame; `calm`: the player asked for less motion. */
-  update(dt: number, calm: boolean, focus: ViewFocus | null): void {
+  /** Once per frame; `calm`: the player asked for less motion; `guest`: an animal to be seen. */
+  update(dt: number, calm: boolean, focus: ViewFocus | null, guest: Place | null = null): void {
     if (!calm) {
       const wind = this.#wind;
       wind.value += (this.#target - wind.value) * Math.min(1, dt / WIND_S);
@@ -113,7 +124,19 @@ export class PlantLife {
     const { full, none } = CONE_REACH_MM;
     const near = focus ? Math.min(1, Math.max(0, (none - focus.distance) / (none - full))) : 0;
     this.#cone.value = near;
-    if (focus) this.#place.value.set(focus.x, focus.y, focus.z);
+    if (focus) this.#open(dt, focus, guest);
+  }
+
+  /** The hole's place and width: at `focus`, or gone over to the animal near it. */
+  #open(dt: number, focus: Place, guest: Place | null): void {
+    const { nearMm, inner, outer, perS } = GUEST;
+    const near = guest !== null && Math.hypot(guest.x - focus.x, guest.z - focus.z) < nearMm;
+    if (near) this.#guest.set(guest.x, guest.y, guest.z);
+    this.#given += ((near ? 1 : 0) - this.#given) * Math.min(1, dt * perS);
+    const given = this.#given;
+    this.#place.value.set(focus.x, focus.y, focus.z).lerp(this.#guest, given);
+    this.#inner.value = CONE.inner + (inner - CONE.inner) * given;
+    this.#outer.value = CONE.outer + (outer - CONE.outer) * given;
   }
 
   /** Where the wind holds a vertex of a plant that carries `leaf`. */
@@ -192,7 +215,7 @@ export class PlantLife {
     const t = dot(from, line).div(dot(line, line).max(1));
     const away = from.sub(line.mul(t)).length();
     const wide = away.div(t.mul(line.length()).max(1));
-    return smoothstep(CONE.outer, CONE.inner, wide)
+    return smoothstep(this.#outer, this.#inner, wide)
       .mul(smoothstep(CONE_END.from, CONE_END.to, t))
       .mul(step(0, t))
       .mul(this.#cone)

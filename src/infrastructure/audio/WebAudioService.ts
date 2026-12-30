@@ -6,6 +6,7 @@ import type {
   Melody,
 } from '@application/ports/AudioPort';
 import { AmbienceSynth } from './AmbienceSynth';
+import { birdCue, isBirdCue } from './birdVoices';
 import { touchCue } from './touchVoices';
 import { dangerCue, drone, softNote, successCue } from './voices';
 
@@ -99,6 +100,7 @@ export class WebAudioService implements AudioPort {
     const at = graph.context.currentTime + 0.02;
     if (cue === 'danger') dangerCue(graph.context, graph.effects, at);
     else if (cue === 'success') successCue(graph.context, graph.effects, at);
+    else if (isBirdCue(cue)) birdCue(graph.context, graph.effects, at, cue);
     else touchCue(graph.context, graph.effects, graph.context.currentTime, cue);
   }
 

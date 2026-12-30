@@ -7,7 +7,10 @@ export const AUDIO_BALANCE = {
   /** The device's starting volumes. */
   volumes: { music: 0.6, effects: 0.7, muted: false },
   /** The shortest gap between two of the same event sound (real ms); danger may come sooner. */
-  cueGapMs: { danger: 1_500, success: 4_000, tap: 110, snap: 150, crunch: 150 },
+  cueGapMs: {
+    ...{ danger: 1_500, success: 4_000, tap: 110, snap: 150, crunch: 150 },
+    ...{ wings: 900, peck: 140, robin: 5_000 },
+  },
   /**
    * The music: phrase after phrase, each followed by a short rest (real ms, drawn between the
    * two); the first one soon after the sound starts.

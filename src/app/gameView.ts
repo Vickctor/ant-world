@@ -1,8 +1,10 @@
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import { BASE_STEP_MS } from '@domain/sim/timing';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
 import type { AntRideSources } from './scene/AntRide';
+import type { BirdSources } from './scene/bird/BirdLayer';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
 import { GameView } from './scene/GameView';
@@ -23,6 +25,7 @@ const WEATHER_QUERY = { type: 'Weather' } as const;
 const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const SEASON_QUERY = { type: 'Season' } as const;
 const WEB_QUERY = { type: 'Web' } as const;
+const BIRD_QUERY = { type: 'Bird' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
 const WORKS_QUERY = { type: 'Works' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
@@ -55,7 +58,7 @@ export function gameView(
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
-    season: () => game.port.query(SEASON_QUERY),
+    ...{ season: () => game.port.query(SEASON_QUERY), bird: birdOf(game) },
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
     waste: () => game.port.query(WASTE_QUERY),
@@ -92,6 +95,15 @@ export function gameView(
     backend,
     repeat,
   });
+}
+
+/** The bird on the clearing (MV-01), by the clock the ants are drawn at. */
+function birdOf({ port, snapshots, loop, sighting }: GameContainer): BirdSources {
+  return {
+    info: () => port.query(BIRD_QUERY),
+    simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
+    sighting,
+  };
 }
 
 /** The shaft's mouth as the slice is drawn: its middle at x = 0, its front at z = 0. */

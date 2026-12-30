@@ -13,6 +13,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { Locomotion } from '@domain/agents/Locomotion';
 import { uniformWalkers, WanderSystem } from '@domain/agents/WanderSystem';
+import { NO_BIRD_HANDLERS } from '@domain/bird/birdCommandHandlers';
 import { NO_WEATHER_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
@@ -209,7 +210,7 @@ export class SpikeWorld {
         ...NO_GARDEN_FOOD_HANDLERS,
         ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
         ...{ ...NO_WEB_HANDLERS, ...WILD_COMMAND_HANDLERS, ...NO_WORKS_HANDLERS },
-        ...NO_DAY_HANDLERS,
+        ...{ ...NO_DAY_HANDLERS, ...NO_BIRD_HANDLERS },
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },

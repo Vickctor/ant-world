@@ -39,8 +39,8 @@ export interface AudioDirectorParts {
   readonly volumes: () => AudioVolumes;
   readonly clock: WallClock;
   readonly rng: Rng;
-  /** The player's ant feels and bites (M9-08): calls back with the sound of it. */
-  readonly onTouch?: (hear: (cue: AudioCue) => void) => Unsubscribe;
+  /** What the scene itself sounds of: the player's ant (M9-08), the bird (MV-01). */
+  readonly heard?: readonly ((hear: (cue: AudioCue) => void) => Unsubscribe)[];
 }
 
 const WEATHER = { type: 'Weather' } as const;
@@ -61,6 +61,7 @@ export class AudioDirector implements Refreshable {
   readonly #lastCue: Record<AudioCue, number> = {
     ...{ danger: -Infinity, success: -Infinity },
     ...{ tap: -Infinity, snap: -Infinity, crunch: -Infinity },
+    ...{ wings: -Infinity, peck: -Infinity, robin: -Infinity },
   };
   #volumes: AudioVolumes | null = null;
   #nextMelodyMs: number | null = null;
@@ -72,7 +73,7 @@ export class AudioDirector implements Refreshable {
     for (const [type, cue] of Object.entries(CUE_OF) as [DomainEventType, AudioCue][]) {
       this.#stops.push(port.on(type, () => this.#cue(cue)));
     }
-    if (parts.onTouch) this.#stops.push(parts.onTouch((cue) => this.#cue(cue)));
+    for (const listen of parts.heard ?? []) this.#stops.push(listen((cue) => this.#cue(cue)));
   }
 
   dispose(): void {

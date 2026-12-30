@@ -1,8 +1,12 @@
 /**
  * The short sounds: something threatens the colony, or something went well (M5-01); the
- * player's ant taps with her antennae, snaps her jaws, or bites through something (M9-08).
+ * player's ant taps with her antennae, snaps her jaws, or bites through something (M9-08); the
+ * bird on the clearing beats its wings, pecks, or sings (MV-01).
  */
-export const AUDIO_CUES = ['danger', 'success', 'tap', 'snap', 'crunch'] as const;
+export const AUDIO_CUES = [
+  ...(['danger', 'success', 'tap', 'snap', 'crunch'] as const),
+  ...(['wings', 'peck', 'robin'] as const),
+] as const;
 export type AudioCue = (typeof AUDIO_CUES)[number];
 
 /**

@@ -36,6 +36,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { AntRideSources } from './AntRide';
+import type { BirdSources } from './bird/BirdLayer';
 import type { PaceSources } from './DrawPace';
 import type { FeedbackFeed } from './FeedbackFeed';
 import type { GroundCardControllers } from './GroundCards';
@@ -70,6 +71,8 @@ export interface GameViewInput {
   readonly season?: () => SeasonInfo | null;
   /** The web across the ants' way (M7-06). */
   readonly web?: (() => WebInfo | null) | undefined;
+  /** The bird on the clearing (MV-01). */
+  readonly bird?: BirdSources | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's waste (M1-10): the midden shows it. */

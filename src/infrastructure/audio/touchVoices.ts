@@ -26,7 +26,7 @@ const NOISE_S = 0.25;
 /** One noise a context: made at its first tick. */
 const NOISES = new WeakMap<BaseAudioContext, AudioBuffer>();
 
-function noiseOf(context: BaseAudioContext): AudioBuffer {
+export function noiseOf(context: BaseAudioContext): AudioBuffer {
   let noise = NOISES.get(context);
   if (!noise) {
     noise = context.createBuffer(1, context.sampleRate * NOISE_S, context.sampleRate);

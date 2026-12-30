@@ -2,6 +2,7 @@ import type { CatchUpGapPolicy } from '@application/catchup/CatchUpGapPolicy';
 import type { ColonyController } from '@application/controllers/ColonyController';
 import type { SelectionController } from '@application/controllers/SelectionController';
 import type { SettingsController } from '@application/controllers/SettingsController';
+import { SightingController } from '@application/controllers/SightingController';
 import { ViewController } from '@application/controllers/ViewController';
 import type { LocalSimulationPort } from '@application/LocalSimulationPort';
 import { FrameStats } from '@application/loop/FrameStats';
@@ -70,6 +71,8 @@ export class GameContainer {
   readonly foes: Presenters['foes'];
   /** The minimap over the 20 m forest and the camera it sends (M7-02d). */
   readonly minimap: MinimapParts;
+  /** The bird that came by (MV-01): its mark at the edge and its sounds. */
+  readonly sighting: SightingController;
   /** Pause and the speeds on the HUD (MS-01). */
   readonly speed: SpeedPresenter;
   /** The ants' poses for the 3D view: the last two snapshots. */
@@ -169,6 +172,7 @@ export class GameContainer {
     [this.settings, this.settingsPresenter] = [presenters.settings, presenters.settingsPresenter];
     this.departures = presenters.departures;
     this.journal = presenters.journal;
+    this.sighting = new SightingController(this.minimap.camera);
     assembleAudio(port, platform, presenters, this, world.state.config.seed);
     this.debug = options.debug
       ? assembleDebug(
