@@ -1,6 +1,7 @@
 import {
   abs,
   attribute,
+  cameraViewMatrix,
   cos,
   float,
   fract,
@@ -10,6 +11,7 @@ import {
   normalLocal,
   positionGeometry,
   positionLocal,
+  positionView,
   sin,
   smoothstep,
   step,
@@ -17,6 +19,7 @@ import {
   vec3,
 } from 'three/tsl';
 import { Color, DoubleSide, MeshSSSNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
+import { FILM } from '../filmLook';
 import type { GroundVeil } from '../GardenVeil';
 import type { GrassParting } from '../GrassParting';
 import type { SeasonLook } from '../SeasonLook';
@@ -24,7 +27,7 @@ import type { SeasonLook } from '../SeasonLook';
 /** How far a blade tip sways in the wind, per unit of tuft height scale (mm). */
 const WIND_SWAY_MM = 3.2;
 /** Dew (M1-12): a dry blade's roughness, a wet tip's, and the share of tips that glint. */
-const DRY_ROUGHNESS = 0.62;
+const DRY_ROUGHNESS = FILM ? 0.55 : 0.62;
 const WET_ROUGHNESS = 0.28;
 const GLINT_SHARE = 0.11;
 const GLINT_STRENGTH = 0.22;
@@ -101,6 +104,10 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
     this.emissiveNode = vec3(0.85, 0.92, 1).mul(drops.mul(GLINT_STRENGTH)) as Node<'vec3'>;
     this.side = DoubleSide;
     this.metalness = 0;
+    // Lit from above on both its sides: turned round, a blade's back was lit from the soil, black.
+    if (FILM) this.normalNode = this.#normal.transformDirection(cameraViewMatrix) as Node<'vec3'>;
+    // Down in the tuft no sky is mirrored: it turned the blades' feet blue.
+    if (FILM) this.specularIntensityNode = smoothstep(0.1, 0.75, t).mul(0.22);
     if (look?.fine) this.#shineThrough(this.colorNode as Node<'vec3'>, t);
   }
 
@@ -125,7 +132,7 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
     this.thicknessAmbientNode = float(0.1);
     this.thicknessAttenuationNode = float(1);
     this.thicknessPowerNode = float(3);
-    this.thicknessScaleNode = float(2);
+    this.thicknessScaleNode = float(FILM ? 1.3 : 2);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {
@@ -137,6 +144,31 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
 
 /** Pale at its foot where it comes out of its sheath, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
 function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>): Node<'vec3'> {
+  if (FILM) {
+    const foot = vec3(0.19, 0.17, 0.075);
+    const deep = mix(vec3(0.045, 0.095, 0.018), vec3(0.085, 0.12, 0.026), dryness);
+    const top = mix(vec3(0.13, 0.215, 0.04), vec3(0.24, 0.25, 0.075), dryness);
+    const straw = vec3(0.33, 0.25, 0.12);
+    const old = smoothstep(0.62, 1.02, dryness.mul(0.75).add(t.mul(0.35)));
+    const line = smoothstep(0.12, 0.02, abs(u));
+    // The ribs only where they can be seen: from afar they were noise.
+    const near = smoothstep(420, 120, positionView.z.negate());
+    const rib = line
+      .mul(0.45)
+      .add(sin(u.mul(23)).mul(0.1))
+      .mul(near)
+      .add(1);
+    return (
+      mix(
+        mix(mix(foot, deep, smoothstep(0, 0.2, t)), top, smoothstep(0.15, 1, t)),
+        straw,
+        old.mul(0.75),
+      )
+        // The sky's blue light reaches the feet, the sun does not: they keep a warm tone.
+        .mul(mix(vec3(0.3, 0.29, 0.22), vec3(0.56), smoothstep(0, 0.6, t)))
+        .mul(rib) as Node<'vec3'>
+    );
+  }
   const sheath = uniform(new Color(0.42, 0.42, 0.2));
   const base = uniform(new Color(0.15, 0.25, 0.055));
   const tip = uniform(new Color(0.27, 0.4, 0.085));

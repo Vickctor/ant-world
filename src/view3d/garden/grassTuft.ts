@@ -1,3 +1,5 @@
+import { FILM } from '../gfx/filmLook';
+
 /** One grass tuft as non-indexed triangles, base at the origin, in millimetres. */
 export interface GrassTuftMesh {
   readonly positions: Float32Array;
@@ -11,7 +13,7 @@ export interface GrassTuftMesh {
 /** Nominal tuft height; each instance scales it. */
 export const GRASS_TUFT_HEIGHT_MM = 34;
 
-const BASE_WIDTH_MM = 2.3;
+const BASE_WIDTH_MM = FILM ? 1.75 : 2.3;
 /** How far the blade's two halves turn away from each other: it is folded along its vein. */
 const FOLD = 0.34;
 
@@ -87,8 +89,10 @@ function bladeOf(k: number, blades: number): Blade {
   return {
     angle: (k / blades) * Math.PI * 2 + (hash01(k * 3.1) - 0.5) * 1.3,
     foot: 0.5 + 1.9 * hash01(k * 5.7 + 1),
-    height: GRASS_TUFT_HEIGHT_MM * (0.62 + 0.38 * hash01(k * 7.9 + 3)),
-    reach: 0.16 + 0.62 * bent * bent,
+    height:
+      GRASS_TUFT_HEIGHT_MM *
+      (FILM ? 0.45 + 0.85 * hash01(k * 7.9 + 3) : 0.62 + 0.38 * hash01(k * 7.9 + 3)),
+    reach: (FILM ? 0.2 : 0.16) + 0.62 * bent * bent,
     sag: 0.04 + 0.34 * bent * bent,
     width: BASE_WIDTH_MM * (0.75 + 0.45 * hash01(k * 4.3 + 5)),
   };

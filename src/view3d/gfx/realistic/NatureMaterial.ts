@@ -35,11 +35,13 @@ import {
   type Node,
   type Object3D,
 } from 'three/webgpu';
+import { FILM } from '../filmLook';
 import { fromAbove } from '../fromAbove';
 import type { GroundVeil } from '../GardenVeil';
 import type { GrassParting } from '../GrassParting';
 import type { PlantLife } from '../PlantLife';
 import type { SeasonLook } from '../SeasonLook';
+import { type FilmLeaf, filmLeafColour, filmLeafNormal } from './filmLeaf';
 import type { NatureMaps } from './NatureMaps';
 import { project } from './project';
 import { PALETTE_CELLS } from './surfaceTable';
@@ -80,7 +82,9 @@ const GRAIN_MM = 24;
 /** A leaf's outline is cut here close by, and lower far away, where its mipmaps thin it out. */
 const CUT = { near: 0.5, far: 0.22, fromMm: 250, toMm: 1_800 } as const;
 /** How much a leaf is lit as part of the plant, from above, rather than by its own slope. */
-const LEAF_UP = 0.4;
+const LEAF_UP = FILM ? 0.12 : 0.4;
+/** The light a leaf lets through turns yellower. */
+const GLOW = FILM ? ([1.7, 1.6, 0.45] as const) : ([1.25, 1.35, 0.7] as const);
 const MOSS = { dark: [0.045, 0.075, 0.014], light: [0.14, 0.19, 0.05] } as const;
 /** Moss climbs this high on a trunk (mm). */
 const MOSS_TOP_MM = 420;
@@ -108,50 +112,67 @@ export function createNatureMaterial(
   maps: NatureMaps,
   options: NatureOptions = {},
 ): MeshStandardNodeMaterial {
-  const { look = null, veil = null, wood = false, fine = false, leaves = null } = options;
+  const { wood = false, fine = false, leaves = null, undergrowth = null } = options;
   const material = fine ? new MeshSSSNodeMaterial() : new MeshStandardNodeMaterial();
   const at = placeInCell();
   const skin = maps.skin.sample(uv());
   const bark = wood ? barkOf(maps, at.local, at.plain) : null;
   const card = bark ? at.plain.oneMinus().mul(bark.is.oneMinus()) : at.plain.oneMinus();
   const leaf = maps.foliage.sample(vec2(at.local.x, at.local.y.oneMinus()));
-  const gritty = skin.g as Num;
-
-  // A leaf is lit from above on both its sides; a plain surface by the side that is seen.
-  const facing = normalWorldGeometry.mul(mix(float(faceDirection), float(1), card));
-  const grain = grainOf(maps, facing as Vec3);
-  const up = normalize(mix(facing, vec3(0, 1, 0), card.mul(LEAF_UP)));
-  const normal = normalize(mix(up, grain.normal, gritty.mul(0.8))) as Vec3;
-  const seenNormal = normal.transformDirection(cameraViewMatrix) as Vec3;
+  const { normal, tone } = facingOf(maps, card as Num, skin.g as Num);
+  const film: FilmLeaf = { atlas: leaf, card: card as Num, skin, place: at.local };
+  const smooth = normal.transformDirection(cameraViewMatrix) as Vec3;
+  const seenNormal = FILM ? filmLeafNormal(smooth, film) : smooth;
   material.normalNode = bark ? furrowed(seenNormal, bark) : seenNormal;
 
   // The material's own colour object: setting it needs no new shader; a clone would share it.
   const tint = uniform(material.color) as unknown as Vec3;
-  const own = maps.palette.sample(uv()).rgb.mul(tint);
-  const toned = own.mul(mix(float(1), leaf.r.mul(2), card)).mul(mix(vec3(1), grain.tone, gritty));
-  const worn = bark
-    ? overgrown(toned as Vec3, bark, normal, maps.plain ? null : grain.tone)
-    : (toned as Vec3);
+  const flat = maps.palette.sample(uv()).rgb.mul(tint) as Vec3;
+  const own = FILM ? filmLeafColour(flat, film) : flat.mul(mix(float(1), leaf.r.mul(2), card));
+  const toned = own.mul(mix(vec3(1), tone, skin.g)) as Vec3;
+  const worn = bark ? overgrown(toned, bark, normal, maps.plain ? null : tone) : toned;
   const falls = maps.wood.sample(uv()).g as Num;
-  const { undergrowth = null } = options;
-  const green = look ? look.plants(worn, skin.a as Num) : worn;
-  const old = undergrowth ? undergrowth.withering(green) : aged(green, falls, leaves);
-  const seasonal = look ? look.cover(old, normal.y.clamp(0, 1) as Num) : worn;
-  const colour = veil ? veil.over(seasonal, positionWorld.x, positionWorld.z) : seasonal;
+  const colour = seasoned(worn, { falls, plant: skin.a as Num, up: normal.y as Num }, options);
   material.colorNode = colour;
-  material.roughnessNode = skin.r;
+  material.roughnessNode = FILM ? mix(skin.r, skin.r.mul(0.62), card) : skin.r;
   material.metalness = 0;
   material.side = DoubleSide;
   const outline = mix(float(1), leaf.g, card) as Num;
   const there = leaves?.kept(falls) ?? undergrowth?.sprouted();
   cutOut(material, there ? (outline.mul(there) as Num) : outline, card as Num, options);
   material.positionNode = placed(options, card as Num);
-  if (material instanceof MeshSSSNodeMaterial) {
-    shineThrough(material, colour, skin.b.mul(mix(float(1), leaf.b.mul(1.6), card)) as Num);
-  }
+  if (material instanceof MeshSSSNodeMaterial) shineThrough(material, glowing(colour, film));
   material.name = wood ? 'nature wood' : 'nature';
   mapsOf.set(material, maps);
   return material;
+}
+
+/** The light `colour` lets through; a petal keeps its own colour against the light. */
+function glowing(colour: Vec3, { atlas, card, skin }: FilmLeaf): Vec3 {
+  const share = skin.b.mul(mix(float(1), atlas.b.mul(1.6), card));
+  const glow = FILM ? mix(vec3(1.4), vec3(...GLOW), smoothstep(0, 0.3, skin.a)) : vec3(...GLOW);
+  return colour.mul(share).mul(glow) as Vec3;
+}
+
+/** Which way it faces for the light (world space), and the scanned grain's tone there. */
+function facingOf(maps: NatureMaps, card: Num, gritty: Num): { normal: Vec3; tone: Vec3 } {
+  // A leaf is lit from above on both its sides; a plain surface by the side that is seen.
+  const facing = normalWorldGeometry.mul(mix(float(faceDirection), float(1), card));
+  const grain = grainOf(maps, facing as Vec3);
+  const up = normalize(mix(facing, vec3(0, 1, 0), card.mul(LEAF_UP)));
+  return { normal: normalize(mix(up, grain.normal, gritty.mul(0.8))) as Vec3, tone: grain.tone };
+}
+
+/** `colour` in the season's greens, withered, under frost and snow, and paled where no ant is. */
+function seasoned(
+  colour: Vec3,
+  { falls, plant, up }: { readonly falls: Num; readonly plant: Num; readonly up: Num },
+  { look = null, veil = null, leaves = null, undergrowth = null }: NatureOptions,
+): Vec3 {
+  const green = look ? look.plants(colour, plant) : colour;
+  const old = undergrowth ? undergrowth.withering(green) : aged(green, falls, leaves);
+  const seasonal = look ? look.cover(old, up.clamp(0, 1) as Num) : colour;
+  return veil ? veil.over(seasonal, positionWorld.x, positionWorld.z) : seasonal;
 }
 
 /** Where a vertex is: what the wind sways, low leaves under an ant's feet, and the big trunks' tops rise high over an ant's eye. */
@@ -306,11 +327,13 @@ function shownOf(object: Object3D | null): number {
   return typeof shown === 'number' ? shown : 1;
 }
 
-function shineThrough(material: MeshSSSNodeMaterial, colour: Vec3, share: Num): void {
-  material.thicknessColorNode = colour.mul(share).mul(vec3(1.25, 1.35, 0.7)) as Vec3;
+function shineThrough(material: MeshSSSNodeMaterial, glow: Vec3): void {
+  material.thicknessColorNode = glow;
   material.thicknessDistortionNode = float(0.25);
   material.thicknessAmbientNode = float(0.12);
   material.thicknessAttenuationNode = float(1);
   material.thicknessPowerNode = float(3);
-  material.thicknessScaleNode = float(1.2);
+  material.thicknessScaleNode = float(FILM ? 2 : 1.2);
+  // The sky's gloss washed the leaves pale.
+  if (FILM) material.specularIntensity = 0.55;
 }

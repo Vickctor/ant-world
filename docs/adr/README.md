@@ -174,6 +174,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0169](0169-belepes-es-felhomentes.md) | Belépés és titkosított felhőmentés | Elfogadva |
 | [0170](0170-kismadar-a-tisztason.md) | A kismadár kódból készül; seedelt látogatások mentés nélkül, jel a kép szélén, kinyíló növények | Elfogadva |
 | [0172](0172-cukorboseg.md) | A fölös cukor több petét és gyorsabb fejlesztést ad; a tele cukorkamra jó hír | Elfogadva |
+| [0173](0173-filmes-kinezet.md) | Filmes kinézet a `?look=film` kapcsolóval, közel azonos terhelésen | Elfogadva |
 
 ## Sablon
 

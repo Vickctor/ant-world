@@ -1,4 +1,6 @@
 import type { WeatherInfo } from '@application/SimulationPort';
+import { FILM } from '../gfx/filmLook';
+import { filmDaylight } from './filmDaylight';
 
 type WeatherKind = WeatherInfo['kind'];
 
@@ -201,7 +203,7 @@ export function gardenDaylight(
     GOLDEN.sunColor,
     gold * GOLDEN.haze * grey,
   );
-  return {
+  const day: Daylight = {
     sun,
     sunColor: tint(tint(sunColor, shade.tint), season.grade),
     sky,
@@ -215,6 +217,7 @@ export function gardenDaylight(
     brightness: mix(low.brightness, high.brightness, t) * Math.min(1, 0.6 + 0.4 * shade.sun),
     direction: lightDirection(elevationDeg, azimuthDeg, night),
   };
+  return FILM ? filmDaylight(day, { elevationDeg, azimuthDeg, night, sun: shade.sun }) : day;
 }
 
 /**
@@ -255,7 +258,7 @@ const SLICE = {
 } as const;
 
 /** Unit vector towards the key light: the sun (kept off the ground), the moon at night. */
-function lightDirection(elevationDeg: number, azimuthDeg: number, night: number): Rgb {
+export function lightDirection(elevationDeg: number, azimuthDeg: number, night: number): Rgb {
   const sun = unitTowards(Math.max(MIN_LIGHT_ELEVATION_DEG, elevationDeg), azimuthDeg);
   const moon = unitTowards(MOON.elevationDeg, MOON.azimuthDeg);
   const x = mix(sun[0], moon[0], night);

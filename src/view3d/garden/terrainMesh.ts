@@ -1,3 +1,4 @@
+import { FILM } from '../gfx/filmLook';
 import { clumpCover } from './grassClumps';
 import type { TerrainMesh } from './TerrainView';
 
@@ -36,14 +37,14 @@ export interface GroundAreas {
 
 type Rgb = readonly [number, number, number];
 
-const BARE_SOIL: Rgb = [0.42, 0.275, 0.155];
-const DARK_SOIL: Rgb = [0.3, 0.195, 0.11];
+const BARE_SOIL: Rgb = FILM ? [0.235, 0.158, 0.098] : [0.42, 0.275, 0.155];
+const DARK_SOIL: Rgb = FILM ? [0.13, 0.086, 0.054] : [0.3, 0.195, 0.11];
 /** Under the grass clumps, and the lanes between them (M9-01b). */
-const LAWN_GROUND: Rgb = [0.17, 0.165, 0.07];
-const LANE: Rgb = [0.36, 0.24, 0.135];
+const LAWN_GROUND: Rgb = FILM ? [0.085, 0.092, 0.036] : [0.17, 0.165, 0.07];
+const LANE: Rgb = FILM ? [0.17, 0.118, 0.07] : [0.36, 0.24, 0.135];
 /** The forest's floor: brown litter, with moss in wide patches. */
-const LITTER: Rgb = [0.3, 0.215, 0.13];
-const LITTER_MOSS: Rgb = [0.215, 0.225, 0.105];
+const LITTER: Rgb = FILM ? [0.17, 0.118, 0.07] : [0.3, 0.215, 0.13];
+const LITTER_MOSS: Rgb = FILM ? [0.095, 0.115, 0.042] : [0.215, 0.225, 0.105];
 const MOSS_SHARE = 0.55;
 /** The floor's own colour in the forest's areas (M7-04), and how much of it shows. */
 const AREA_TINTS = [
@@ -55,13 +56,13 @@ const AREA_TINT_SHARE = 0.75;
 /** The lawn's ground passes into the litter over about twice this (mm). */
 const LITTER_EDGE_MM = 22;
 /** A gully's broken walls and its washed floor (M9-01c). */
-const GULLY_WALL: Rgb = [0.27, 0.155, 0.08];
-const GULLY_FLOOR: Rgb = [0.46, 0.33, 0.2];
+const GULLY_WALL: Rgb = FILM ? [0.15, 0.09, 0.05] : [0.27, 0.155, 0.08];
+const GULLY_FLOOR: Rgb = FILM ? [0.27, 0.19, 0.12] : [0.46, 0.33, 0.2];
 /** The mud at the pool, and the green that grows on its upper edge (M9-01e). */
-const MUD: Rgb = [0.135, 0.095, 0.058];
-const BANK_GREEN: Rgb = [0.17, 0.19, 0.075];
-const MOUND: Rgb = [0.54, 0.42, 0.27];
-const HOLE: Rgb = [0.17, 0.12, 0.08];
+const MUD: Rgb = FILM ? [0.085, 0.06, 0.038] : [0.135, 0.095, 0.058];
+const BANK_GREEN: Rgb = FILM ? [0.09, 0.11, 0.036] : [0.17, 0.19, 0.075];
+const MOUND: Rgb = FILM ? [0.25, 0.178, 0.112] : [0.54, 0.42, 0.27];
+const HOLE: Rgb = FILM ? [0.07, 0.047, 0.03] : [0.17, 0.12, 0.08];
 /** The mound's colour shows this strongly where it covers the ground. */
 const MOUND_TINT = 0.85;
 /** The hole's alpha (occlusion) darkens by up to this much. */
@@ -220,7 +221,9 @@ export function buildTerrainSkirt(
 /** Bare soil mottled, the lawn's ground, the mound's lighter soil, the hole's dark. */
 function groundColor(ground: GroundShape, x: number, z: number, out: Float32Array): void {
   const variation =
-    0.5 + 0.5 * Math.sin(x * MOTTLE.kx + MOTTLE.phaseX) * Math.sin(z * MOTTLE.kz + MOTTLE.phaseZ);
+    (FILM ? 0.35 * Math.sin(x * 0.021 + 1) * Math.sin(z * 0.026 + 2) : 0) +
+    0.5 +
+    0.5 * Math.sin(x * MOTTLE.kx + MOTTLE.phaseX) * Math.sin(z * MOTTLE.kz + MOTTLE.phaseZ);
   const lawn = ground.lawn(x, z);
   const mound = ground.mound(x, z) * MOUND_TINT;
   const hole = ground.hole(x, z);

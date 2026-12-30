@@ -157,6 +157,10 @@ Sorrend: először a mérés és a fény, mert minden anyag ezek alapján áll b
 - [x] **MR-08 Sima futás** · `mr-08-smooth`
   - Előkészített anyagok, kis darabokra bontott betöltés, kikapcsolható takarékos rajzolás, a `PerfGovernor` és az árnyéktérkép javítása ([ADR-0120](adr/0120-akadasmentes-inditas-es-takarekos-rajzolas.md)).
   - Eredmény a mérőgépen (közepes szint, 300 hangya, 60 Hz): a képkockák közti leghosszabb szünet 67–233 ms-ról legfeljebb egy-egy kihagyott képre (33 ms) csökkent húzás, közelítés, nézetváltás és eső közben. A játék helyben 0,83–0,94 s alatt kész (előtte 0,91–0,95), 25 Mbit/s-os hálózaton 2,3 s alatt (előtte 2,4).
+- [ ] **MR-09 Filmes kinézet** · `mr-09-film-look`
+  - A film hangyája, talaja, növényei és fényei a `?look=film` kapcsolóval ([ADR-0173](adr/0173-filmes-kinezet.md)); nélküle a játék kinézete változatlan.
+  - Eredmény (közepes szint): a tisztás 4%-kal olcsóbb, a közeli nézetek és az erdő 3–6%-kal, a teljes fészek 18%-kal drágább a megszokottnál.
+  - Hátra: a tulajdonos dönt, mikor legyen ez az alapértelmezett; előtte a többi szint, a WebGL 2 és a hangyaszem mérése.
 
 Utána folytatódik a [MILESTONES.md](MILESTONES.md) sorrendje, az M8-01b (katonák) lépéssel (kész).
 
