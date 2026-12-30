@@ -198,7 +198,7 @@ class S6(Shot):             # FPV DIVE into the nest
         for f_,e in((.30,700),(.58,1700),(.90,3600)): c,_,n_,b_=Tu.fr(Tu.L*f_); lamp(c+n_*1.2,e*.5,1.2,(1,.55,.22))
         s.hl=lamp((0,0,0),900,.8,(1,.70,.42)); P=Tu.fr(r.uniform(2,Tu.L,700)); Pm=P[0]+r.normal(0,1.7,(700,3)); W.motes(Pm,r.uniform(.008,.025,700),r); s.start()
     def camera(s,f):
-        t=f/24; u=t/2.; Tu=s.t; top=Tu.q[0]; l=-46+ (46+Tu.L-16)*(u**1.08)
+        t=f/24; u=t/2.; Tu=s.t; top=Tu.q[0]; l=-46+ (46+Tu.L-16)*np.sign(u)*abs(u)**1.08
         def P(l):
             if l>=0: return Tu.fr(l)[0]
             w=-l/46; return top+np.array([-7*w+5*np.sin(w*5),-40*w,20*np.sin(np.pi/2*min(1,w*1.9))-3.*max(0,w-.5)])
