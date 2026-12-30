@@ -74,6 +74,14 @@ export interface BrainBalance {
     readonly carry: Readonly<Record<BroodStage, number>>;
   };
   readonly reachMm: number;
+  /** Where an ant stands to eat (M8-19). */
+  readonly eating: {
+    readonly mouthMm: number;
+    readonly soldier: number;
+    readonly biteMm: number;
+    readonly sipMm: number;
+    readonly apartMm: number;
+  };
   readonly workerPauseMs: readonly [number, number];
   readonly queenPauseMs: readonly [number, number];
   /** A worker's long rest in the nest at night or in the midday rest (M1-12). */

@@ -1,3 +1,5 @@
+import { SOLDIER_BALANCE } from './soldiers';
+
 /**
  * The colony's work outside (M1-06, ADR-0024): who goes out, how much an ant brings home and
  * how long the parts of a trip take. Millimetres, milligrams and milliseconds; the sources
@@ -194,8 +196,15 @@ export const LABOR_BALANCE = {
     pickMs: 3_000,
     dropMs: 3_000,
   },
-  /** From an ant's centre to the food's edge while it works there. */
+  /** From an ant's centre to the food's edge, as the places round it are counted. */
   reachMm: 2.5,
+  /**
+   * Eating and drinking at the drawn edge of the food (M8-19): how far the tips of a worker's jaws
+   * are in front of her middle with the head down (measured on the model: `bite` and `drink`), a
+   * soldier's length against hers; how far the jaws go into a bite and into a drink; and how far
+   * apart two ants stand (a body is 1.2 mm wide, with the legs spread 2.8).
+   */
+  eating: { mouthMm: 1.6, soldier: SOLDIER_BALANCE.length, biteMm: 0.25, sipMm: 0.4, apartMm: 2.2 },
   /** One ant fits per this much of the food's rim; a job never has more places. */
   rimMmPerAnt: 4,
   maxSlots: 12,

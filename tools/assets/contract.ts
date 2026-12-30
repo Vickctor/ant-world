@@ -8,6 +8,8 @@ export const CONTRACT = {
   paletteSizePx: 128,
   /** Rigged models (docs/ASSETS.md "A hangya"). */
   requiredClips: ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'dead'],
+  /** What only one of them does: the worker eats out in the garden (M8-19). */
+  ownClips: { ant_worker: ['bite', 'drink'] } as Readonly<Record<string, readonly string[]>>,
   /** The garden's living insects (MS-08) need fewer: each what it does. */
   preyClips: {
     prey_beetle: ['idle', 'walk'],

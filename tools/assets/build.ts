@@ -4,6 +4,7 @@ import { extname, join } from 'node:path';
 import type { ManifestEntry, RuntimeManifest } from '../../src/view3d/assets/RuntimeManifest.ts';
 import { BAKE_VERSION, bakeGlb, tableLayout } from './bakeAnim.ts';
 import { generateAssetIds } from './codegen.ts';
+import { generateFoodOutlines } from './foodOutlines.ts';
 import { lodNames } from './gltfChecks.ts';
 import { OPTIMIZE_VERSION, optimizeGlb } from './optimize.ts';
 import type { AssetPaths } from './paths.ts';
@@ -86,13 +87,11 @@ export async function buildAssets(
   writeIfChanged(join(outputs.out, 'manifest.json'), `${JSON.stringify(runtime, null, 2)}\n`);
   writeFileSync(join(outputs.out, CACHE_FILE), `${JSON.stringify(outputs.nextCache, null, 2)}\n`);
   removeStale(outputs);
-  return {
-    ...outputs.report,
-    codegenChanged: writeIfChanged(
-      paths.codegen,
-      generateAssetIds(manifest, Object.keys(scans?.textures ?? {})),
-    ),
-  };
+  const ids = generateAssetIds(manifest, Object.keys(scans?.textures ?? {}));
+  const idsChanged = writeIfChanged(paths.codegen, ids);
+  const outlines = await generateFoodOutlines(paths, manifest);
+  const outlinesChanged = writeIfChanged(paths.foodOutlines, outlines);
+  return { ...outputs.report, codegenChanged: idsChanged || outlinesChanged };
 }
 
 /** Puts the scans out and adds their entries to `assets`; the sky's address comes back. */

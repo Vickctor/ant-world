@@ -160,9 +160,10 @@ describe('the ant in the game', () => {
     ]);
     // Every clip the game asks for, by its code (ANT_CLIPS), straight from the bone table; a
     // worker cannot lay, so she stands for it (M2-01). Then a body's (M2-03); rolled up
-    // (MS-08) only the caterpillar lies, so she rests.
+    // (MS-08) only the caterpillar lies, so she rests; then her meals outside (M8-19).
     expect(handle.data.animation.clips).toEqual(
-      ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'idle', 'dead', 'rest'].map(
+      // biome-ignore format: a list
+      ['idle', 'walk', 'carry_walk', 'feed', 'tend', 'rest', 'idle', 'dead', 'rest', 'bite', 'drink'].map(
         (name) => layout.clips[name],
       ),
     );

@@ -109,7 +109,9 @@ function joinPlants(
       b: { region, cell: nav.footCell },
     });
     const { x, z, radiusMm: reachMm } = nav.stem.plant;
-    return { region, x, z, reachMm, aphidCells: nav.aphidCells };
+    const seats = seatsOf(nav.stem);
+    const seatCells = cellsBeside(nav, seats);
+    return { region, x, z, reachMm, aphidCells: nav.aphidCells, seats, seatCells };
   });
 }
 
@@ -243,7 +245,10 @@ export type FarForestPlaces = FarPlaces & { readonly cells: CoarseForestNav };
 /** The 20 m forest the scouts walk out into (M7-02c2); null without it. */
 export function farPlaces(world: LaborGraphs, ground: GardenGround): FarForestPlaces | null {
   if (!world.far || !ground.outer) return null;
-  return { region: world.far.region, cells: world.far.nav, innerHalfMm: ground.outer.innerHalfMm };
+  const { region, nav: cells } = world.far;
+  const { innerHalfMm } = ground.outer;
+  const { fine } = world;
+  return { region, cells, innerHalfMm, firstFine: fine?.first ?? 0, fine: fine?.slots ?? [] };
 }
 
 /** The ways out of the fine forest: along each side, as shares of its half side. */
@@ -265,6 +270,29 @@ export function seatsOf(stem: PlantStem): Float32Array {
   const seats = new Float32Array(stem.seatCount * APHID_SEAT_FLOATS);
   for (let k = 0; k < stem.seatCount; k++) stem.aphidSeat(k, seats, k * APHID_SEAT_FLOATS);
   return seats;
+}
+
+/** The cell nearest to each aphid seat on a plant (M8-19). */
+function cellsBeside(nav: PlantNav, seats: Float32Array): number[] {
+  const at = new Float32Array(ANCHOR_FLOATS);
+  const cells: number[] = [];
+  for (let o = 0; o < seats.length; o += APHID_SEAT_FLOATS) {
+    let best = -1;
+    let bestMm = Number.POSITIVE_INFINITY;
+    for (const cell of nav.aphidCells) {
+      nav.anchor(cell, at, 0);
+      const mm = Math.hypot(
+        (at[0] ?? 0) - (seats[o] ?? 0),
+        (at[1] ?? 0) - (seats[o + 1] ?? 0),
+        (at[2] ?? 0) - (seats[o + 2] ?? 0),
+      );
+      if (mm >= bestMm) continue;
+      bestMm = mm;
+      best = cell;
+    }
+    cells.push(best);
+  }
+  return cells;
 }
 
 /** How far (cells) from an entrance's middle the garden cell it comes out at may lie. */

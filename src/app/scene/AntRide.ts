@@ -1,6 +1,11 @@
 import type { AntModeController } from '@application/controllers/AntModeController';
 import type { PlayerDeed, PlayerInfo, SteerStep } from '@application/playerInfo';
-import { ANT_CLIP_FEED, ANT_CLIP_TEND } from '@application/SnapshotBuffer';
+import {
+  ANT_CLIP_BITE,
+  ANT_CLIP_DRINK,
+  ANT_CLIP_FEED,
+  ANT_CLIP_TEND,
+} from '@application/SnapshotBuffer';
 import { REGION_NEST } from '@domain/world/Region';
 import type { SceneView } from '@view3d/scene/ViewSwitcher';
 import type { AntEye } from './AntEye';
@@ -29,8 +34,8 @@ const KEYS: Readonly<Record<string, readonly [ahead: number, side: number]>> = {
 };
 /** How she looks at work, from behind. */
 const CLIPS: Partial<Record<PlayerDeed, number>> = {
-  bite: ANT_CLIP_FEED,
-  drink: ANT_CLIP_TEND,
+  bite: ANT_CLIP_BITE,
+  drink: ANT_CLIP_DRINK,
   milk: ANT_CLIP_TEND,
   store: ANT_CLIP_FEED,
 };

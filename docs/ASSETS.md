@@ -133,7 +133,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03), a dolgozónál `bite` és `drink` is (M8-19, `ownClips`); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -199,6 +199,8 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | `lay` | 72 | Csak a királynőnél: a potroh kétszer lefelé hajlik és visszatér (petelerakás); a dolgozó modellje helyette áll |
 | `dealate` | 48 | Csak a királynőnél: a szárnyak letörése a leszállás után |
 | `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
+| `bite` | 72 | Csak a dolgozónál (M8-19): három harapás kinyíló rágóval, majd hátradőlés és fejrázás, ahogy a falatot letépi |
+| `drink` | 72 | Csak a dolgozónál (M8-19): lehajtott fej, szürcsölő bólintások, pumpáló potroh |
 
 ### A járás generálása
 
@@ -307,6 +309,7 @@ A Three.js-ben nincs példányosított, csontozott háló, és 300 külön `Skin
   - kétoldalas, árnyékot kap, de nem vet;
   - sűrűség a gyepen: alacsony fokozaton 50, közepesen 120, magason 300 csomó/dm².
 - **Élelem:** a `FoodView` fajtánként egy friss és egy romlott hálóba süti a darabokat a `GardenDecorView` sütőjével, a terep legalacsonyabb pontjára a darab alatt; csak akkor épít újra, ha az élelem változott (óránként néhányszor).
+  - **Körvonal** (M8-19, [ADR-0163](adr/0163-eves-kozelrol.md)): az `assets:build` minden élelemmodell körvonalát a hangya fejmagasságában a `src/content/foodOutlines.gen.ts` fájlba írja, a hangyák ennek a szélére állnak. A gyümölcsök és termések a `FOOD_SUNK_MM` szerint besüppednek, a víz csúcsonként a talajt követi.
 - **Növények, kövek, levelek:** kevés, palettaanyagú modell (`garden_props.py`); a `GardenDecorView` assetenként egyetlen összevont hálóba süti az összes helyüket, így a díszlet hét rajzolási hívás. A köveket a tervrajz sugarához méretezi (ugyanezt kerülik a hangyák). A levéltetű-telep növénye a meglévő pitypang ([ADR-0025](adr/0025-leveltetu-telep-es-a-noveny.md)): az első levele a „járólevél”, rögzített hosszal és iránnyal, és a játék a recept állandóiból (`PATH_LEAF_*`, `LEAF_*`, `FLOWER_STALK*`) építi a hangyák útját a levélen és a virágszáron. A `content/blueprints/plantShapes.ts` ugyanezeket a számokat tartja, egy teszt a receptből olvassa ki és veti össze őket. A levéltetű (`aphid`, kb. 2 mm, sötét olajzöld, körtealakú potroh) kellék; az `AphidView` a szár ülőhelyeire egy hálóba süti, háttal a szártól.
 - **Szelet háló:** surface nets chunkonként a workerben, 1–2 simító menettel; a határcellák csúcsai a metszetsíkra illeszkednek, így éles, lapos metszet látszik a járatok körvonalával. A szelet teteje a felszíni bejáratnál találkozik a tereppel.
 - **Csúcsadatok:** szín = a talajtípus alapszíne, alfa = voxel-környezeti takarás (26 szomszéd alapján); egy 4 × u8 attribútum: talajtípus, mélység a metszetsíktól, lazaság, tartalék.

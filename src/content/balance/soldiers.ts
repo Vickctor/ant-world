@@ -18,6 +18,11 @@ export const SOLDIER_BALANCE = {
    */
   protein: { floor: 0, fullAt: 60 },
   care: { floor: 0, fullAt: 90 },
+  /**
+   * A soldier's length against a worker's (estimate): the largest workers of the black garden ant
+   * are about a quarter longer than the usual ones, and their heads no bigger for it.
+   */
+  length: 1.25,
   /** What a grown soldier eats, in workers: about its mass (1.6 times) to the 0.75. */
   appetite: 1.4,
   /** How much more it carries than a worker reared beside it. */

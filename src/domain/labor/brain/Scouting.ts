@@ -223,7 +223,7 @@ export class Scouting implements Errand {
     agents.job[i] = -1;
     agents.item[i] = plant;
     agents.tripStart[i] = ctx.simMs;
-    this.#tending.goToAphids(i);
+    this.#tending.goToAphids(i, ctx);
     return true;
   }
 

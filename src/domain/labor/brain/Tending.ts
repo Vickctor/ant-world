@@ -15,6 +15,7 @@ import type { DemandPlanner } from '../DemandPlanner';
 import type { LaborAllocator } from '../LaborAllocator';
 import type { WorldOps } from '../WorldOps';
 import type { AphidCarrying } from './AphidCarrying';
+import { AphidPlaces } from './AphidPlaces';
 import { aphidsWanted } from './aphidTrip';
 import type { BarnBuilding } from './BarnBuilding';
 import type { BrainContext } from './BrainContext';
@@ -40,6 +41,7 @@ export class Tending implements Errand {
   readonly #carrying: AphidCarrying;
   readonly #barn: BarnBuilding;
   readonly #eggs: EggCarrying;
+  readonly #beside: AphidPlaces;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
   constructor(parts: {
@@ -58,17 +60,19 @@ export class Tending implements Errand {
     this.#carrying = parts.carrying;
     this.#barn = parts.barn;
     this.#eggs = parts.eggs;
+    this.#beside = new AphidPlaces(parts.kit);
   }
 
-  /** Up to the aphids of plant `agents.item[i]`. */
-  goToAphids(i: number): void {
+  /** Up to one of the aphids of plant `agents.item[i]`. */
+  goToAphids(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const plant = kit.places.plants[kit.agents.item[i] ?? -1];
     if (!plant) {
       kit.abort(i);
       return;
     }
-    kit.goTo(i, STEP_TO_APHIDS, plant.region, kit.pick(plant.aphidCells));
+    const cell = this.#beside.beside(i, plant, kit.pick(plant.aphidCells), ctx);
+    kit.goTo(i, STEP_TO_APHIDS, plant.region, cell);
   }
 
   /**
@@ -76,7 +80,7 @@ export class Tending implements Errand {
    * nest (M10-01), or a pellet for their barn while the colony builds it (M3-02b).
    */
   setOut(i: number, ctx: BrainContext): void {
-    if (!this.#eggs.takeOut(i, ctx) && !this.#barn.setOut(i, ctx)) this.goToAphids(i);
+    if (!this.#eggs.takeOut(i, ctx) && !this.#barn.setOut(i, ctx)) this.goToAphids(i, ctx);
   }
 
   walk(i: number, _step: number, budget: number, ctx: BrainContext): number {
@@ -94,7 +98,9 @@ export class Tending implements Errand {
     this.#kit.abort(i);
   }
 
-  face(): void {}
+  face(i: number, _step: number, ctx: BrainContext): void {
+    this.#beside.face(i, ctx);
+  }
 
   finish(i: number, _step: number, ctx: BrainContext): void {
     if (aphidsWanted(this.#kit, i, ctx)) this.#round(i, ctx);

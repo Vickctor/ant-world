@@ -1,9 +1,15 @@
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
 import { generateAssetIds } from './codegen.ts';
+import { generateFoodOutlines } from './foodOutlines.ts';
 import type { AssetPaths } from './paths.ts';
 import { readScans, validateScans } from './scans.ts';
-import { listRecipes, readSourceManifest, sourceHash } from './sourceManifest.ts';
+import {
+  listRecipes,
+  readSourceManifest,
+  type SourceManifest,
+  sourceHash,
+} from './sourceManifest.ts';
 import { validateAsset } from './validate.ts';
 
 export type AssetState = 'fresh' | 'stale' | 'missing' | 'adopted' | 'orphan';
@@ -58,12 +64,21 @@ export async function checkAssets(paths: AssetPaths): Promise<string[]> {
     problems.push(...(await validateAsset(paths, id, asset)));
   }
   problems.push(...validateScans(paths));
-  const expected = generateAssetIds(manifest, Object.keys(readScans(paths)?.textures ?? {}));
-  const actual = existsSync(paths.codegen) ? readFileSync(paths.codegen, 'utf8') : '';
-  if (actual !== expected) {
-    problems.push(
-      'src/view3d/assets/assetIds.gen.ts: nem egyezik a manifesttel: futtasd a `pnpm assets:build` parancsot',
-    );
-  }
+  problems.push(...(await checkGenerated(paths, manifest)));
   return problems;
+}
+
+/** The committed modules made from the assets: the ids and the food's outlines. */
+async function checkGenerated(paths: AssetPaths, manifest: SourceManifest): Promise<string[]> {
+  const ids = generateAssetIds(manifest, Object.keys(readScans(paths)?.textures ?? {}));
+  const modules = [
+    { file: paths.codegen, expected: ids },
+    { file: paths.foodOutlines, expected: await generateFoodOutlines(paths, manifest) },
+  ];
+  return modules
+    .filter(({ file, expected }) => !existsSync(file) || readFileSync(file, 'utf8') !== expected)
+    .map(
+      ({ file }) =>
+        `${relative(paths.root, file)}: nem egyezik az assetekkel: futtasd a \`pnpm assets:build\` parancsot`,
+    );
 }

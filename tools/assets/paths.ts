@@ -23,6 +23,8 @@ export interface AssetPaths {
   readonly publicAssets: string;
   /** The generated, committed asset-id module of the game. */
   readonly codegen: string;
+  /** The generated, committed outlines of the food (M8-19). */
+  readonly foodOutlines: string;
 }
 
 export const REPO_ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -46,5 +48,6 @@ export function assetPaths(root: string = REPO_ROOT): AssetPaths {
     manifest: join(src, 'manifest.json'),
     publicAssets: join(root, 'public', 'assets'),
     codegen: join(root, 'src', 'view3d', 'assets', 'assetIds.gen.ts'),
+    foodOutlines: join(root, 'src', 'content', 'foodOutlines.gen.ts'),
   };
 }

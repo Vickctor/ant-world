@@ -6,7 +6,8 @@ import type { SourceClip, SourceCreatureItem } from './sourceManifest.ts';
 export function checkClips(root: Root, itemId: string, item: SourceCreatureItem): string[] {
   const problems: string[] = [];
   const animations = new Map(root.listAnimations().map((a) => [a.getName(), a]));
-  for (const clip of CONTRACT.preyClips[itemId] ?? CONTRACT.requiredClips) {
+  const wanted = CONTRACT.preyClips[itemId] ?? CONTRACT.requiredClips;
+  for (const clip of [...wanted, ...(CONTRACT.ownClips[itemId] ?? [])]) {
     if (!animations.has(clip) || !item.clips[clip]) {
       problems.push(`${itemId}: hiányzik a kötelező '${clip}' klip`);
     }

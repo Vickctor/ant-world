@@ -1,5 +1,6 @@
 import type { DepotStore } from '../../works/DepotStore';
 import type { FoodItem, FoodLoad } from '../../world/FoodItem';
+import { widestRim } from '../../world/foodRim';
 import { REGION_SURFACE } from '../../world/Region';
 import {
   CARRY_PROTEIN,
@@ -27,12 +28,11 @@ import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import { Depositing } from './Depositing';
 import type { Errand } from './Errand';
+import { FoodPlaces } from './FoodPlaces';
 import { farAt, type SurfaceCells } from './LaborPlaces';
 import { foodNews } from './news';
 import { onDuty } from './onDuty';
 
-/** How far off the line from the food a worker settles at its edge (radians, either way). */
-const SPREAD_RAD = 0.75;
 /** How far round food in the 20 m forest a free coarse cell is looked for (cells). */
 const FAR_SEARCH = 2;
 
@@ -49,7 +49,7 @@ export class Foraging implements Errand {
   readonly #ops: WorldOps;
   readonly #surface: SurfaceCells;
   readonly #depots: DepotStore | null;
-  readonly #pos = new Float32Array(3);
+  readonly #places: FoodPlaces;
   readonly #load: FoodLoad = { sugarMg: 0, proteinMg: 0, waterMg: 0, materialMg: 0 };
 
   constructor(parts: {
@@ -67,6 +67,7 @@ export class Foraging implements Errand {
     this.#ops = parts.ops;
     this.#surface = parts.surface;
     this.#depots = parts.depots ?? null;
+    this.#places = new FoodPlaces(parts.kit, parts.planner, parts.surface);
   }
 
   /** Off to the food `agents.item[i]`, within reach of its edge. */
@@ -78,7 +79,7 @@ export class Foraging implements Errand {
       kit.abort(i);
       return;
     }
-    const radius = this.#planner.radiusOf(item);
+    const radius = widestRim(item);
     const far = farAt(this.#kit.places, item.x, item.z);
     const search = far ? FAR_SEARCH : 2 + Math.ceil(radius / 5);
     const cell = (far ? far.cells : this.#surface).nearestWalkable(item.x, item.z, search);
@@ -126,7 +127,7 @@ export class Foraging implements Errand {
     if (step !== STEP_APPROACH) return kit.follow(i, budget, ctx, this);
     const moves = kit.moves;
     if (moves.hasTarget(i)) moves.move(i, budget);
-    if (!moves.hasTarget(i)) this.#startTaking(i, ctx);
+    if (!moves.hasTarget(i)) this.#settle(i, ctx);
     return 1;
   }
 
@@ -217,7 +218,7 @@ export class Foraging implements Errand {
     agents.state[i] = STATE_IDLE;
   }
 
-  /** Near the food: steps to a place at its edge, on the near side, a little apart. */
+  /** Near the food: steps to its edge, on the near side (`FoodPlaces`). */
   #approach(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const item = ctx.food.byId(kit.agents.item[i] ?? -1);
@@ -225,26 +226,17 @@ export class Foraging implements Errand {
       kit.abort(i);
       return;
     }
-    const pos = this.#pos;
-    kit.moves.position(i, pos, 0);
-    const along = Math.atan2((pos[2] ?? 0) - item.z, (pos[0] ?? 0) - item.x);
-    const angle = along + (kit.rng.float() * 2 - 1) * SPREAD_RAD;
-    const distance = this.#planner.radiusOf(item) + kit.balance.reachMm;
-    const x = item.x + Math.cos(angle) * distance;
-    const z = item.z + Math.sin(angle) * distance;
-    const cell = (farAt(this.#kit.places, x, z)?.cells ?? this.#surface).nearestWalkable(x, z, 1);
     kit.agents.step[i] = STEP_APPROACH;
-    if (cell >= 0) kit.moves.aimAt(i, cell, x, z);
+    this.#places.approach(i, item);
   }
 
-  /** At its place by the food: drinking a crop full takes longer than cutting off a bite. */
-  #startTaking(i: number, ctx: BrainContext): void {
+  /** At the edge of the food: she takes her place there, or goes on along it to a free one. */
+  #settle(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
-    const work = kit.balance.work;
     const item = ctx.food.byId(kit.agents.item[i] ?? -1);
-    const crop = item !== null && this.#planner.carryOf(item.kind) === 'crop';
-    const { drinkTime, biteTime } = ctx.colony.projects.skills;
-    kit.work(i, STEP_TAKE, crop ? work.drinkMs * drinkTime : work.biteMs * biteTime);
+    if (item && this.#places.settle(i, item)) {
+      kit.work(i, STEP_TAKE, this.#planner.takeMs(item.kind));
+    }
   }
 
   /** The scout's news: the colony now knows the food, and the scout leads the way back. */
