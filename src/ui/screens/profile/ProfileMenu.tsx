@@ -16,7 +16,7 @@ import styles from './ProfileMenu.module.css';
 
 export interface ProfileMenuProps {
   readonly profile: ProfileController;
-  /** Signing in for several devices (ADR-0168); absent with the debug URL. */
+  /** Signing in for several devices (ADR-0169); absent with the debug URL. */
   readonly cloud?: CloudController | undefined;
   /** Leaves the game for the start page; absent on that page itself. */
   readonly onToStart?: (() => void) | undefined;

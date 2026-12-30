@@ -16,7 +16,7 @@ import type { GameContainer } from '../GameContainer';
 
 const complain = (error: unknown) => console.error('Hangyavilág: the cloud failed', error);
 
-/** The cloud of this page (ADR-0168): signing in, the start, and the running game's saves. */
+/** The cloud of this page (ADR-0169): signing in, the start, and the running game's saves. */
 export interface CloudTools {
   readonly controller: CloudController;
   readonly start: CloudStart;

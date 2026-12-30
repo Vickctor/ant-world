@@ -22,7 +22,7 @@ export interface NewGameDialogProps {
   readonly onStart: (choice: NewGameChoice) => void;
   /** Closes the dialog; absent where there is no colony to go back to. */
   readonly onCancel?: (() => void) | undefined;
-  /** The way to a colony on another device (ADR-0168), where the player may have one. */
+  /** The way to a colony on another device (ADR-0169), where the player may have one. */
   readonly onSignIn?: (() => void) | undefined;
 }
 

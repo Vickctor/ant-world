@@ -1,7 +1,7 @@
 import { t } from '../../i18n/t';
 import styles from './FirstStart.module.css';
 
-/** Over the stopped game: the colony goes on on another device (ADR-0168). */
+/** Over the stopped game: the colony goes on on another device (ADR-0169). */
 export function TakenNotice({ onHere }: { readonly onHere: () => void }) {
   return (
     <div className={styles.backdrop}>

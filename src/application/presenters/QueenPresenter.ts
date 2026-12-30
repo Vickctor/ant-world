@@ -9,6 +9,7 @@ import type { ChronicleEntry } from '@domain/journal/ChronicleEntry';
 import type { ChamberUse } from '../chamberInfo';
 import type { QueenInfo } from '../queries/queenAnswers';
 import type { BroodInfo, SimulationPort } from '../SimulationPort';
+import { type NestGauge, nestGauge } from './nestOverview';
 import { Presenter } from './Presenter';
 import { type QueenLimit, queenLimits } from './queenLimits';
 
@@ -54,6 +55,8 @@ export interface QueenCare {
   readonly place: QueenPlace | null;
   /** What holds her laying back, the strongest first. */
   readonly limits: readonly QueenLimit[];
+  /** How full the nest is of grown ants (M8-22); null where its room is not known. */
+  readonly nest: NestGauge | null;
   /** She eats first in need. */
   readonly first: boolean;
   /** Nurses kept with her besides the usual ones, and at most; all of them together. */
@@ -207,6 +210,7 @@ function careOf(
     wellInHours: heals ? Math.max(1, Math.ceil((healBioDays / bioScale) * HOURS_PER_DAY)) : null,
     place,
     limits: queen.gone ? [] : queenLimits(brood?.laying),
+    nest: brood && brood.room > 0 ? nestGauge('ants', brood.ants, brood.room) : null,
     ...{ first, escort, nurses, mostEscort: QUEEN_BALANCE.escort.most },
     fewNurses: brood !== null && brood.nurses < brood.nursesWanted,
   };

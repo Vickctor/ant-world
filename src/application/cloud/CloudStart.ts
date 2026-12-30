@@ -4,7 +4,7 @@ import type { PlayerProfile } from '../ports/ProfileStore';
 import type { SaveArchive, TimedSave } from '../ports/SaveArchive';
 import { isAhead } from './CloudSync';
 
-/** Which colony the start goes on with, once the cloud was asked (ADR-0168). */
+/** Which colony the start goes on with, once the cloud was asked (ADR-0169). */
 export type StartOffer =
   | {
       /** The one on this device. */

@@ -44,7 +44,7 @@ type Show = (node: ReactNode) => void;
 
 /**
  * Starts the game: waits for this tab's turn, loads the save, asks on the start page whether to
- * go on with it or with the cloud's (MF-02a, ADR-0168), or about a new colony where there is none
+ * go on with it or with the cloud's (MF-02a, ADR-0169), or about a new colony where there is none
  * (M2-03), then runs and saves the colony. A save that cannot be loaded stops
  * the start, so it is never overwritten.
  */
@@ -79,7 +79,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   show(under(screen, null));
   game.start();
   const stopSending = cloud?.play(game, () => {
-    // The other device's turn (ADR-0168): this copy must not run on beside it, nor be saved.
+    // The other device's turn (ADR-0169): this copy must not run on beside it, nor be saved.
     game.saves?.stop();
     game.loop.stop();
     show(under(screen, null, true));

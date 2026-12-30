@@ -1,4 +1,4 @@
-/** The player's profile, the start page (MF-02a) and the cloud (ADR-0168). */
+/** The player's profile, the start page (MF-02a) and the cloud (ADR-0169). */
 export const HU_PROFILE = {
   open: 'Profil',
   title: 'Profil',
@@ -50,7 +50,7 @@ export const HU_START_PAGE = {
   },
 } as const;
 
-/** Signing in, so that the colony goes on on another device (ADR-0168). */
+/** Signing in, so that the colony goes on on another device (ADR-0169). */
 export const HU_CLOUD = {
   title: 'Játék több eszközön',
   haveColony: 'Van már kolóniám egy másik eszközön',

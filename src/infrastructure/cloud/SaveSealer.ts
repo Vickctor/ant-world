@@ -17,7 +17,7 @@ interface Keys {
 }
 
 /**
- * Seals a save so that only the player's own devices can open it (ADR-0168). From the secret come
+ * Seals a save so that only the player's own devices can open it (ADR-0169). From the secret come
  * two unrelated keys: the token the server knows the player by, and the AES-GCM key it never sees.
  * Sealed: a version byte, the nonce, then the encrypted length of the header, the header (who
  * plays, as JSON) and the save file. What was changed on the way does not open.

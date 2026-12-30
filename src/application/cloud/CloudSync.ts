@@ -23,7 +23,7 @@ export interface CloudSyncDeps {
 }
 
 /**
- * Sends the running colony up now and then (ADR-0168). The game saves on this device as before;
+ * Sends the running colony up now and then (ADR-0169). The game saves on this device as before;
  * this only copies those saves, one at a time, and never holds the game up. The cloud takes a save
  * only from the device that plays, and only on top of the save that device knew; anything else
  * means the colony went on elsewhere, and this game stops rather than run beside it.

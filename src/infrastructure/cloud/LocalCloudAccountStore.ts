@@ -3,7 +3,7 @@ import type { KeyValueStorage } from '../settings/LocalSettingsStore';
 
 const KEY = 'hangyavilag.cloud';
 
-/** The sign-in in the browser's local storage (ADR-0168); a damaged one counts as signed out. */
+/** The sign-in in the browser's local storage (ADR-0169); a damaged one counts as signed out. */
 export class LocalCloudAccountStore implements CloudAccountStore {
   readonly #storage: KeyValueStorage | null;
 

@@ -23,7 +23,7 @@ function page(queen: Partial<QueenInfo> = {}, factors = laying()) {
     Queen: { ...QUEEN, ...queen },
     Time: { bioMs: 0, bioScale: 12 },
     Brood: {
-      ...{ laying: factors, pace: 'usual', nurses: 3, nursesWanted: 5 },
+      ...{ laying: factors, pace: 'usual', nurses: 3, nursesWanted: 5, ants: 118, room: 300 },
       soldiers: {
         ...{ direction: 'workers', level: 0, grown: 0, raising: 0 },
         ...{ firstBioDays: null, protein: 1, care: 1 },
@@ -68,6 +68,13 @@ describe('QueenPresenter', () => {
     const all = laying({ health: 0.5, sugar: 0.4, water: 0.3, care: 0.2, room: 0.1 });
     expect(queenLimits(all)).toHaveLength(4);
     expect(queenLimits(undefined)).toEqual([]);
+  });
+
+  it('tells how full the nest really is beside what it takes off the laying', () => {
+    // The laying slows from the start: 85% of it at 39% full is no crowding (M8-22).
+    const { care } = page({}, laying({ room: 0.85 }));
+    expect(care?.limits).toEqual([{ id: 'room', percent: 85 }]);
+    expect(care?.nest).toMatchObject({ used: 118, room: 300, percent: 39, state: 'ok' });
   });
 
   it('sends what the player asks for her, the escort within its size', () => {

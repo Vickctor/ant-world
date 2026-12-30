@@ -49,6 +49,7 @@ import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
 import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
+import { NestPanel, type NestPanelProps } from './screens/nest/NestPanel';
 import type { PlantCardProps } from './screens/PlantCard';
 import type { PreyCardProps } from './screens/PreyCard';
 import { ProfileMenu, type ProfileMenuProps } from './screens/profile/ProfileMenu';
@@ -89,6 +90,8 @@ export interface AppProps {
   readonly antMode?: AntModeProps;
   /** The card of the nest chamber the player clicked (M3-02c). */
   readonly chamber?: ChamberCardProps;
+  /** The nest at a glance (M8-22); omitted where there is no 3D view. */
+  readonly nest?: Pick<NestPanelProps, 'overview' | 'picture' | 'onShow'>;
   /** The card of the garden plant the player clicked (M4-02b). */
   readonly plant?: PlantCardProps;
   /** The cards of a piece of food and a forest thing (M5-02e). */
@@ -256,7 +259,7 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
   const { journal, squads } = app;
   return (
     <>
-      {journal && ui.page !== 'buildings' && ui.page !== 'queen' && (
+      {journal && (ui.page === null || ui.page === 'upgrades') && (
         <div className={styles.missions}>
           <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
           <SeasonCard year={journal.year} onOpen={() => ui.openBook('year')} />
@@ -286,6 +289,13 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           upgrades={upgrades}
           wilds={journal?.wilds}
           works={squads && { ...squads.works, onArm: squads.onArm }}
+          onClose={close}
+        />
+      )}
+      {app.nest && ui.page === 'nest' && (
+        <NestPanel
+          {...app.nest}
+          onDig={directives?.dig && (() => ui.setPage('buildings'))}
           onClose={close}
         />
       )}

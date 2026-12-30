@@ -1,0 +1,38 @@
+/** The nest at a glance: its page and the signs over its chambers (M8-22, ADR-0168). */
+export const HU_NEST = {
+  title: 'Fészek',
+  count: '{count} kamra',
+  map: 'A fészek metszete a kamrákkal',
+  room: 'Mennyi hely van?',
+  gauge: {
+    ants: 'Hangyák',
+    young: 'Fiókák',
+    sugar: 'Cukor',
+    protein: 'Fehérje',
+    materials: 'Ritka anyagok',
+  },
+  used: '{used} / {room}',
+  usedMg: '{used} / {room} mg',
+  percent: '{percent}%',
+  advice: {
+    none: 'Most mindennek van bőven helye.',
+    ants: 'A hangyáknak fogy a helyük. Bármelyik új kamra segít: egy kamrában nagyjából 35–55 hangya fér el.',
+    young: 'A fiókáknak fogy a helyük. Új fiókakamra kell.',
+    sugar: 'A cukornak fogy a helye. Új készletkamra kell.',
+    protein: 'A fehérjének fogy a helye. Új készletkamra kell.',
+    materials: 'A ritka anyagoknak fogy a helyük. Új kincskamra kell.',
+    digging: 'Már kijelölted, a hangyák ássák.',
+  },
+  dig: 'Új kamra kijelölése',
+  chambers: 'Kamrák',
+  // "Fiókakamra (3)"
+  group: '{name} ({count})',
+  depth: '{cm} cm mélyen',
+  empty: 'üres',
+  resting: 'pihenőhely',
+  queen: 'itt a királynő',
+  showHint: 'Megmutatja a fészekben',
+  marks: 'Készülő kamrák',
+  mark: '{name}: {percent}% kiásva',
+  plainMark: 'Kijelölt hely',
+} as const;

@@ -7,7 +7,7 @@ import styles from './CloudSection.module.css';
 import { DeviceLink } from './DeviceLink';
 import { PrivacyNote, SignInForm } from './SignInForm';
 
-/** The profile panel's part about playing on several devices (ADR-0168). */
+/** The profile panel's part about playing on several devices (ADR-0169). */
 export function CloudSection({ cloud }: { readonly cloud: CloudController }) {
   const vm = useViewModel(cloud);
   return (

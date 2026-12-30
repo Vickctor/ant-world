@@ -1,7 +1,7 @@
 import { t } from '../../i18n/t';
 import styles from './StartNotes.module.css';
 
-/** What the start page has to tell about the colony it shows (ADR-0168). */
+/** What the start page has to tell about the colony it shows (ADR-0169). */
 export type StartNoteId =
   | 'elsewhere'
   | 'cloud'

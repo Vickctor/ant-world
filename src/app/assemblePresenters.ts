@@ -39,6 +39,7 @@ import { GaugesPresenter } from '@application/presenters/GaugesPresenter';
 import { HudPresenter } from '@application/presenters/HudPresenter';
 import { LossesDebugPresenter } from '@application/presenters/LossesDebugPresenter';
 import { MissionsPresenter } from '@application/presenters/MissionsPresenter';
+import { NestPresenter } from '@application/presenters/NestPresenter';
 import { ObservationsPresenter } from '@application/presenters/ObservationsPresenter';
 import { PostPresenter } from '@application/presenters/PostPresenter';
 import { PresenterScheduler } from '@application/presenters/PresenterScheduler';
@@ -88,6 +89,8 @@ export interface Presenters {
   readonly chamber: {
     readonly controller: ChamberController;
     readonly presenter: ChamberPresenter;
+    /** The nest at a glance (M8-22). */
+    readonly overview: NestPresenter;
   };
   /** The cards of a dandelion (M4-02b), a piece of food and a forest thing (M5-02e). */
   readonly ground: GroundCardParts;
@@ -184,7 +187,8 @@ export function assemblePresenters(
   const catchUpPresenter = new CatchUpPresenter(catchUp);
   const screen: readonly Refreshable[] = [
     ...[hud, viewPresenter, antCard, directivesPresenter, digPresenter, upgrades],
-    ...[settingsPresenter, chamber.presenter, squads.presenter, squads.alarm, prey.presenter],
+    ...[settingsPresenter, chamber.presenter, chamber.overview, squads.presenter],
+    ...[squads.alarm, prey.presenter],
     ...[trails.presenter, foes.presenter, guards.presenter, squads.entrance],
     ...[works.presenter, ground.plant.presenter, ground.food.presenter, ground.thing.presenter],
   ];
@@ -215,7 +219,8 @@ export function assemblePresenters(
 /** The card of the nest's chambers (M3-02c). */
 function chamberCard(port: SimulationPort): Presenters['chamber'] {
   const controller = new ChamberController(port);
-  return { controller, presenter: new ChamberPresenter(port, controller) };
+  const presenter = new ChamberPresenter(port, controller);
+  return { controller, presenter, overview: new NestPresenter(port, controller) };
 }
 
 /** The card of the garden's living insects (MS-08). */

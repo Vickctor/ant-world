@@ -1,5 +1,5 @@
 /**
- * The two codes a player signs in with (ADR-0168), both carrying the server's address, which the
+ * The two codes a player signs in with (ADR-0169), both carrying the server's address, which the
  * game itself does not know: an invite opens a new vault, a device code opens an existing one.
  * `HVM.<address>.<invite>` and `HVE.<address>.<secret>`; the address in base64url.
  */

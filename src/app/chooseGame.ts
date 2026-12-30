@@ -23,7 +23,7 @@ export type StartDecision =
 export interface StartScreens {
   /**
    * The start page (MF-02a) over the colony saved here, or the one the player's other device sent
-   * to the cloud (ADR-0168); the new-game dialog where there is neither. A colony that a new one
+   * to the cloud (ADR-0169); the new-game dialog where there is neither. A colony that a new one
    * was chosen over is put aside by then.
    */
   welcome(saved: SavedGame | null): Promise<StartDecision>;

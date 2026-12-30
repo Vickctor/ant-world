@@ -2,6 +2,7 @@ import type { FeedbackFacts } from '@application/feedback';
 import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
+import { ChamberSigns } from '@ui/screens/nest/ChamberSigns';
 import { lazy, type ReactNode, Suspense } from 'react';
 import type { GameContainer } from './GameContainer';
 import type { AntEye } from './scene/AntEye';
@@ -79,6 +80,10 @@ export function GameScreen(props: GameScreenProps) {
           picking && (
             <>
               {scene}
+              <ChamberSigns
+                overview={game.chamber.overview}
+                signs={game.chamber.controller.signs}
+              />
               <FoeSigns signs={game.foes.presenter} controller={game.foes.controller} />
             </>
           )
@@ -112,7 +117,7 @@ function nestProps(
   game: GameContainer,
 ): Pick<
   AppProps,
-  'chamber' | 'plant' | 'food' | 'thing' | 'prey' | 'suggestion' | 'directives' | 'squads'
+  'chamber' | 'nest' | 'plant' | 'food' | 'thing' | 'prey' | 'suggestion' | 'directives' | 'squads'
 > {
   const dig = {
     panel: game.digging.presenter,
@@ -121,6 +126,11 @@ function nestProps(
   };
   return {
     chamber: { card: game.chamber.presenter, controller: game.chamber.controller },
+    nest: {
+      overview: game.chamber.overview,
+      picture: game.minimap.places.nest,
+      onShow: (id) => showChamber(game, id),
+    },
     plant: { card: game.ground.plant.presenter, controller: game.ground.plant.controller },
     food: {
       card: game.ground.food.presenter,
@@ -160,6 +170,15 @@ function nestProps(
     },
     directives: { panel: game.directivesPresenter, controller: game.directives, dig },
   };
+}
+
+/** Goes to a chamber picked on the nest's page: its card in the place of any other. */
+function showChamber({ selection, prey, ground, views, chamber }: GameContainer, id: number): void {
+  selection.clear();
+  prey.controller.close();
+  for (const card of [ground.plant, ground.food, ground.thing]) card.controller.close();
+  views.show('slice');
+  chamber.controller.show(id);
 }
 
 /** The journal's pages and the field journal, from the game's presenters. */

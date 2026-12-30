@@ -19,7 +19,7 @@ export interface TimedSave {
   readonly savedAt: EpochMs;
 }
 
-/** A stored save as a file, ready to be sent (ADR-0168). */
+/** A stored save as a file, ready to be sent (ADR-0169). */
 export interface SavedFile {
   readonly file: Uint8Array;
   readonly savedAt: number;

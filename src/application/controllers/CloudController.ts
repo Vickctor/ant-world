@@ -31,7 +31,7 @@ export interface CloudControllerDeps {
 }
 
 /**
- * Signing in and out of the cloud (ADR-0168), for the profile panel and the start page. An invite
+ * Signing in and out of the cloud (ADR-0169), for the profile panel and the start page. An invite
  * opens a new vault with a secret made here; a device code opens the one the secret belongs to.
  */
 export class CloudController implements ViewModelSource<CloudView> {

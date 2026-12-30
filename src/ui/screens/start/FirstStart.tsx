@@ -13,7 +13,7 @@ export interface FirstStartProps {
   readonly onStart: (choice: NewGameChoice) => void;
 }
 
-/** A device without a colony: a new one, or the player's own from another device (ADR-0168). */
+/** A device without a colony: a new one, or the player's own from another device (ADR-0169). */
 export function FirstStart({ names, difficulty, cloud, onStart }: FirstStartProps) {
   const [joining, setJoining] = useState(() => Boolean(cloud?.getSnapshot().offered));
   if (!cloud || !joining) {

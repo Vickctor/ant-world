@@ -35,7 +35,7 @@ export class ProfileController implements ViewModelSource<PlayerProfile> {
     this.#change({ ...this.#profile, picture });
   }
 
-  /** The profile another device sent with the colony (ADR-0168); a name is not lost for none. */
+  /** The profile another device sent with the colony (ADR-0169); a name is not lost for none. */
   adopt({ name, picture }: PlayerProfile): void {
     this.#change({ name: name || this.#profile.name, picture });
   }

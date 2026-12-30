@@ -1,4 +1,4 @@
-/** How often the colony goes up to the cloud (ADR-0168). */
+/** How often the colony goes up to the cloud (ADR-0169). */
 export const CLOUD = {
   /** While it is played; a save is a few hundred KB. */
   syncEveryMs: 120_000,

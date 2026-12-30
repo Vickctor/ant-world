@@ -1,4 +1,4 @@
-# ADR-0168: Belépés és titkosított felhőmentés
+# ADR-0169: Belépés és titkosított felhőmentés
 
 - **Állapot:** Elfogadva (a célok a tulajdonos döntései; a megoldás Claude javaslata)
 - **Dátum:** 2026-12-30

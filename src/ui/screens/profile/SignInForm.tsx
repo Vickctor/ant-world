@@ -4,7 +4,7 @@ import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
 import styles from './CloudSection.module.css';
 
-/** The invite or the other device's link, and what goes to the cloud with it (ADR-0168). */
+/** The invite or the other device's link, and what goes to the cloud with it (ADR-0169). */
 export function SignInForm({ cloud, hint }: { cloud: CloudController; hint: string }) {
   const { busy, problem, offered } = useViewModel(cloud);
   const [code, setCode] = useState(offered);

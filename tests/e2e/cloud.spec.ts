@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { FakeCloudServer, INVITE } from './support/fakeCloudServer';
 import { startColony } from './support/newColony';
 
-/** One colony on two devices (MF-02b, ADR-0168): two browser profiles and a cloud in memory. */
+/** One colony on two devices (MF-02b, ADR-0169): two browser profiles and a cloud in memory. */
 const GAME = '/?backend=webgl2';
 test.setTimeout(180_000);
 

@@ -27,7 +27,7 @@ type Failure = 'go-on-failed' | 'keep-failed';
 
 /**
  * The start page (MF-02a) over the colony that goes on: the one here, or the one the player's
- * other device sent to the cloud (ADR-0168). It is asked for again when another device began to
+ * other device sent to the cloud (ADR-0169). It is asked for again when another device began to
  * play while the page was looked at. Nothing changes on this device before the player chooses.
  */
 export function welcomeWith(deps: WelcomeDeps): StartScreens['welcome'] {
