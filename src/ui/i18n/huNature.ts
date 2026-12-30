@@ -178,6 +178,14 @@ export const HU_NATURE = {
       long: 'Az éti csiga az év 5–6 hónapját téli álomban tölti. Ilyenkor mészfedővel zárja le a háza bejáratát.',
       source: 'Nicolai és Ansart 2017, Conservation Physiology',
     },
+    robin: {
+      name: 'Vörösbegy',
+      short:
+        'Az erdő kis énekese. A talajon ugrálva keresi a rovarokat, pókokat és férgeket; ősszel és télen bogyót is eszik. A hangyát sem veti meg.',
+      kid: 'Piros mellű kismadár. Ugrálva keresgél, és közben szépen énekel.',
+      long: 'A vörösbegy érzékeli a Föld mágneses terét: a vándorláskor belső iránytű segíti a tájékozódásban.',
+      source: 'Wiltschko és Wiltschko 1972, Science',
+    },
     moss: {
       name: 'Mohapárna',
       short:

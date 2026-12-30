@@ -1,6 +1,6 @@
 # ADR-0126: A nászrepülés a végére kerül, a mélység előrébb
 
-- **Állapot:** Elfogadva (a tulajdonos döntése)
+- **Állapot:** Elfogadva (a tulajdonos döntése; a sorrendet módosítja: [ADR-0167](0167-eleven-erdo.md))
 - **Dátum:** 2026-12-23
 
 ## Kontextus

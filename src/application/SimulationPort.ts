@@ -11,6 +11,7 @@ import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AlarmInfo } from './alarmInfo';
+import type { BirdInfo } from './birdInfo';
 import type { BroodInfo } from './broodInfo';
 import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
@@ -207,6 +208,7 @@ export type Query =
   | { readonly type: 'Weather' }
   | { readonly type: 'Feast' }
   | { readonly type: 'Web' }
+  | { readonly type: 'Bird' }
   | { readonly type: 'Wilds' }
   | { readonly type: 'Works' }
   | { readonly type: 'Grounds' }
@@ -280,6 +282,8 @@ export interface QueryResults {
   readonly Feast: FeastInfo | null;
   /** The web across the ants' way (M7-06), a new object every time; null for none. */
   readonly Web: WebInfo | null;
+  /** The bird on the clearing (MV-01), a new object every time; null for none. */
+  readonly Bird: BirdInfo | null;
   /** The forest's special areas (M7-07), known or not; none without a garden. */
   readonly Wilds: readonly WildInfo[];
   /** The rampart and the depots (M8-03), a new object every time; null without a colony. */

@@ -1,10 +1,17 @@
 import { AudioDirector } from '@application/audio/AudioDirector';
+import type { SightingController } from '@application/controllers/SightingController';
 import type { ViewController } from '@application/controllers/ViewController';
 import type { SimulationPort } from '@application/SimulationPort';
 import { SeededRng } from '@domain/core/SeededRng';
 import type { AntModeParts } from './assembleAntMode';
 import type { Presenters } from './assemblePresenters';
 import type { Platform } from './gameOptions';
+
+interface Heard {
+  readonly views: ViewController;
+  readonly antMode: AntModeParts;
+  readonly sighting: SightingController;
+}
 
 /**
  * The game's sound (M5-01): the director on the presenters' beat, or nothing where the
@@ -14,7 +21,7 @@ export function assembleAudio(
   port: SimulationPort,
   platform: Pick<Platform, 'audio' | 'wallClock'>,
   presenters: Pick<Presenters, 'settings' | 'scheduler'>,
-  { views, antMode }: { readonly views: ViewController; readonly antMode: AntModeParts },
+  { views, antMode, sighting }: Heard,
   seed: number,
 ): void {
   const audio = platform.audio;
@@ -24,7 +31,7 @@ export function assembleAudio(
     new AudioDirector(port, {
       audio,
       views,
-      onTouch: antMode.controller.onSound,
+      heard: [antMode.controller.onSound, sighting.onSound],
       volumes: () => settings.volumes,
       clock: platform.wallClock,
       rng: new SeededRng(seed).fork('audio'),

@@ -1,6 +1,6 @@
 # Hangyavilág – ütemterv az MVP-ig
 
-2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; a harmat, a fejlesztési fa és a 20 × 20 m-es erdő (ADR-0090) 2026-12-18; az állapot frissítve 2026-12-23; a nászrepülés a végére, az M10 és az MJ az M8 elé (ADR-0126) 2026-12-23
+2026-12-12, a szabadtéri irányhoz igazítva 2026-12-13, az M2-02b és az ADR-0034 lépései beszúrva 2026-12-14, az ADR-0040 lépései 2026-12-15, az MS mérföldkő (ADR-0060) 2026-12-16, a Hangyaév-átrendezés (ADR-0074) 2026-12-17; az M4-01 kettébontva 2026-12-17; a hullám-átrendezés (ADR-0083, új mérföldkövek és lépésszámok) 2026-12-17; a nagy erdő (ADR-0088, M7 átírva és az M5-03 elé hozva) 2026-12-18; az M7-02 kettébontva 2026-12-18; a harmat, a fejlesztési fa és a 20 × 20 m-es erdő (ADR-0090) 2026-12-18; az állapot frissítve 2026-12-23; a nászrepülés a végére, az M10 és az MJ az M8 elé (ADR-0126) 2026-12-23; az MV mérföldkő (ADR-0167) és az állapot frissítve 2026-12-30
 
 Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az első szakasz kockázat-első volt:
 
@@ -10,15 +10,15 @@ Minden lépés egy ülésnyi munka, a végén kipróbálható állapottal. Az el
 4. a stratégiai réteg (MS), mert enélkül a játékban nincs elég tennivaló ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md));
 5. az MS közepén, az MS-07b után: az M3 maradéka, az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)).
 
-Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nagyobb világ; a hangya-mód az [ADR-0124](adr/0124-hangya-mod-elorehozva.md) óta ezek elé került). Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta utána a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8), a nászrepülés (M6), végül a lezárás (M11).
+Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad (hang és nagy események, a nagyobb világ; a hangya-mód az [ADR-0124](adr/0124-hangya-mod-elorehozva.md) óta ezek elé került). Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta utána a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8). Az [ADR-0167](adr/0167-eleven-erdo.md) óta utána az eleven erdő (MV), a lezárás első fele (M11-01 – M11-04), a nászrepülés (M6), végül a kiegyensúlyozás és az átvétel (M11-05, M11-06) következik.
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az M10, a mélység ([ADR-0126](adr/0126-naszrepules-a-vegen.md)).
+> **Most ez következik:** az MV, az eleven erdő ([ADR-0167](adr/0167-eleven-erdo.md)), a kismadárral.
 
 ## Hol tartunk
 
-**143 lépés kész a 154-ből, 11 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**165 lépés kész a 179-ből, 14 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -30,17 +30,18 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
 | [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
-| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M8 után, az M11 előtt ([ADR-0126](adr/0126-naszrepules-a-vegen.md)) |
-| [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | **most ez következik** |
-| [M8 Építkezés](#m8--építkezés) | 2 | 3 | a petézési ütem és a katonák készen ([ADR-0110](adr/0110-katonak-es-petezesi-utem.md)); a többi az MJ után |
+| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
+| [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
+| [M8 Építkezés](#m8--építkezés) | 23 | 1 | az M8-17 (hangya-mód tableten) az MV után |
+| [MV Eleven erdő](#mv--eleven-erdő) | 1 | 5 | **most ez következik** ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
-| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
+| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M11-01 – M11-04 az M6 előtt, az M11-05 és az M11-06 utána |
 
 ### A hátralévő út, a készítés sorrendjében
 
-A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad. Ezt az [ADR-0126](adr/0126-naszrepules-a-vegen.md) (2026-12-23) módosítja: a nászrepülés az utolsó játéktartalom, az M10 és az MJ az M8 elé kerül. A mérföldkövek ebben a sorrendben készülnek, mindegyik a saját lépéssorrendjében.
+A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)): előbb jön az, ami egyre több látványt és játékélményt ad. Ezt az [ADR-0126](adr/0126-naszrepules-a-vegen.md) (2026-12-23) módosítja: a nászrepülés az utolsó játéktartalom, az M10 és az MJ az M8 elé kerül. Az [ADR-0167](adr/0167-eleven-erdo.md) (2026-12-30) az eleven erdőt (MV) teszi elé, a nászrepülést pedig az M11-04 utánra. A mérföldkövek ebben a sorrendben készülnek, mindegyik a saját lépéssorrendjében.
 
 | Mérföldkő | Lépések | Mit ad a játékhoz |
 | --- | --- | --- |
@@ -50,11 +51,13 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 | M10 Mélység | M10-01 – M10-12 (az M10-06 nélkül) | tetűtojások a fészekben, téli tennivalók, penész és karantén, csapatvezetők, tetűfarmok, küldetések, a királynő elvesztése, kezdés a dátum szerint, Hangyaév, kolóniaszabályok és látható okok |
 | MJ Játékosabb kolónia | MJ-01 – MJ-03 | kimerülő területek és valódi tét, növekedési szintek, döntések belépéskor |
 | M8 Építkezés | M8-01 – M8-05 (az M8-01 két részben, előrehozva) | petézési ütem, katonák, fedett út, sánc és raktár, második bejárat, ezer hangya |
+| MV Eleven erdő | MV-01 – MV-06 | kismadár, repülők, talajlakók, mozgó környezet, hangyaleső, katica, béka és gyík, nagy látogatók, tápláléklánc, meglesett jelenetek a naplóban |
 | M6 A nászrepülés | M6-01, M6-02 | szárnyasok nevelése, nyári nászrepülés csillagokkal: a játék célja |
 | M11 Lezárás → MVP | M11-01 – M11-06 | bevezető, telepíthető változat, csiszolás és akadálymentesség, teljesítménykapu, kiegyensúlyozás, MVP-átvétel |
 
 Függőségek az új sorrendben:
 
+- A tulajdonos döntése (2026-12-30, [ADR-0167](adr/0167-eleven-erdo.md)): MV-01 – MV-06 → M8-17 → M11-01 – M11-04 → M6 → M11-05, M11-06.
 - A tulajdonos döntése (2026-12-23, [ADR-0126](adr/0126-naszrepules-a-vegen.md)): M5-03 → M7-06 – M7-08 → M10 → MJ → M8-02 – M8-04 → M6 → M11.
 - A tulajdonos döntése (2026-12-23, [ADR-0124](adr/0124-hangya-mod-elorehozva.md)): M9-01 – M9-06 hangya-mód → M5-03, utána a korábbi sorrend.
 - A tulajdonos döntése (2026-12-23, [ADR-0125](adr/0125-elethubb-palya.md)): M9-01 → M9-01b – M9-01e élethűbb pálya → M9-02.
@@ -1118,6 +1121,36 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
   - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
   - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.
 
+## MV – Eleven erdő
+
+Legyen mit nézni és mitől tartani: állandó mozgás, nagy állatok és új veszélyek, még a nászrepülés előtt ([ADR-0167](adr/0167-eleven-erdo.md)). Minden lépésre érvényes: ami a kolóniára hat, a modellben él, távolléti párral; ami csak látvány, a nézetben. A fajokat és a számokat a lépés elején forrásból ellenőrizzük. A régi mentések hangya elvesztése nélkül töltődnek be. A tulajdonos kérésére legfeljebb hat lépés: ha valamelyik túl nagy, a tartalma lesz kevesebb, nem a lépések száma több.
+
+- [x] **MV-01 Kismadár I: a jelenet** · `mv-01-bird`
+  - Vörösbegy méretű madár: árnyéka átsuhan, leszáll, ugrál, forgatja a fejét, csipeget, tollászkodik, elrepül. A fű és az avar megmozdul alatta. Hangja van, és a kép szélén kattintható jel mutatja, merre van. Modell, csontváz és mozgás kódból ([ADR-0170](adr/0170-kismadar-a-tisztason.md)); a rajzolási idő mérése.
+  - Kipróbálás: a debug panelen madarat hívsz, a jelre kattintasz, és közelről nézed, ahogy csipeget.
+  - Kész: a látogatás seedelt, mentés nélkül; mérve egy rajzolás alacsony és közepes szinten nem lassult mérhetően, magas szinten kb. 1,6 ms-mal hosszabb.
+- [ ] **MV-02 Kismadár II: zsákmány és veszély** · `mv-02-bird-danger`
+  - Magot és rovart eszik, néha hangyát. A látogatás többnyire ártalmatlan; a veszélyes ritka, előjellel, normál módban legfeljebb 5–10 hangyával. Riadó, fedett út és őrség segít. A pók elbújik előle. Elejtett falatot és tollat hagy maga után. Gyerekmódban csak magot eszik.
+  - Kipróbálás: veszélyes madarat hívsz, riadót fújsz, és utána a hangyák hazahordják, amit elejtett.
+- [ ] **MV-03 Apró élet és mozgó környezet** · `mv-03-small-life`
+  - Repülők: poszméh és méh a virágokon, szitakötő a tócsánál, szúnyograj naplementében, szentjánosbogár nyári éjjel, több lepke.
+  - Talajlakók: földigiliszta eső után, ászkák és ezerlábú a korhadt fánál, ugróvillások az avarban, elugró szöcske; kitérnek a hangyák és a kattintás elől.
+  - Környezet: egyenként lehulló levél és makk, a leveleken gördülő és lecseppenő víz, ringó pókfonál, bolyhos magok a szélben, felhőárnyék; az évszakhoz és az időjáráshoz igazodva.
+  - Kipróbálás: végignézel egy nyári napot gyorsítva, majd eső után gilisztát keresel.
+- [ ] **MV-04 Hangyaleső és katica** · `mv-04-antlion-ladybird`
+  - Hangyaleső: homoktölcsérek a száraz, laza talajban. A belecsúszó hangyát homokkal dobálja; van, aki kimászik. A tölcsér a térképre kerül, ha látták; elkerülő jelöléssel vagy úttal megkerülhető, eső után újra kell építenie.
+  - Kifejlett katica repül a levéltetvekre, és fogyasztja őket; az őrök és az osztagok elkergetik (a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), riadtan felrepül.
+  - Kipróbálás: átvezetsz egy utat a tölcsér mellett, és katicát hívsz egy őrzött meg egy őrizetlen telepre.
+- [ ] **MV-05 Nagy állatok** · `mv-05-big-animals`
+  - Veszélyesek: nyirkos estén a varangy ül mozdulatlanul, majd kicsapja a nyelvét; napos délelőtt a gyík sütkérezik egy kövön, és villámgyorsan lecsap. Legyőzni nem lehet őket, csak kivárni, elkerülni vagy hazahívni a hangyákat. Nagyon ritkák, legfeljebb 5–10 hangya normál módban.
+  - Ártalmatlanok: éjjel sün csörtet át, ősszel mókus ás el egy makkot; reng a fű, hullik az avar, a hangyák szétszaladnak. A mókus makkot, a sün felfordított avart és rovarokat hagy hátra.
+  - Kipróbálás: varangy ül az útra, és máshová küldöd a gyűjtőket; majd mókust hívsz, és a hangyák rátalálnak az elejtett makkra.
+- [ ] **MV-06 Tápláléklánc, meglesett jelenetek, mérés** · `mv-06-food-web`
+  - Az állatok egymásra hatnak: a madár hernyót visz el, a szöcske elugrik a béka elől, a pók hálójába lepke akad, a sün gilisztát eszik.
+  - Új lap a terepnaplóban: minden meglesett állat és jelenet képet és rövid, forrásolt érdekességet kap; az üres helyek sejtetik, mi van még.
+  - A jelenetek gyakoriságának hangolása (pár percenként egy), `pnpm balance`, `pnpm test:perf`, teljes tesztkör.
+  - Kipróbálás: tíz percig nézed az erdőt, legalább három jelenetet látsz, és a lapjuk megjelenik a naplóban.
+
 ## M9 – Hangya-mód
 
 Egy hangyát magad irányítasz a szeméből, az erdőben és a fészekben. Az M5-03 előtt készül ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)).
@@ -1308,7 +1341,7 @@ Ismerősök meghívóval összekapcsolják a kolóniájukat, cserélnek, segíte
 
 Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 
-- **M12 Több veszély:** elsőként a katica a tetűtelepeken (az őrök és az osztagok elkergetik; a Lasius niger valóban elriasztja, Bucher és mtsai., 2026), utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár és a fátyolka; védekezési fejlesztések, ritka, veszélytelen kerti látogatók. Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
+- **M12 Több veszély:** a fátyolka és védekezési fejlesztések (a katica, a hangyaleső, a madár és a veszélytelen látogatók az MV-be kerültek, [ADR-0167](adr/0167-eleven-erdo.md)). Két ritka esemény [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md): a Lasius umbratus élősködő királynője nyár végén (normál és valósághű módban; gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). A pók, a vadászat és az őrség az MS-ben már elkészül ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)); saját fészekkel rendelkező rivális kolónia nem készül.
 - **M13 Teljes hangya-mód:** az M9-re építve dajkálás, takarítás és fiókák költöztetése hangyaként, kattintásos irányítás a kisebbeknek.
 - **M14 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
 - **M15 Bővítés:** a kolónia nyomai az erdőben ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)): a kint elhagyott magokból tavasszal növény kel (forrást a lépés elején keresünk hozzá), a sokat használt út kitaposódik, a túlvadászott részen egy ideig kevesebb a rovar; az utódláshoz örökölt jelleg, előnnyel és árral (például a merész kolónia messzebb jár, de több hangyát veszít); a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).

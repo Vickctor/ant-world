@@ -155,7 +155,7 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
   - harmat száraz és forró reggeleken is van, csak kisebb; a HUD előrejelzése mutatja, mit hoz a következő hajnal;
   - eső után apró, kb. 3 cm-es tócsák maradnak a tisztáson, és fél napig ihatók.
 - **Hatás a fészekre:** a beszivárgó eső és az olvadékvíz a szelet felső részét nedvesíti. A fiókákat a hangyák a megfelelő kamrába viszik, ha van ilyen.
-- **Ragadozók** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): az MVP-ben a pók, két fajtában (portyázó és hálószövő). Utána a hangyaleső (tölcsércsapda a laza, száraz talajban), a madár, a katica és a fátyolka; rivális kolónia nem készül.
+- **Ragadozók** ([ADR-0060](adr/0060-strategiai-irany-a-kert-mint-ellenfel.md)): az MVP-ben a pók, két fajtában (portyázó és hálószövő), majd az MV-ben ([ADR-0167](adr/0167-eleven-erdo.md)) a madár, a hangyaleső (tölcsércsapda a laza, száraz talajban), a katica, a béka és a gyík. Az MVP után a fátyolka; rivális kolónia nem készül.
 
 ## Idő
 
@@ -302,11 +302,11 @@ A fajok színben, arányokban és adatokban térnek el, és mindegyik kap egy sa
   - pókok: a portyázó pók bejárja a kertet, és magányos hangyákat kap el, nagy csapat elűzi; a hálószövő pók hálója elzár egy útvonalat, amit kerülni vagy lebontani kell;
   - nagy események: ritkák, de nagy tétűek (felhőszakadás, nagy lakoma, amire a pók is jön). Előjelük van, a játék 1×-re lassít, és a következmény a krónikába kerül, két mondatnyi magyarázattal az okról és a biológiáról. Köztük az építés, a felderítés, a vadászat és a gazdaság hangolása adja a tennivalót;
   - kert-mesélő ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a rossz események esélye az évszakhoz, a nehézséghez és a kolónia állapotához igazodik; gyenge kolóniára nem jön kettő egyszerre, gyerekmódban soha nem jön két rossz esemény egymás után;
+  - eleven erdő (MV, [ADR-0167](adr/0167-eleven-erdo.md)): közelről szinte mindig mozog valami, és pár percenként jön egy kisebb jelenet. Kismadár, hangyaleső, katica, béka és gyík veszélyként; repülők, talajlakók, sün és mókus ártalmatlanul; az állatok egymásra is hatnak. A meglesett jelenetek lapot kapnak a terepnaplóban;
   - a nászrepülés mint győzelem, minden nyáron.
 - **MVP után:**
-  - további ragadozók: elsőként a katica a tetűtelepeken, utána a hangyaleső, a madár és a fátyolka;
+  - további ragadozó: a fátyolka;
   - két ritka esemény ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a Lasius umbratus élősködő királynője nyár végén (gyerekmódban a dolgozók kikísérik), és tavasszal kövezetihangya-határháború (Tetramorium) a kert szélén, ahol a létszám dönt egy sáv területről (gyerekmódban nincs). Saját fészekkel rendelkező rivális kolónia továbbra sem készül;
-  - ritka, veszélytelen kerti látogatók (javaslat);
   - atka, nagy vihar.
 
 ## Jutalmak és fejlődés
@@ -429,16 +429,17 @@ flowchart LR
   M6["M6 · A nászrepülés<br/>szárnyasok, nyári kirepülés,<br/>csillagok"]
   M7["M7 · Nagyobb világ<br/>nagy erdő, hálószövő pók,<br/>erdőrészek"]
   M8["M8 · Építkezés<br/>katonák (előrehozva), fedett út,<br/>sánc, raktár, második bejárat"]
+  MV["MV · Eleven erdő<br/>kismadár, hangyaleső, katica, béka,<br/>repülők, talajlakók, tápláléklánc"]
   M9["M9 · Hangya-mód"]
   M10["M10 · Mélység<br/>a tél részletei, penész, csapatvezetők,<br/>tetűfarmok, fejlesztési ágak, küldetések,<br/>a királynő elvesztése, kezdés a dátum szerint,<br/>Hangyaév"]
   MJ["MJ · Játékosabb kolónia<br/>szűkösség és tét, növekedési szintek,<br/>döntések belépéskor"]
   M11["M11 · Lezárás<br/>bevezető, PWA, felület,<br/>akadálymentesség, teljesítménykapu,<br/>kiegyensúlyozás"]
   MVP{{"MVP · v0.1.0"}}
-  NEXT["Később (M12–M16)<br/>katica, hangyaleső, élősködő királynő,<br/>határháború, hangya-mód II, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
-  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M9 --> M5 --> M7 --> M10 --> MJ --> M8 --> M6 --> M11 --> MVP --> NEXT
+  NEXT["Később (M12–M16)<br/>fátyolka, élősködő királynő,<br/>határháború, hangya-mód II, beomlás,<br/>utódlás, kertrészek, fajok, lexikon"]
+  M0 --> M1 --> M2 --> M3 --> MS --> YEAR --> M9 --> M5 --> M7 --> M10 --> MJ --> M8 --> MV --> M11 --> M6 --> MVP --> NEXT
 ```
 
-Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, a lezárás (M11) a végére marad. Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta az M7 után a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8) és utolsó játéktartalomként a nászrepülés (M6). A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
+Az első szakasz sorrendje kockázat-első volt: előbb a technikai mérések, aztán az élő kert egy előre kiásott fészekkel, utána az ásás és a stratégiai parancsok, majd az MS-07b után az évszakok és a telelés ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). A 2026-12-17-i hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmeny.md)) óta a sorrend hatás-első: előbb jön az, ami egyre több látványt és játékélményt ad, a lezárás (M11) a végére marad. Az [ADR-0126](adr/0126-naszrepules-a-vegen.md) óta az M7 után a mélység (M10) és a játékosabb kolónia (MJ) jön, majd az építkezés (M8). Az [ADR-0167](adr/0167-eleven-erdo.md) óta ezután az eleven erdő (MV) és az M11 első négy lépése következik, utolsó játéktartalomként a nászrepülés (M6), végül az M11 kiegyensúlyozása és átvétele. A még el nem kezdett lépések ezért új mérföldkövet és új számot kaptak; a megfeleltetés a [MILESTONES.md](MILESTONES.md#régi-lépésszámok) „Régi lépésszámok” részében van.
 
 ## Kockázatok
 

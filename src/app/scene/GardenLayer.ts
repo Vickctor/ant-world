@@ -52,6 +52,7 @@ import { GroundPicker } from '@view3d/picking/GroundPicker';
 import type { Rgb } from '@view3d/scene/daylight';
 import { ForestHorizon } from '@view3d/scene/ForestHorizon';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
+import { BirdLayer, type BirdSources } from './bird/BirdLayer';
 import { crumbGround } from './crumbGround';
 import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
@@ -97,6 +98,8 @@ export interface GardenSources {
   readonly sight?: () => SightInfo | null;
   /** The web across the ants' way (M7-06). */
   readonly web?: (() => WebInfo | null) | undefined;
+  /** The bird on the clearing (MV-01). */
+  readonly bird?: BirdSources | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   readonly works?: (() => WorksInfo | null) | undefined;
@@ -131,6 +134,7 @@ export class GardenLayer {
   readonly #web: WebView;
   readonly #wilds: WildView;
   readonly #plug: SoilPlug;
+  readonly #bird: BirdLayer;
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
@@ -149,7 +153,9 @@ export class GardenLayer {
     ground: GardenGround,
     loader: AssetLoader,
     ants: RegionCrowd,
-    options: Pick<RenderQuality, 'grass' | 'soil' | 'crumbs'> & { readonly haze: Rgb },
+    options: Pick<RenderQuality, 'grass' | 'soil' | 'crumbs' | 'shadowMapSize'> & {
+      readonly haze: Rgb;
+    },
   ) {
     const blueprint = ground.blueprint;
     this.#ground = ground;
@@ -187,6 +193,7 @@ export class GardenLayer {
     this.#plug = entrancePlug(ground);
     this.#web = new WebView(heightAt);
     this.#wilds = new WildView(heightAt);
+    this.#bird = new BirdLayer(ground, forest, options.shadowMapSize === 0);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -235,6 +242,7 @@ export class GardenLayer {
     this.#midden.sync(sources.waste());
     this.#web.sync(sources.web?.() ?? null);
     this.#wilds.sync(sources.wilds?.() ?? []);
+    this.#bird.sync(sources.bird ?? null);
     this.#plug.set(sources.entrance?.()?.filled ?? 0);
   }
 
@@ -300,9 +308,10 @@ export class GardenLayer {
     fromAbove.value = this.atEye ? 0 : 1;
     this.#weather.update(dt);
     this.crumbs?.update(camera.position);
-    this.forest.update(dt, camera, focus, calm);
+    this.forest.update(dt, camera, focus, calm, this.#bird.shown);
     this.#grass?.setTime(this.forest.windSeconds);
     this.#grass?.update(camera);
+    this.#bird.update(camera, calm, this.atEye);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
@@ -317,6 +326,7 @@ export class GardenLayer {
     ndcY: number,
     ground: ArrayLike<number> | null,
   ): ThingKind | null {
+    if (this.#bird.hit(camera, ndcX, ndcY)) return 'robin';
     return this.forest.pickThing(camera, ndcX, ndcY, ground);
   }
 
@@ -347,6 +357,7 @@ export class GardenLayer {
     this.#midden.dispose();
     this.#web.dispose();
     this.#wilds.dispose();
+    this.#bird.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
     this.#horizon.dispose();
@@ -373,6 +384,7 @@ export class GardenLayer {
       this.#midden.object,
       this.#web.object,
       this.#wilds.object,
+      this.#bird.object,
       this.#plug.object,
       this.#mound.pellets.object,
       this.#horizon.object,

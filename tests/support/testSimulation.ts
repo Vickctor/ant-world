@@ -1,4 +1,5 @@
 import { rescueDepth } from '@app/sealParts';
+import { NO_BIRD_HANDLERS } from '@domain/bird/birdCommandHandlers';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
 import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
@@ -146,6 +147,7 @@ export function testCommandHandlers() {
     ...WEATHER_COMMAND_HANDLERS,
     ...NO_STORY_HANDLERS,
     ...NO_WEB_HANDLERS,
+    ...NO_BIRD_HANDLERS,
     ...WILD_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,
     ...NO_NOTE_HANDLERS,

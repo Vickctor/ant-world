@@ -175,9 +175,18 @@ export class ForestLayer {
     return this.#things.pick(camera, ndcX, ndcY, ground);
   }
 
-  /** Once per frame; `calm`: the player asked for less motion, the leaves stand still. */
-  update(dt: number, camera: PerspectiveCamera, focus: ViewFocus | null, calm: boolean): void {
-    this.#life.update(dt, calm, focus);
+  /**
+   * Once per frame; `calm`: the player asked for less motion, the leaves stand still; `guest`:
+   * an animal the plants are not to hide.
+   */
+  update(
+    dt: number,
+    camera: PerspectiveCamera,
+    focus: ViewFocus | null,
+    calm: boolean,
+    guest: Pick<ViewFocus, 'x' | 'y' | 'z'> | null,
+  ): void {
+    this.#life.update(dt, calm, focus, guest);
     this.canopy?.set(this.windSeconds, this.#sun);
     this.critters.update(dt, this.#sun, focus?.distance ?? 0, calm);
     this.#motes?.update(this.windSeconds, this.#sunny ? this.#sun : 0, focus);

@@ -3,6 +3,7 @@ import type { NameOffers, NewGameChoice } from '@application/newGame';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
 import { ChamberSigns } from '@ui/screens/nest/ChamberSigns';
+import { SightingMark } from '@ui/screens/sighting/SightingMark';
 import { lazy, type ReactNode, Suspense } from 'react';
 import type { GameContainer } from './GameContainer';
 import type { AntEye } from './scene/AntEye';
@@ -80,6 +81,7 @@ export function GameScreen(props: GameScreenProps) {
           picking && (
             <>
               {scene}
+              <SightingMark controller={game.sighting} />
               <ChamberSigns
                 overview={game.chamber.overview}
                 signs={game.chamber.controller.signs}

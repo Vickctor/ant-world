@@ -174,14 +174,19 @@ export class DebugController {
     this.#port.send({ type: 'DebugCallFeast' });
   }
 
-  /** The web spider spins its web across the ants' way now (M7-06). */
   /** The passages of the special areas are found at once (M7-07). */
   findWilds(): void {
     this.#port.send({ type: 'DebugFindWilds' });
   }
 
+  /** The web spider spins its web across the ants' way now (M7-06). */
   spinWeb(): void {
     this.#port.send({ type: 'DebugSpinWeb' });
+  }
+
+  /** A bird comes to the clearing now (MV-01). */
+  callBird(): void {
+    this.#port.send({ type: 'DebugCallBird' });
   }
 
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */

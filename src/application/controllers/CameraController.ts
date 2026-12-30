@@ -16,7 +16,8 @@ export class CameraController {
     return this.#focus;
   }
 
-  lookAt(x: number, z: number): void {
-    this.#focus?.lookAt(x, z);
+  /** `nearMm`: from farther than this it comes that near, too. */
+  lookAt(x: number, z: number, nearMm?: number): void {
+    this.#focus?.lookAt(x, z, nearMm);
   }
 }

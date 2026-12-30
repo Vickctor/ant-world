@@ -82,7 +82,7 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
       ly,
       lz.mul(c).sub(lx.mul(s)).add(sway.mul(0.6)),
     ) as Node<'vec3'>;
-    const stands = parting ? parting.lower(blade) : blade;
+    const stands = parting ? parting.bent(parting.lower(blade), tuftA.xz as Node<'vec2'>) : blade;
     this.#position = stands.add(tuftA.xyz);
     const n = normalGeometry;
     this.#normal = normalize(vec3(n.x.mul(c).add(n.z.mul(s)), n.y, n.z.mul(c).sub(n.x.mul(s))));

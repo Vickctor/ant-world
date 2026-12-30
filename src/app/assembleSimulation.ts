@@ -49,7 +49,6 @@ import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
-import type { StampGroup } from '@domain/progress/Stamp';
 import { roomFactor } from '@domain/projects/upgradeEffects';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
@@ -82,7 +81,8 @@ import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { broodDevelopment, economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
-import { chronicleRecorder } from './chronicleRecorder';
+import { birdVisits } from './birdParts';
+import { chronicleRecorder, stampGroup } from './chronicleRecorder';
 import { PELLET_MM3 } from './colonyLabor';
 import type { ColonyWork } from './colonyWork';
 import { DIRECTIVE_HANDLERS, directiveSystems } from './directiveSystems';
@@ -155,8 +155,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
     gameSystems({
       ...inputs,
       ...{ prey, missions, feast, web, wilds },
-      calendar,
-      state,
+      ...{ calendar, state },
       spawner,
       occasions,
       dealer,
@@ -169,7 +168,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const player = playerCommands(world, work, feast, web);
+  const birds = birdVisits(world, calendar);
+  const player = playerCommands(world, work, feast, web, birds);
   const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -178,7 +178,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
-  const port = new LocalSimulationPort(simulation, events, parts);
+  const port = new LocalSimulationPort(simulation, events, { ...parts, birds });
   return { simulation, port, prey };
 }
 
@@ -391,10 +391,4 @@ function commandHandlers(
       entrance: FOREST.entrance,
     }),
   });
-}
-
-/** The group of stamp `id`, for its chronicle line's filter. */
-function stampGroup(id: string): StampGroup {
-  for (const stamp of STAMP_BOOK) if (stamp.id === id) return stamp.group;
-  return 'brood';
 }

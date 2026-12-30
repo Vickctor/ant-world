@@ -18,6 +18,7 @@ export class CameraGlide implements CameraFocus {
   readonly #selection: SelectionController;
   #toX = 0;
   #toZ = 0;
+  #near = Number.POSITIVE_INFINITY;
   #gliding = false;
   /** Where the glide left the camera last frame: moved from there, the player took it over. */
   #leftX = Number.NaN;
@@ -37,7 +38,8 @@ export class CameraGlide implements CameraFocus {
     return this.#rig.pose.targetZ;
   }
 
-  lookAt(x: number, z: number): void {
+  lookAt(x: number, z: number, nearMm = Number.POSITIVE_INFINITY): void {
+    this.#near = nearMm;
     this.#toX = x;
     this.#toZ = z;
     this.#gliding = true;
@@ -54,10 +56,15 @@ export class CameraGlide implements CameraFocus {
       this.#gliding = false;
       return;
     }
-    this.#rig.focusToward(this.#toX, this.#toZ, 1 - Math.exp(-GLIDE_PER_S * dtSeconds));
+    const share = 1 - Math.exp(-GLIDE_PER_S * dtSeconds);
+    this.#rig.focusToward(this.#toX, this.#toZ, share);
+    if (pose.distance > this.#near) this.#rig.distanceToward(this.#near, share);
     const { targetX, targetZ } = pose;
     this.#leftX = targetX;
     this.#leftZ = targetZ;
-    if (Math.hypot(targetX - this.#toX, targetZ - this.#toZ) < THERE_MM) this.#gliding = false;
+    const nearEnough = pose.distance <= this.#near * 1.02;
+    if (nearEnough && Math.hypot(targetX - this.#toX, targetZ - this.#toZ) < THERE_MM) {
+      this.#gliding = false;
+    }
   }
 }

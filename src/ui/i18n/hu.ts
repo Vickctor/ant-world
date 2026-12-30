@@ -920,6 +920,11 @@ export const hu = {
   layout: HU_CONSOLE,
   profile: HU_PROFILE,
   startPage: HU_START_PAGE,
+  /** The animal that came to the clearing (MV-01). */
+  sighting: {
+    name: { robin: 'Vörösbegy' },
+    look: { robin: 'Vörösbegy a tisztáson: nézd meg' },
+  },
   cloud: HU_CLOUD,
   units: {
     days: '{count} nap',
@@ -1223,6 +1228,7 @@ export const hu = {
     cloudburstButton: 'Felhőszakadás a következő órában',
     feastButton: 'Lakoma most',
     webButton: 'Pókháló most',
+    birdButton: 'Vörösbegy most',
     wildsButton: 'Átjárók megtalálása',
     day: 'Napszak',
     dayNow: 'Most',
