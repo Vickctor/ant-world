@@ -14,6 +14,7 @@ import { HU_GUARDS } from './huGuards';
 import { HU_LOSSES } from './huLosses';
 import { HU_MISSIONS } from './huMissions';
 import { HU_NATURE } from './huNature';
+import { HU_NEST } from './huNest';
 import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_PROFILE, HU_START_PAGE } from './huProfile';
@@ -897,6 +898,7 @@ export const hu = {
   favourites: HU_FAVOURITES,
   gauges: HU_GAUGES,
   chamber: HU_CHAMBERS,
+  nest: HU_NEST,
   prey: HU_PREY,
   nature: HU_NATURE,
   time: HU_TIME,

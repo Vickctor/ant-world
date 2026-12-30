@@ -36,8 +36,9 @@ export const HU_QUEEN = {
   limits: {
     label: 'Mi fogja vissza a petézést?',
     none: 'Semmi: annyit petézik, amennyit ekkora kolóniában lehet.',
-    percent: '{percent}%',
-    hint: 'A szám azt mutatja, mennyit petézik miatta ahhoz képest, amennyit nélküle petézne.',
+    less: '{percent}%-kal kevesebb',
+    stops: 'miatta nem petézik',
+    hint: 'A szám azt mutatja, mennyivel kevesebb petét rak miatta.',
     health: { name: 'Gyenge', help: 'Etetéssel és kísérettel gyorsabban felépül.' },
     growth: {
       name: 'A kolónia elérte a mostani méretét',
@@ -50,8 +51,16 @@ export const HU_QUEEN = {
     warmth: { name: 'Hűvös a kamrája', help: 'Melegebb időben magától gyorsul.' },
     load: { name: 'Sok a fióka egy dolgozóra', help: 'Enyhül, ahogy a bábok kikelnek.' },
     care: { name: 'Kevés a dajka', help: 'Adj több hangyát a dajkáláshoz.' },
-    room: { name: 'Szűk a fészek a hangyáknak', help: 'Ásass új kamrát.' },
-    crowding: { name: 'Tele vannak a fiókakamrák', help: 'Ásass új fiókakamrát.' },
+    room: {
+      name: 'Telik a fészek',
+      help: 'A hangyák helyének {percent}%-a foglalt ({ants} / {room}). Minél több a szabad hely, annál többet petézik.',
+    },
+    // From 70% on it is really short.
+    tight: {
+      name: 'Szűk a fészek a hangyáknak',
+      help: 'A hangyák helyének {percent}%-a foglalt ({ants} / {room}). Ásass új kamrát.',
+    },
+    crowding: { name: 'Zsúfoltak a fiókakamrák', help: 'Ásass új fiókakamrát.' },
     ration: { name: 'Takarékos fejadag', help: 'Teljes fejadaggal többet petézik.' },
   },
   /** She eats first in need (M8-21). */

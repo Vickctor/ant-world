@@ -61,7 +61,7 @@ export class GameScene {
   readonly #director: CameraDirector;
   readonly #light: SceneLight;
   readonly #garden: GardenLayer;
-  readonly #slice: SliceLayer;
+  readonly slice: SliceLayer;
   /** The small feedback lights (M5-02); null without their events. */
   readonly #fx: FeedbackFx | null;
   readonly #climate: ClimateSources;
@@ -129,14 +129,14 @@ export class GameScene {
     if (this.#prey) this.#garden.object.add(this.#prey.object);
     this.#foodPins = new FoodPins(loader, (x, z) => ground.heightAt(x, z));
     this.#garden.object.add(this.#foodPins.object);
-    this.#slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
-    this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.#slice);
-    this.#light = new SceneLight(quality, gardenAim(ground), this.#slice.aim, sky);
-    this.root.add(this.#light.object, this.#garden.object, this.#slice.object);
+    this.slice = new SliceLayer(nest, loader, this.#crowdsIn.slice, climate.zones, quality.soil);
+    this.#fx = feedbackFx(climate, ground, capacity, this.#garden, this.slice);
+    this.#light = new SceneLight(quality, gardenAim(ground), this.slice.aim, sky);
+    this.root.add(this.#light.object, this.#garden.object, this.slice.object);
     const gardenRig = gardenCameraRig(ground);
     this.#gardenRig = gardenRig;
     const { entrance } = ground.blueprint;
-    const [garden, slice, light] = [this.#garden, this.#slice, this.#light];
+    const [garden, slice, light] = [this.#garden, this.slice, this.#light];
     this.#switcher = sceneViews({ root: this.root, garden, gardenRig, slice, light, entrance });
     this.#picks = new GardenPicks({
       ...{ root: this.root, switcher: this.#switcher, garden, prey: this.#prey },
@@ -221,17 +221,17 @@ export class GameScene {
    */
   pickVoxel(ndcX: number, ndcY: number): Int32Array | null {
     if (this.#switcher.switching || this.#switcher.visible !== 'slice') return null;
-    return this.#slice.pickVoxel(this.root.camera, ndcX, ndcY);
+    return this.slice.pickVoxel(this.root.camera, ndcX, ndcY);
   }
 
   /** The outline of the dig mark being drawn; null hides it (M3-01). */
   aimDig(rect: DigRect | null): void {
-    this.#slice.aimDig(rect);
+    this.slice.aimDig(rect);
   }
 
   /** Everything of the view in sight. */
   get shown(): Object3D {
-    return (this.#switcher.visible === 'garden' ? this.#garden : this.#slice).object;
+    return (this.#switcher.visible === 'garden' ? this.#garden : this.slice).object;
   }
 
   get view(): SceneView {
@@ -240,7 +240,7 @@ export class GameScene {
 
   /** A meshed soil chunk from the meshing service (positions in slice mm). */
   setSoilChunk(key: number, mesh: SoilChunkMesh): void {
-    this.#slice.setChunk(key, mesh);
+    this.slice.setChunk(key, mesh);
   }
 
   resize(width: number, height: number): void {
@@ -290,7 +290,7 @@ export class GameScene {
   /** What the camera looks at, and from how far. */
   get focused(): ViewFocus {
     if (this.eye.open) return this.eye.rig.plantsFocus;
-    return this.#switcher.visible === 'garden' ? this.#gardenRig.focus : this.#slice.rig.focus;
+    return this.#switcher.visible === 'garden' ? this.#gardenRig.focus : this.slice.rig.focus;
   }
 
   /** The photographed light (MR-01), come after the start; the light was even until now. */
@@ -307,7 +307,7 @@ export class GameScene {
     this.eye.dispose();
     this.#light.dispose();
     this.#garden.dispose();
-    this.#slice.dispose();
+    this.slice.dispose();
     this.#surfaceAnts.dispose();
     this.#sliceAnts.dispose();
     this.#sliceQueen.dispose();
@@ -348,10 +348,10 @@ export class GameScene {
     this.#foodPins.sync(food);
     this.#squadRings.sync(membersShown(this.#sources.squads()));
     const { brood, chambers, waste } = this.#climate;
-    this.#slice.syncBrood(brood(), chambers?.() ?? null, waste());
-    this.#slice.syncDigging(this.#climate.digging?.() ?? null);
+    this.slice.syncBrood(brood(), chambers?.() ?? null, waste());
+    this.slice.syncDigging(this.#climate.digging?.() ?? null);
     const second = works?.secondEntrance?.xVoxel ?? null;
-    this.#slice.setPlug(this.#climate.entrance?.()?.filled ?? 0, second);
+    this.slice.setPlug(this.#climate.entrance?.()?.filled ?? 0, second);
     this.#garden.syncMound(this.#climate.mound?.() ?? null);
     const weather = this.#climate.weather();
     const kind = weather?.kind ?? null;
@@ -364,8 +364,8 @@ export class GameScene {
     }
     this.#garden.setClimate(weather, day?.dew ?? 0, moisture);
     this.#garden.setSeason(season);
-    this.#slice.setSnow(season.snow);
-    if (moisture) this.#slice.setMoisture(moisture.nest, moisture.version);
+    this.slice.setSnow(season.snow);
+    if (moisture) this.slice.setMoisture(moisture.nest, moisture.version);
   }
 
   #selectionView(selection: SelectionController): SelectionView {
@@ -376,7 +376,7 @@ export class GameScene {
       switcher: this.#switcher,
       director: this.#director,
       garden: this.#gardenRig,
-      slice: this.#slice.rig,
+      slice: this.slice.rig,
       camera: this.root.camera,
       viewportHeight: () => this.root.viewportHeight,
     });
@@ -385,7 +385,7 @@ export class GameScene {
   #antEye(ground: GardenGround, nest: VoxelGridView, crowd: CrowdMaker): AntEye {
     return new AntEye({
       ...{ ground, nest, crowd, ants: this.#ants },
-      ...{ root: this.root, switcher: this.#switcher, slice: this.#slice },
+      ...{ root: this.root, switcher: this.#switcher, slice: this.slice },
       crowds: [this.#surfaceAnts, this.#sliceAnts],
       touch: {
         sense: new AntSense(ground, solidGround(ground)),
