@@ -103,6 +103,8 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
     this.emissiveNode = vec3(0.85, 0.92, 1).mul(drops.mul(GLINT_STRENGTH)) as Node<'vec3'>;
     this.side = DoubleSide;
     this.metalness = 0;
+    // Down in the tuft no sky is mirrored: it turned the blades' feet blue.
+    if (FILM) this.specularIntensityNode = smoothstep(0.1, 0.75, t).mul(0.7);
     if (look?.fine) this.#shineThrough(this.colorNode as Node<'vec3'>, t);
   }
 
@@ -140,7 +142,7 @@ export class GrassMaterial extends MeshSSSNodeMaterial {
 /** Pale at its foot where it comes out of its sheath, ribbed along its vein; some tufts are yellower, the oldest tips dry. */
 function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>): Node<'vec3'> {
   if (FILM) {
-    const foot = vec3(0.1, 0.105, 0.035);
+    const foot = vec3(0.19, 0.17, 0.075);
     const deep = mix(vec3(0.045, 0.095, 0.018), vec3(0.085, 0.12, 0.026), dryness);
     const top = mix(vec3(0.13, 0.215, 0.04), vec3(0.24, 0.25, 0.075), dryness);
     const straw = vec3(0.33, 0.25, 0.12);
@@ -153,13 +155,16 @@ function bladeColour(t: Node<'float'>, u: Node<'float'>, dryness: Node<'float'>)
       .add(sin(u.mul(23)).mul(0.1))
       .mul(near)
       .add(1);
-    return mix(
-      mix(mix(foot, deep, smoothstep(0, 0.2, t)), top, smoothstep(0.15, 1, t)),
-      straw,
-      old.mul(0.75),
-    )
-      .mul(t.mul(0.55).add(0.45))
-      .mul(rib) as Node<'vec3'>;
+    return (
+      mix(
+        mix(mix(foot, deep, smoothstep(0, 0.2, t)), top, smoothstep(0.15, 1, t)),
+        straw,
+        old.mul(0.75),
+      )
+        // The sky's blue light reaches the feet, the sun does not: they keep a warm tone.
+        .mul(mix(vec3(1.15, 0.95, 0.55), vec3(1), smoothstep(0, 0.6, t)))
+        .mul(rib) as Node<'vec3'>
+    );
   }
   const sheath = uniform(new Color(0.42, 0.42, 0.2));
   const base = uniform(new Color(0.15, 0.25, 0.055));
