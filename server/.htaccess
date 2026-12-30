@@ -1,0 +1,3 @@
+# When the whole folder sits in the web root: only public/ is reachable.
+RewriteEngine On
+RewriteRule ^(.*)$ public/$1 [L]

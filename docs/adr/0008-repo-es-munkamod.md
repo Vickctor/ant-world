@@ -10,7 +10,7 @@ A kódot Claude írja sok, egymást követő ülésben, te pedig lépésenként 
 ## Döntés
 
 - **Publikus GitHub repó**, licencfájl nélkül: minden jog fenntartva. A kód megtekinthető, de mások nem használhatják fel; licenc később bármikor adható.
-- **Nincs nyilvános demóoldal;** a játék helyben fut, később a viklab.hu alatt.
+- **Nincs nyilvános demóoldal;** a játék helyben fut, később saját domain alatt.
 - **Lépésenként egy ág és egy pull request** (`m<mérföldkő>-<sorszám>-<rövid-név>`), a PR-sablon szerint, magyar összefoglalóval és „így próbáld ki” listával.
 - **GitHub Actions CI** minden PR-en: Biome, típusellenőrzés, architektúra-teszt, egység- és forgatókönyvtesztek, build, füstteszt, asset-ellenőrzés.
 - A PR-t te merge-eled; Claude nem merge-el, és a következő lépést csak az átvétel után kezdi.

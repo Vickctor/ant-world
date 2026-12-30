@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**143 lépés kész a 154-ből, 11 van hátra az MVP-ig** (az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**144 lépés kész a 157-ből, 13 van hátra az MVP-ig** (3 új MF lépés, [ADR-0164](adr/0164-felhomentes-sajat-tarhelyen.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
+| [MF Felhőmentés](#mf--felhőmentés) | 1 | 2 | a szerver kész, a játék oldala következik ([ADR-0164](adr/0164-felhomentes-sajat-tarhelyen.md)) |
 | [M11 Lezárás → MVP](#m11--lezárás--mvp) | 0 | 6 | az M6 után |
 
 ### A hátralévő út, a készítés sorrendjében
@@ -1221,6 +1222,22 @@ Hogy a kolónia ne magától menjen: legyen szűkösség, tét és döntés mind
   - Elfogadás: belépéskor általában legalább egy mérő vagy helyzet figyelmet kér.
   - Kipróbálás: a debug panelen egy napot ugrasz, és döntesz a felkínált helyzetekről.
 
+## MF – Felhőmentés
+
+Ugyanaz a kolónia több eszközön, saját tárhelyről, titkosítva ([ADR-0164](adr/0164-felhomentes-sajat-tarhelyen.md)). Aki nem kapcsolja be, annál semmi nem változik.
+
+- [x] **MF-01 Mentésszerver** · `mf-01-save-server`
+  - PHP-szerver a `server/` mappában: meghívók, tárolók, játékjog, változatok és megőrzés, admin oldal, telepítőcsomag.
+  - Elfogadás: elavult, csonka vagy ismételt feltöltés nem ront el mentést; a törlés után semmi nem marad; ugyanazok a tesztek SQLite-on és MySQL-en zöldek.
+  - Kipróbálás: feltöltöd a csomagot, az `/admin` oldalon létrehozod a táblákat, és készítesz egy meghívót ([útmutató](../server/README.md)).
+- [ ] **MF-02 Összekapcsolás és szinkron** · `mf-02-cloud-sync`
+  - Beállítás: bekapcsolás meghívóval, amely a szerver címét is hordozza (a cím nem kerül a nyilvános kódba), titkos kód és QR-kód a másik eszköznek, felhőmentés törlése, rövid adatkezelési tájékoztató.
+  - Titkosítás a böngészőben; feltöltés néhány percenként és háttérbe tételkor, a képkocka útján kívül; induláskor a frissebb állás letöltése. Hálózati hiba nem állítja meg a játékot.
+  - Kipróbálás: a laptopon játszol, a tableten ugyanott folytatod.
+- [ ] **MF-03 Átvétel és ütközés** · `mf-03-cloud-handover`
+  - „A játék egy másik eszközön fut” oldal átvétel gombbal; ütközéskor a frissebb nyer, a másik állás visszahozható; a felhő változatai a Mentések oldalon; újabb verziójú mentésnél frissítés kérése.
+  - Kipróbálás: mindkét eszközön játszol hálózat nélkül, majd visszakapcsolod; a frissebb folytatódik, a másikat visszahozod.
+
 ## M11 – Lezárás → MVP
 
 A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a telepíthetőség, a csiszolás, a teljesítménykapu, a kiegyensúlyozás és az átvétel.
@@ -1281,4 +1298,4 @@ Ezeket akkor bontjuk egy ülésnyi lépésekre, amikor sorra kerülnek.
 - **M13 Teljes hangya-mód:** az M9-re építve dajkálás, takarítás és fiókák költöztetése hangyaként, kattintásos irányítás a kisebbeknek.
 - **M14 Ásás és beomlás:** játékos-ásás, a `StabilityRule` élesítése, figyelmeztetés, omladék, visszaépítés.
 - **M15 Bővítés:** a kolónia nyomai az erdőben ([ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)): a kint elhagyott magokból tavasszal növény kel (forrást a lépés elején keresünk hozzá), a sokat használt út kitaposódik, a túlvadászott részen egy ideig kevesebb a rovar; az utódláshoz örökölt jelleg, előnnyel és árral (például a merész kolónia messzebb jár, de több hangyát veszít); a fejlesztési ágak további fejlesztései, további kertrészek, az utódlás a nászrepülés után (új kolónia egy leánykirálynővel, családfa; [ADR-0040](adr/0040-kronika-kiralyno-statisztika-vadaszat-es-kertreszek.md)), kinézet, teljes évszakos átalakulás, lexikon és „Tudtad?” kártyák (a megfigyelések érdekességeire építve). Az örökség tudást és kinézetet visz át, erőt nem; a valósághű lezáró oldal egy repült kolóniánál leánykirálynővel folytatást kínál [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md). A lexikonba mítoszok és tények lapok kerülnek, eseményekhez kötve, és egy „Detektívmunka” lap a királynő vitatott, 28¾ éves rekordjáról. Új fajok: Messor (magtár), Camponotus, Formica rufa (napozó hőmag, Pandora formicae gomba) és Myrmica (a nagy hangyaboglárka hernyója).
-- **M16 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, felhős mentés, kiadás a viklab.hu alatt, ezres kolónia háttérszimulációval.
+- **M16 Csiszolás:** utóeffektek, realisztikusabb látvány, játékvezérlő, felolvasás, kiadás saját domain alatt, ezres kolónia háttérszimulációval.

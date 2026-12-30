@@ -1,0 +1,9 @@
+Options -Indexes
+<FilesMatch "^\.">
+  Require all denied
+</FilesMatch>
+# CGI and FPM drop this header unless it is passed on.
+SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

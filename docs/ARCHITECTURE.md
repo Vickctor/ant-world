@@ -94,6 +94,8 @@ hangyavilag/
                             creatureFeet), gltfChecks, validateImage, imageSize
     calibrate.ts            az élő és a távolléti munka összehangolása
     balance.ts              egy nyári hét módonként, a napi görbével (M2-09, ADR-0050)
+    packageServer.ts        a mentésszerver feltölthető csomagja (ADR-0164)
+  server/                   a mentésszerver: PHP, MVC, saját tesztekkel (ADR-0164, server/README.md)
   public/
     assets/                 a 2. asset-fázis kimenete (gitignore)
     icons/                  PWA-ikonok
@@ -1357,6 +1359,7 @@ Ami a legtöbbet számít:
 | --- | --- | --- |
 | Egységteszt | Vitest (Node) | Szabályok, köztük a lépésméret-függetlenség (300 × 1 s ≈ 1 × 300 s, 2%-on belül); a véletlen világ résfüggetlensége (élőben és távollétben ugyanaz az időjárás és élelem); évszakmodell és talajhőmérséklet; navigáció a nyers erő módszerrel összevetve, régiókon át is; a háló zártsága; mentés: körút (a folytatás ugyanazt a hash-t adja), ellenőrzés, migrációs lánc, arany mentések, IndexedDB-gyűrű (`fake-indexeddb`); az építész invariánsai |
 | Forgatókönyvteszt | Vitest, fej nélküli `Simulation`, kézi órával és kézi naptárral | A nyár végi alapítás 15–20 perc; gyerekmódban nincs elhullás; jó tartalékkal a kolónia átvészeli a szimulált telet; túl nedves fészek → penész; élő és távolléti mód egyezése, évszakváltáson át is; determinizmus (azonos seed és parancsok → azonos `stateHash`); a futás közbeni mentés–betöltés ugyanoda vezet, mint a megszakítatlan futás |
+| Mentésszerver | PHPUnit (`pnpm server:test`) | Az egész szerver kéréstől válaszig, valódi adatbázison: helyben SQLite, a CI-ban MySQL is |
 | Architektúra-teszt | Vitest | Importmátrix, tiltott tokenek a `domain`-ben |
 | Asset-teszt | Vitest, `@gltf-transform/core` | A commitolt nyers kimenet a szerződés szerint (nevek, egységnyi transzformáció, talajra állított origó, méret, háromszögkeret, csökkenő LOD-ok), friss `sourceHash`, egyező `assetIds.gen.ts`; az optimalizált fájl a játék betöltőjén át ugyanazt a geometriát adja. Az M0-10-től: hurkolódó klipek, legalább három láb a földön |
 | Füstteszt | Playwright | Indulás nem üres vászonnal, nézetváltás a felszín és a szelet között, munkamegosztás állítása, az óra +6 órával előreállítva → összefoglaló, offline PWA. A mentést és az időt a `page.clock` vezérli: újratöltés utáni állapot, mentés az oldal elhagyásakor, az óra visszaállítása nem ad jóváírást, két fülből csak egy szimulál. A fej nélküli böngésző a WebGL2-visszaesést is lefedi |

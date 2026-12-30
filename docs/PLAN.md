@@ -51,7 +51,7 @@ Kapcsolódó dokumentumok:
 | Platform | Asztali böngésző (Chrome/Edge elsődleges), billentyűzet + egér; játékvezérlő később |
 | Célgép | Átlagos vagy kicsit erősebb játékos PC, 60 fps közepes minőségen; integrált grafikás laptopon alacsony minőségen. A keret számai a [REALISM.md](REALISM.md)-ben vannak |
 | Mentés | Helyben (IndexedDB), napi másolat az utolsó öt napról, csere előtti állapot, export/import fájlba ([ADR-0036](adr/0036-mentesek-napi-masolat-es-helyreallitas.md)); felhő később |
-| Futtatás | Az MVP helyben fut; később a viklab.hu alatt. Az online szomszédokhoz az MVP után kis szerver jön, nélküle is teljes a játék ([ADR-0123](adr/0123-online-szomszedok.md)) |
+| Futtatás | Az MVP helyben fut; később saját domain alatt. Az online szomszédokhoz az MVP után kis szerver jön, nélküle is teljes a játék ([ADR-0123](adr/0123-online-szomszedok.md)) |
 | Kód | Publikus GitHub repó, minden jog fenntartva; lépésenként PR |
 | Nyelv | Magyar felület és dokumentáció; angol kód, komment és commit |
 

@@ -56,3 +56,32 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Unit, scenario and architecture tests
         run: pnpm test --shard=${{ matrix.shard }}/3
+
+  server:
+    name: Save server (PHP, SQLite and MySQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: antworld_test
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -ptest"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - run: composer install --no-interaction --no-progress
+      - name: On SQLite
+        run: composer test
+      - name: On MySQL
+        env:
+          ANTWORLD_TEST_DSN: mysql:host=127.0.0.1;dbname=antworld_test;charset=utf8mb4
+          ANTWORLD_TEST_USER: root
+          ANTWORLD_TEST_PASSWORD: test
+        run: composer test

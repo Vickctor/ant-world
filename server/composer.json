@@ -1,0 +1,26 @@
+{
+  "name": "vickctor/ant-world-save-server",
+  "description": "Encrypted colony saves shared between a player's devices",
+  "type": "project",
+  "license": "proprietary",
+  "require": {
+    "php": ">=8.2",
+    "ext-pdo": "*"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.5"
+  },
+  "autoload": {
+    "psr-4": { "AntWorld\\": "src/" }
+  },
+  "autoload-dev": {
+    "psr-4": { "AntWorld\\Tests\\": "tests/" }
+  },
+  "config": {
+    "platform": { "php": "8.2.0" },
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": "phpunit"
+  }
+}

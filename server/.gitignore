@@ -1,0 +1,5 @@
+/config.php
+/vendor/
+/.phpunit.cache/
+/storage/*
+!/storage/.htaccess
