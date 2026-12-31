@@ -22,6 +22,8 @@ const WINGS = [
   [0.72, 0.24, 0.04],
 ] as const;
 const CLEAR = [1, 1, 1] as const;
+/** A fly is so many times a midge. */
+const FLY_SIZE = 2;
 /** How far a firefly's shine reaches (mm). */
 const SHINE_MM = 26;
 
@@ -60,6 +62,12 @@ export class CritterStage {
     const own = WINGS[Math.floor(noise(home.seed, 4) * WINGS.length)] ?? WINGS[0];
     crowd.tint(at, kind === 'butterfly' ? own : CLEAR);
     if (glow > 0) this.#glow.add(pose.x, pose.y, pose.z, SHINE_MM, glow);
+  }
+
+  /** The small fly a dragonfly is after. */
+  putFly({ x, y, z, yaw, wings }: CritterPose): void {
+    const at = this.#crowds.midges.add(x, y, z, yaw, FLY_SIZE, wings);
+    if (at >= 0) this.#crowds.midges.tint(at, CLEAR);
   }
 
   /** …and a click finds it round (x, z), from `y` up. */

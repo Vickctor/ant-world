@@ -21,7 +21,9 @@ declare global {
 }
 
 const click = (page: Page, id: string) =>
-  page.getByTestId(id).evaluate((button: HTMLElement) => button.click());
+  page
+    .getByTestId(id)
+    .evaluate((button: HTMLElement) => button.click(), undefined, { timeout: 60_000 });
 
 async function open(page: Page): Promise<string[]> {
   mkdirSync(OUT_DIR, { recursive: true });
@@ -120,6 +122,15 @@ test('a cricket by the toad', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a dragonfly and its fly', async ({ page }) => {
+  await setClock(page, 10);
+  const errors = await open(page);
+  await record(page, 40, 4);
+  await noted(page, 'dragonflyHunt', 170_000);
+  await develop(page, 'dragonfly');
+  expect(errors).toEqual([]);
+});
+
 test('the robin and its caterpillar', async ({ page }) => {
   const errors = await open(page);
   await expect(async () => {
@@ -171,7 +182,7 @@ for (const hour of [10, 22]) {
   test(`ten minutes of watching from ${hour} o'clock`, async ({ page }) => {
     await setClock(page, hour);
     const errors = await open(page);
-    if (hour === 22) await click(page, 'debug-time-night');
+    if (hour === 22) await click(page, 'debug-time-midnight');
     const from = Date.now();
     const told = (what: string) =>
       process.stdout.write(`${hour}: ${Math.round((Date.now() - from) / 1_000)} s ${what}\n`);

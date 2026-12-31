@@ -9,8 +9,8 @@ Az MV-05 végére sok állat él az erdőben, de egymásról nem tudnak, és aki
 
 ## Döntés
 
-- **Négy közös jelenet, csak a nézetben** (`app/scene/foodweb`): a vörösbegy hernyót húz elő, a sün földigilisztát eszik, lepke akad a pókhálóba (minden második kiszabadul), és szöcske ugrik a varangy mellé, majd el. A kolónia készleteire és hangyáira nem hatnak, ezért távolléti párjuk sincs.
-- **Új naplólap, „Meglesve”:** 19 állat és 8 jelenet. A meglátottnak rajza, napja és forrásolt érdekessége van, a többinek árnyképe és egy mondatnyi sejtetése.
+- **Öt közös jelenet, csak a nézetben** (`app/scene/foodweb`): a vörösbegy hernyót húz elő, a sün földigilisztát eszik, lepke akad a pókhálóba (minden második kiszabadul), szöcske ugrik a varangy vagy (nyár végétől) a vörösbegy mellé, majd el, a szitakötő pedig néha elkap egy legyet a levegőben. A kolónia készleteire és hangyáira nem hatnak, ezért távolléti párjuk sincs.
+- **Új naplólap, „Meglesve”:** 19 állat és 9 jelenet. A meglátottnak rajza, napja és forrásolt érdekessége van, a többinek árnyképe és egy mondatnyi sejtetése.
 - **A nézet veszi észre, a modell jegyzi meg.** A `SightingWatcher` másodpercenként nyolcszor megnézi, mi van a képernyőn elég közel. Állatnál 1,2, jelenetnél 0,35 másodperc kell. Egy új dologról `NoteSighting` parancsot küld, a `SightingLog` pedig percre kerekített idővel tárolja.
 - **Csendes hír:** a jobb felső sarokban 9 másodpercig látszik az új rajz; kattintásra a naplólap nyílik meg.
 - **80-as séma:** `progress.sightings`. A régi mentés üres lappal folytatódik.

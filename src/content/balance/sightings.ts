@@ -17,6 +17,7 @@ export const SIGHTING_BALANCE = {
     ...{ firefly: MIDDLING, midges: SMALL, bushCricket: MIDDLING, snail: MIDDLING },
     ...{ earthworm: MIDDLING, woodlice: SMALL, millipede: SMALL, springtails: TINY },
     ...{ robinMeal: 1_200, hedgehogMeal: 1_800, webCatch: 1_100, cricketEscape: 1_500 },
+    dragonflyHunt: 1_100,
     ...{ toadStrike: 1_500, lizardStrike: 1_800, antlionStrike: MIDDLING, ladybirdHunt: SMALL },
   },
 } as const;
@@ -32,7 +33,7 @@ export const FOOD_WEB_BALANCE = {
   wormShare: 0.6,
   /** A moth flies into the web once in so long; every other one gets away. */
   moth: { firstS: 14, everyS: 95, strugglesS: 7, hangsS: 40 },
-  /** By the toad a bush cricket comes to sit, once in so long, and is off again. */
+  /** By the toad, or the robin, a bush cricket comes to sit, once in so long, and is off again. */
   cricket: {
     firstS: 9,
     everyS: 48,

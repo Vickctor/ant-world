@@ -44,6 +44,26 @@ describe('the cricket by the toad (MV-06)', () => {
   });
 });
 
+describe('the cricket by the robin (MV-06)', () => {
+  it('stays where it came down while the robin hops on', () => {
+    const { airS, sitsS, firstS } = FOOD_WEB_BALANCE.cricket;
+    const scene = new CricketEscape(flat, veil);
+    const robin = { x: 50, z: 80 };
+    const places: number[] = [];
+    for (let s = 0; s < firstS + airS + sitsS - 0.5; s += 1 / 30) {
+      robin.x += 1;
+      scene.update(1 / 30, robin);
+      const glimpses = new Glimpses();
+      scene.glimpse(glimpses);
+      if (s > firstS + airS + 0.1) places.push(scene.object.position.x);
+      if (s > firstS + airS + 0.1) expect(glimpses.count).toBeGreaterThan(0);
+    }
+    expect(places.length).toBeGreaterThan(60);
+    expect(Math.max(...places) - Math.min(...places)).toBeLessThan(1);
+    scene.dispose();
+  });
+});
+
 describe('the moth in the web (MV-06)', () => {
   const { firstS, strugglesS, everyS } = FOOD_WEB_BALANCE.moth;
 

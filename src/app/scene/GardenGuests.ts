@@ -15,6 +15,7 @@ import { BirdLayer, type BirdSources } from './bird/BirdLayer';
 import { CricketEscape } from './foodweb/CricketEscape';
 import { WebCatch } from './foodweb/WebCatch';
 import type { ForestLayer } from './forest/ForestLayer';
+import type { ForestLife } from './forest/life/ForestLife';
 import { type SightingBook, SightingWatcher } from './watch/SightingWatcher';
 
 /** No veil: the crowns' shade alone. */
@@ -47,12 +48,14 @@ export class GardenGuests {
   readonly #webCatch: WebCatch;
   readonly #cricket: CricketEscape;
   readonly #watcher: SightingWatcher;
+  readonly #life: ForestLife;
   readonly #mark = new GuestMark();
   #book: SightingBook | null = null;
   #sighting: SightingController | null = null;
 
   /** `blob`: the animals' shadows are mere spots, where nothing else casts one. */
   constructor(ground: GardenGround, forest: ForestLayer, veil: GroundVeil, blob: boolean) {
+    this.#life = forest.critters;
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#web = new WebView(heightAt);
     this.#wilds = new WildView(heightAt);
@@ -103,7 +106,8 @@ export class GardenGuests {
     // One animal bends the grass at a time: the bird, one that walks, one that sits.
     this.#beasts.update(dt, !this.bird && !this.#roamer.shown);
     this.#roamer.update();
-    this.#cricket.update(dt, this.#beasts.toad);
+    const robin = this.#life.crickets ? this.#bird.busy : null;
+    this.#cricket.update(dt, this.#beasts.toad ?? robin);
     this.#webCatch.update(dt);
     if (this.#book) this.#watcher.update(dt, camera, this.#book);
     if (this.#sighting) this.#mark.update(this.#sighting, this.#sight, camera, atEye);

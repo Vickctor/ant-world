@@ -76,6 +76,15 @@ export const SCENE_ART: Readonly<Record<Scene, ReactNode>> = {
       {at(SMALL_ART.bushCricket, 48, 0, 0.75)}
     </>
   ),
+  dragonflyHunt: (
+    <>
+      <path d="M4 34c14-4 26-4 40 0" fill="none" stroke="#9cc3cc" strokeWidth="2.4" />
+      {at(SMALL_ART.dragonfly, 6, -4)}
+      <path d="M50 16h7M51 21h5" stroke="#b8a988" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M65 15c-2-6 4-7 4-1zm3 0c3-5 8-2 3 1z" fill="#bcd6d8" />
+      <ellipse cx="67" cy="17" rx="4" ry="2" fill="#3a3128" />
+    </>
+  ),
   toadStrike: (
     <>
       {GROUND}

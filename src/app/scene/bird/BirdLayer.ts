@@ -81,6 +81,8 @@ export class BirdLayer {
   #moves: BirdMoves | null = null;
   #moments: readonly BirdMoment[] = [];
   #nextMoment = 0;
+  /** What it does now; null while it flies over. */
+  #acts: BirdAct | null = null;
 
   constructor(
     ground: GardenGround,
@@ -139,6 +141,7 @@ export class BirdLayer {
     // On its way in it is far off yet: the camera goes to where it lands.
     const act = this.#moves.actAt(Math.max(0, ms));
     if (act) this.#head(act);
+    this.#acts = ms < 0 ? null : act;
     this.#middle.set(pose.x, pose.y + pose.lift, pose.z);
   }
 
@@ -198,6 +201,12 @@ export class BirdLayer {
   /** Where the bird is, or null with none in sight. */
   get shown(): Pick<BirdPose, 'x' | 'y' | 'z'> | null {
     return this.#view.object.visible ? this.#pose : null;
+  }
+
+  /** Where it goes about on the ground, or null: a cricket may sit down by it (MV-06). */
+  get busy(): Pick<BirdPose, 'x' | 'y' | 'z'> | null {
+    const act = this.#acts?.deed;
+    return this.shown && act && act !== 'arrive' && act !== 'leave' ? this.#pose : null;
   }
 
   /** Whether the bird, or a feather it left, is under (ndcX, ndcY). */

@@ -23,6 +23,40 @@ export function overAt(
   return kind === 'midges' ? midgeAt(home, seed, t, out) : glideAt(home, seed, t, out);
 }
 
+/** How far its catch hangs under it (mm), and until when in a cycle it is still being eaten. */
+const CATCH = { share: 0.08, underMm: 3, eatenAt: 0.6, seenFrom: 0.4 } as const;
+
+/**
+ * The fly the dragonfly numbered `seed` is after at `t` seconds, into `out` (MV-06): now and then
+ * one hangs where it darts next, and it has it as it gets there. Null: none about.
+ */
+export function hawkPreyAt(
+  home: Home,
+  seed: number,
+  t: number,
+  out: CritterPose,
+): 'flies' | 'caught' | null {
+  const turns = t / HAWK.cycleS + noise(seed, 0) * 7;
+  const n = Math.floor(turns);
+  const s = turns - n;
+  if (s >= HAWK.dart && s < CATCH.eatenAt && flyComes(seed, n)) {
+    hawkAt(home, seed, t, out);
+    out.y -= CATCH.underMm;
+    return 'caught';
+  }
+  const next = s < HAWK.dart ? n : n + 1;
+  if ((next > n && s < CATCH.seenFrom) || !flyComes(seed, next)) return null;
+  // Where the dart ends: the dragonfly's own place then.
+  hawkAt(home, seed, (next + HAWK.dart - noise(seed, 0) * 7) * HAWK.cycleS, out);
+  out.x += 5 * Math.sin(t * 5.3);
+  out.y += 4 * Math.sin(t * 7.1);
+  out.wings = 0.3 + 0.8 * Math.sin(t * 90);
+  return 'flies';
+}
+
+/** Whether a fly hangs where the dragonfly's dart number `dart` ends. */
+const flyComes = (seed: number, dart: number) => noise(seed + 41, dart) < CATCH.share;
+
 function hawkAt(home: Home, seed: number, t: number, out: CritterPose): CritterPose {
   const turns = t / HAWK.cycleS + noise(seed, 0) * 7;
   const n = Math.floor(turns);

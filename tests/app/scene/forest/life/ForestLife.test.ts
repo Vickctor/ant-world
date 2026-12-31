@@ -1,4 +1,4 @@
-import { overAt } from '@app/scene/forest/life/airWays';
+import { hawkPreyAt, overAt } from '@app/scene/forest/life/airWays';
 import { CRITTERS, type CritterKind, TRAITS } from '@app/scene/forest/life/critterKinds';
 import { critterShares } from '@app/scene/forest/life/critterShares';
 import { crawlerAt, flitAt, roamerAt } from '@app/scene/forest/life/critterWays';
@@ -6,6 +6,7 @@ import { ForestLife } from '@app/scene/forest/life/ForestLife';
 import { addGroundHomes, type Home, noHomes } from '@app/scene/forest/life/homes';
 import { leaperAt, leapNow } from '@app/scene/forest/life/leaps';
 import { SHAPE_OF } from '@app/scene/forest/life/shapeOf';
+import { Glimpses } from '@app/scene/watch/Glimpses';
 import { FOREST } from '@content/blueprints/forest';
 import { GardenGround } from '@domain/world/GardenGround';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
@@ -106,6 +107,43 @@ describe('the small animals’ ways (M7-04)', () => {
         expect(Math.hypot(at.x - home.x, at.z - home.z)).toBeLessThan(260);
       }
     }
+  });
+
+  it('has a fly now and then where the dragonfly darts, and it catches that very one', () => {
+    const home = homes[0] as Home;
+    const [fly, hawk] = [pose(), pose()];
+    let [before, catches] = [null as string | null, 0];
+    for (let t = 0; t < 600; t += 1 / 60) {
+      const last = { ...fly };
+      const now = hawkPreyAt(home, 5, t, fly);
+      if (now === 'caught') {
+        overAt('dragonfly', home, 5, t, hawk);
+        expect(Math.hypot(fly.x - hawk.x, fly.y - hawk.y, fly.z - hawk.z)).toBeLessThan(5);
+      }
+      if (now === 'caught' && before !== 'caught') {
+        catches++;
+        expect(before).toBe('flies');
+        expect(Math.hypot(fly.x - last.x, fly.y - last.y, fly.z - last.z)).toBeLessThan(20);
+      }
+      before = now;
+    }
+    expect(catches).toBeGreaterThan(5);
+    expect(catches).toBeLessThan(40);
+  });
+
+  it('shows the hunt to the journal, and a click still finds the dragonfly', () => {
+    const life = new ForestLife(() => 0, null);
+    life.settle(4, { ...noHomes(), water: homes });
+    const glimpses = new Glimpses();
+    let hunts = 0;
+    for (let s = 0; s < 120; s += 0.1) {
+      expect(new Set(seen(life, 0.1))).not.toContain('midges');
+      glimpses.clear();
+      life.glimpse(glimpses);
+      for (let k = 0; k < glimpses.count; k++) if (glimpses.idAt(k) === 'dragonflyHunt') hunts++;
+    }
+    expect(hunts).toBeGreaterThan(5);
+    life.dispose();
   });
 
   it('leaps from place to place in an arch, and lands where the next leap begins', () => {
