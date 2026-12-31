@@ -13,7 +13,7 @@ const STRAW: Vec3 = [0.32, 0.25, 0.1];
 const DARK: Vec3 = [0.02, 0.018, 0.015];
 const TUBE_SIDES = 10;
 
-interface Tube {
+export interface Tube {
   readonly longMm: number;
   readonly rings: number;
   /** Half as thick as this at `t` (0 its tail, 1 its head). */
@@ -26,7 +26,7 @@ interface Tube {
 }
 
 /** A long body on the ground, its head at +x. */
-function tube(mesh: CritterMesh, { longMm, rings, thick, bend, colour, step }: Tube): void {
+export function tube(mesh: CritterMesh, { longMm, rings, thick, bend, colour, step }: Tube): void {
   const points: number[] = [];
   const triangles: number[] = [];
   const shareOf = (ring: number) => ring / rings;

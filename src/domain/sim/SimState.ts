@@ -14,6 +14,7 @@ import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
+import type { SightingLog } from '../progress/SightingLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { Squads } from '../squad/Squads';
 import type { Story } from '../story/Story';
@@ -114,6 +115,8 @@ export interface SimState {
   readonly progress: MilestoneTracker | null;
   /** The field journal's observations (M2-07b); null without a colony. */
   readonly observations: ObservationLog | null;
+  /** The animals and scenes the player has watched (MV-06); null without a colony. */
+  readonly sightings: SightingLog | null;
   /** The short missions (MS-22a); null without a colony. */
   readonly missions: MissionLog | null;
   /** The colony's years (M10-10); null without a colony. */

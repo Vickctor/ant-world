@@ -13,6 +13,7 @@ import { FOOD_KINDS } from '../world/FoodItem';
 import { parseYear } from '../year/parseSavedYear';
 import type { SavedStamps } from './MilestoneTracker';
 import { parseObservations } from './parseSavedObservations';
+import { parseSightings } from './parseSavedSightings';
 import { STAMP_IDS } from './Stamp';
 
 /** The save's progress (schema 17, M2-07; observations: schema 18; missions: 35); null without a colony. */
@@ -22,6 +23,7 @@ export function parseProgress(raw: unknown): SavedProgress | null {
   return {
     stamps: parseStamps(saved.stamps),
     observations: parseObservations(saved.observations),
+    sightings: parseSightings(saved.sightings),
     missions: parseMissions(saved.missions),
     year: parseYear(saved.year),
   };

@@ -23,6 +23,7 @@ import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
 import { HU_REASONS } from './huReasons';
 import { HU_RETURNS } from './huReturns';
 import { HU_RULES } from './huRules';
+import { HU_SIGHTINGS } from './huSightings';
 import { HU_SQUADS } from './huSquads';
 import { HU_STAMPS } from './huStamps';
 import { HU_STATS } from './huStats';
@@ -861,6 +862,7 @@ export const hu = {
       missions: 'Küldetések',
       year: 'Év',
       observations: 'Megfigyelések',
+      sightings: 'Meglesve',
       chronicle: 'Krónika',
       queen: 'Királynő',
       stats: 'Statisztika',
@@ -912,6 +914,7 @@ export const hu = {
   observations: HU_OBSERVATIONS,
   missions: HU_MISSIONS,
   chronicle: HU_CHRONICLE,
+  sightings: HU_SIGHTINGS,
   queen: HU_QUEEN,
   favourites: HU_FAVOURITES,
   gauges: HU_GAUGES,
@@ -1270,6 +1273,7 @@ export const hu = {
     beastsCall: 'Jöjjön most',
     beastsLook: 'Kamera hozzá',
     beastsGuest: 'Aki épp itt jár',
+    beastsWeb: 'Pókháló',
     smallLife: 'Kisállatok (odaviszi a kamerát)',
     smallLifeNone: 'Most nincs itt: más évszak, napszak vagy időjárás kell hozzá.',
     wildsButton: 'Átjárók megtalálása',

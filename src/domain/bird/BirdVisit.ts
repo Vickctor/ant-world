@@ -63,6 +63,7 @@ export interface HungryBalance {
   readonly habits: BirdHabits;
   readonly appetite: readonly [number, number];
   readonly atMostShare: number;
+  readonly minWorkers: number;
   readonly away: { readonly chance: number; readonly atMost: number };
   readonly scaredMs: number;
 }

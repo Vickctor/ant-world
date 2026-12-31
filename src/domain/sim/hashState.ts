@@ -57,6 +57,7 @@ export function hashState(state: SimState, scheduler: SystemScheduler): number {
   for (const part of [state.day, state.progress, state.observations, state.missions]) {
     if (part) hasher.add(part);
   }
+  if (state.sightings?.made.length) hasher.add(state.sightings);
   return hasher.digest();
 }
 

@@ -26,6 +26,8 @@ interface Options {
   readonly mode?: DifficultyId;
   readonly loose?: boolean;
   readonly in?: boolean;
+  /** The ants walk under a covered trail's roof. */
+  readonly roofed?: boolean;
   /** Whether it rains in hour `n` from the start. */
   readonly rain?: (hour: number) => boolean;
 }
@@ -51,6 +53,7 @@ function setup(options: Options = {}) {
   };
   const ambushes = new AmbushWatch();
   const marks = new MarkRegistry(null);
+  const roof = { hides: () => options.roofed ?? false };
   let now = START;
   const kindIn = (hour: number): WeatherKind =>
     options.rain?.(hour - START / MS_PER_HOUR) ? 'rain' : 'clear';
@@ -61,7 +64,7 @@ function setup(options: Options = {}) {
     kindIn,
   };
   const state = {
-    ...{ ...createState(5), ambushes, marks, colony, labor, squads, weather },
+    ...{ ...createState(5), ambushes, marks, trails: roof, colony, labor, squads, weather },
     temporary: { seal: { keepsIn: false } },
   } as unknown as SimState;
   const system = new AmbushSystem({
@@ -169,6 +172,20 @@ describe('AmbushSystem with antlions (MV-04)', () => {
     expect(caught.length).toBeGreaterThan(0);
     expect(colony.workers).toBeLessThan(before);
     expect(ambushes.list[0]?.caught).toBe(caught.length);
+  });
+
+  it.each([
+    { name: 'past an avoid mark on it', markMm: 8, strikes: false },
+    { name: 'into the mark', markMm: 11, strikes: true },
+    { name: 'under a roof', roofed: true, strikes: false },
+  ])('minds the ants that go $name', ({ markMm, roofed = false, strikes }) => {
+    const { marks, spot, run, dig, told } = setup({ roofed });
+    const pit = dig();
+    if (markMm) marks.add('avoid', pit.x, pit.z, markMm);
+    // Within its reach all the time.
+    Object.assign(spot, { x: pit.x + 10, z: pit.z });
+    run(20, 5_000);
+    expect(told('AmbushStruck').length > 0).toBe(strikes);
   });
 
   it('kills nobody in kid mode: the ant goes home frightened', () => {

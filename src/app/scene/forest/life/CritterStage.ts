@@ -3,6 +3,7 @@ import { GlowView } from '@view3d/garden/GlowView';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import { Group } from '@view3d/gfx/three';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
+import type { Glimpses } from '../../watch/Glimpses';
 import type { Critter } from './Critter';
 import type { CritterPose } from './CritterPose';
 import { CRITTERS, type CritterKind, TRAITS } from './critterKinds';
@@ -21,6 +22,8 @@ const WINGS = [
   [0.72, 0.24, 0.04],
 ] as const;
 const CLEAR = [1, 1, 1] as const;
+/** A fly is so many times a midge. */
+const FLY_SIZE = 2;
 /** How far a firefly's shine reaches (mm). */
 const SHINE_MM = 26;
 
@@ -61,6 +64,12 @@ export class CritterStage {
     if (glow > 0) this.#glow.add(pose.x, pose.y, pose.z, SHINE_MM, glow);
   }
 
+  /** The small fly a dragonfly is after. */
+  putFly({ x, y, z, yaw, wings }: CritterPose): void {
+    const at = this.#crowds.midges.add(x, y, z, yaw, FLY_SIZE, wings);
+    if (at >= 0) this.#crowds.midges.tint(at, CLEAR);
+  }
+
   /** …and a click finds it round (x, z), from `y` up. */
   find(critter: Critter, x: number, y: number, z: number): void {
     if (this.#drawn.length >= FOUND) return;
@@ -79,6 +88,17 @@ export class CritterStage {
     this.cylinders.fill(0, this.#drawn.length * UPRIGHT_FLOATS);
     for (const kind of CRITTERS) this.#crowds[kind].flush();
     this.#glow.flush();
+  }
+
+  /** Those drawn now, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    const { cylinders } = this;
+    for (let k = 0; k < this.#drawn.length; k++) {
+      const one = this.#drawn[k];
+      if (!one || one.here <= 0.9) continue;
+      const o = k * UPRIGHT_FLOATS;
+      into.add(one.kind, cylinders[o] ?? 0, (cylinders[o + 3] ?? 0) + 4, cylinders[o + 1] ?? 0);
+    }
   }
 
   /** The animal at cylinder `k`, or null. */

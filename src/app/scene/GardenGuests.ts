@@ -12,7 +12,11 @@ import { GuestMark, type GuestSight } from './animal/GuestMark';
 import { RoamerLayer, type RoamerSources } from './animal/RoamerLayer';
 import { BeastLayer, type BeastSources } from './beast/BeastLayer';
 import { BirdLayer, type BirdSources } from './bird/BirdLayer';
+import { CricketEscape } from './foodweb/CricketEscape';
+import { WebCatch } from './foodweb/WebCatch';
 import type { ForestLayer } from './forest/ForestLayer';
+import type { ForestLife } from './forest/life/ForestLife';
+import { type SightingBook, SightingWatcher } from './watch/SightingWatcher';
 
 /** No veil: the crowns' shade alone. */
 const NO_VEIL: GroundVeil = { over: (colour) => colour };
@@ -27,6 +31,8 @@ export interface GuestSources {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The journal's page of the animals watched (MV-06). */
+  readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
 }
@@ -39,21 +45,34 @@ export class GardenGuests {
   readonly #bird: BirdLayer;
   readonly #beasts: BeastLayer;
   readonly #roamer: RoamerLayer;
+  readonly #webCatch: WebCatch;
+  readonly #cricket: CricketEscape;
+  readonly #watcher: SightingWatcher;
+  readonly #life: ForestLife;
   readonly #mark = new GuestMark();
+  #book: SightingBook | null = null;
   #sighting: SightingController | null = null;
 
   /** `blob`: the animals' shadows are mere spots, where nothing else casts one. */
   constructor(ground: GardenGround, forest: ForestLayer, veil: GroundVeil, blob: boolean) {
+    this.#life = forest.critters;
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#web = new WebView(heightAt);
     this.#wilds = new WildView(heightAt);
     this.#bird = new BirdLayer(ground, forest, blob);
     this.#beasts = new BeastLayer(ground, forest.shaded(veil), forest.parting, blob);
     this.#roamer = new RoamerLayer(heightAt, forest.shaded(NO_VEIL), forest.parting, blob);
+    const shade = forest.shaded(NO_VEIL);
+    this.#webCatch = new WebCatch(this.#web, heightAt, shade);
+    this.#cricket = new CricketEscape(heightAt, shade);
+    this.#watcher = new SightingWatcher([
+      ...[this.#bird, this.#beasts, this.#roamer, this.#webCatch, this.#cricket],
+      forest.critters,
+    ]);
     this.object.name = 'GardenGuests';
     this.object.add(
       ...[this.#web.object, this.#wilds.object, this.#bird.object, this.#beasts.object],
-      this.#roamer.object,
+      ...[this.#roamer.object, this.#webCatch.object, this.#cricket.object],
     );
   }
 
@@ -67,8 +86,12 @@ export class GardenGuests {
     return this.bird ?? this.#roamer.shown ?? this.#beasts.seen;
   }
 
-  sync({ web, wilds, bird, beasts, roamer }: GuestSources, aphids: AphidsInfo | null): void {
-    this.#web.sync(web?.() ?? null);
+  sync(sources: GuestSources, aphids: AphidsInfo | null): void {
+    const { web, wilds, bird, beasts, roamer } = sources;
+    const spun = web?.() ?? null;
+    this.#web.sync(spun);
+    this.#webCatch.sync(spun);
+    this.#book = sources.sightings ?? null;
     this.#wilds.sync(wilds?.() ?? []);
     this.#bird.sync(bird ?? null);
     this.#beasts.sync(beasts ?? null, aphids);
@@ -83,6 +106,10 @@ export class GardenGuests {
     // One animal bends the grass at a time: the bird, one that walks, one that sits.
     this.#beasts.update(dt, !this.bird && !this.#roamer.shown);
     this.#roamer.update();
+    const robin = this.#life.crickets ? this.#bird.busy : null;
+    this.#cricket.update(dt, this.#beasts.toad ?? robin);
+    this.#webCatch.update(dt);
+    if (this.#book) this.#watcher.update(dt, camera, this.#book);
     if (this.#sighting) this.#mark.update(this.#sighting, this.#sight, camera, atEye);
   }
 
@@ -98,6 +125,8 @@ export class GardenGuests {
     this.#bird.dispose();
     this.#beasts.dispose();
     this.#roamer.dispose();
+    this.#webCatch.dispose();
+    this.#cricket.dispose();
   }
 
   /** The one with a mark: what is after the ants first. */

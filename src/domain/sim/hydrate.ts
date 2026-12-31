@@ -47,6 +47,7 @@ import { startBlueprint } from '../nest/NestStart';
 import { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import { MilestoneTracker } from '../progress/MilestoneTracker';
 import { ObservationLog } from '../progress/ObservationLog';
+import { SightingLog } from '../progress/SightingLog';
 import { ColonyProjects } from '../projects/ColonyProjects';
 import { VoxelGrid } from '../soil/VoxelGrid';
 import { Squads } from '../squad/Squads';
@@ -162,10 +163,13 @@ function restoreClocks(save: SaveGame): Pick<SimState, 'clock' | 'time' | 'rng'>
 
 /** The stamps, the observations and the missions; none without a colony. */
 function restoreProgress(saved: SaveGame['progress']) {
-  if (!saved) return { progress: null, observations: null, missions: null, year: null };
+  if (!saved) {
+    return { progress: null, observations: null, sightings: null, missions: null, year: null };
+  }
   return {
     progress: new MilestoneTracker(saved.stamps),
     observations: new ObservationLog(saved.observations, OBSERVATION_BALANCE.places),
+    sightings: new SightingLog(saved.sightings),
     missions: new MissionLog(saved.missions, MISSION_BALANCE.remembered),
     year: new YearBook(saved.year, YEAR_BALANCE.records),
   };

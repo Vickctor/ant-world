@@ -13,6 +13,7 @@ import { type Camera, Group, Vector3 } from '@view3d/gfx/three';
 import type { GuestSight } from '../animal/GuestMark';
 import { SitterGuest } from '../animal/SitterGuest';
 import { lizardSeat, toadSeat } from '../animal/seats';
+import type { Glimpses } from '../watch/Glimpses';
 import { antlionShape } from './antlionShape';
 import { LadybirdGuest } from './LadybirdGuest';
 
@@ -116,6 +117,25 @@ export class BeastLayer {
   /** The one what hides it opens for, or null with none in sight. */
   get seen(): Vector3 | null {
     return this.#sitters.find(({ shown }) => shown)?.shown ?? this.#ladybird.shown;
+  }
+
+  /** Where the toad sits, or null (MV-06). */
+  get toad(): Vector3 | null {
+    return this.#sitters[0]?.seated ?? null;
+  }
+
+  /** Who is there, and what they do, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    for (const sitter of this.#sitters) sitter.glimpse(into);
+    for (const { view } of this.#pits) {
+      const { x, y, z } = view.object.position;
+      if (view.object.visible) into.add('antlion', x, y, z);
+      if (view.strikesAt(this.#s)) into.add('antlionStrike', x, y, z);
+    }
+    const { shown } = this.#ladybird;
+    if (!shown) return;
+    into.add('ladybird', shown.x, shown.y, shown.z);
+    if (!this.#ladybird.flies) into.add('ladybirdHunt', shown.x, shown.y, shown.z);
   }
 
   /** Once per frame while the garden is in sight; `treads`: the grass is theirs to bend. */

@@ -48,6 +48,7 @@ import type { GroundsProps } from './screens/GroundsSection';
 import type { GrowthProps } from './screens/GrowthCard';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
+import type { SightingsSource } from './screens/journal/sightings/SightingsTab';
 import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
 import { NestPanel, type NestPanelProps } from './screens/nest/NestPanel';
@@ -147,6 +148,8 @@ export interface AppProps {
     /** The statistics page and the gauges explained (M2-07e). */
     readonly stats: ViewModelSource<StatsViewModel> & Pick<StatsPresenter, 'show'>;
     readonly gauges: ViewModelSource<GaugesViewModel> & Pick<GaugesPresenter, 'open'>;
+    /** The animals and scenes watched (MV-06). */
+    readonly sightings: SightingsSource;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The season's quiet news (M4-02b). */
@@ -320,6 +323,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           observations={journal.observations}
           onSeeObservations={journal.onSeeObservations}
           onSwapObservation={journal.onSwapObservation}
+          sightings={journal.sightings}
           chronicle={journal.chronicle}
           queen={journal.queen}
           onQueenPanel={ui.openQueen}

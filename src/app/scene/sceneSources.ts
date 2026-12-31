@@ -25,6 +25,7 @@ import type { BeastSources } from './beast/BeastLayer';
 import type { BirdSources } from './bird/BirdLayer';
 import type { FeedbackFeed } from './FeedbackFeed';
 import type { SquadsShown } from './GardenLayer';
+import type { SightingBook } from './watch/SightingWatcher';
 
 /**
  * The weather and the soil's moisture (M1-09), the colony's waste (M1-10) and the time of day
@@ -45,6 +46,8 @@ export interface ClimateSources {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The journal's page of the animals watched (MV-06). */
+  readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The rampart and the depots (M8-03). */

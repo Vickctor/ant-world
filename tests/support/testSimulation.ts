@@ -100,6 +100,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     chronicle: new Chronicle(),
     progress: null,
     observations: null,
+    sightings: null,
     missions: null,
     year: null,
   };

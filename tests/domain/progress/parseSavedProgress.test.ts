@@ -20,6 +20,14 @@ const OBSERVATIONS = {
   swapDay: 20_499,
 };
 
+const SIGHTINGS = {
+  made: [
+    { id: 'robin', worldMs: 60_000 },
+    { id: 'webCatch', worldMs: 120_000 },
+  ],
+  seen: 1,
+};
+
 const MISSIONS = {
   slots: [
     { id: 'killTwo', count: 1, since: null, fromMs: 0 },
@@ -48,11 +56,18 @@ function refused(raw: unknown): string | null {
 
 describe('parseProgress', () => {
   it('reads the stamps, and none without a colony', () => {
-    const progress = { stamps: STAMPS, observations: OBSERVATIONS, missions: MISSIONS, year: null };
+    const progress = {
+      stamps: STAMPS,
+      observations: OBSERVATIONS,
+      sightings: SIGHTINGS,
+      missions: MISSIONS,
+      year: null,
+    };
     expect(parseProgress(progress)).toEqual(progress);
     const later = {
       stamps: { ...STAMPS, sinceWorldMs: null },
       observations: OBSERVATIONS,
+      sightings: SIGHTINGS,
       missions: MISSIONS,
       year: null,
     };
@@ -64,6 +79,7 @@ describe('parseProgress', () => {
     const stamps = (changes: object) => ({
       stamps: { ...STAMPS, ...changes },
       observations: OBSERVATIONS,
+      sightings: SIGHTINGS,
       missions: MISSIONS,
       year: null,
     });
@@ -90,6 +106,7 @@ describe('parseProgress', () => {
     const observations = (changes: object) => ({
       stamps: STAMPS,
       observations: { ...OBSERVATIONS, ...changes },
+      sightings: SIGHTINGS,
       missions: MISSIONS,
       year: null,
     });
@@ -109,6 +126,7 @@ describe('parseProgress', () => {
     const missions = (changes: object) => ({
       stamps: STAMPS,
       observations: OBSERVATIONS,
+      sightings: SIGHTINGS,
       missions: { ...MISSIONS, ...changes },
       year: null,
     });
@@ -120,5 +138,20 @@ describe('parseProgress', () => {
     );
     const slot = { id: null, count: 0, since: null, fromMs: 0 };
     expect(refused(missions({ slots: [slot, slot, slot, slot] }))).toBe('progress.missions.slots');
+  });
+
+  it('reads the animals watched, and names the field it refuses (MV-06)', () => {
+    const watched = (changes: object) => ({
+      ...{ stamps: STAMPS, observations: OBSERVATIONS, missions: MISSIONS, year: null },
+      sightings: { ...SIGHTINGS, ...changes },
+    });
+    expect(parseProgress(watched({}))?.sightings).toEqual(SIGHTINGS);
+    expect(refused({ stamps: STAMPS, observations: OBSERVATIONS })).toBe('progress.sightings');
+    expect(refused(watched({ made: [{ id: 'yeti', worldMs: 0 }], seen: 0 }))).toBe(
+      'progress.sightings.made.0.id',
+    );
+    const [robin] = SIGHTINGS.made;
+    expect(refused(watched({ made: [robin, robin] }))).toBe('progress.sightings.made');
+    expect(refused(watched({ seen: 3 }))).toBe('progress.sightings.seen');
   });
 });

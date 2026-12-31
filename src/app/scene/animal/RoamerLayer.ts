@@ -1,15 +1,21 @@
 import type { RoamerInfo } from '@application/birdInfo';
 import type { SightingController } from '@application/controllers/SightingController';
+import { FOOD_WEB_BALANCE } from '@content/balance/sightings';
 import type { RoamAct, RoamKind, RoamVisit } from '@domain/roam/RoamVisit';
 import { AnimalView } from '@view3d/animal/AnimalView';
 import { HEDGEHOG_MOVES } from '@view3d/animal/hedgehogMoves';
+import { HEDGEHOG_BONE } from '@view3d/animal/hedgehogShape';
 import type { RoamerMoves, RoamerPose } from '@view3d/animal/moves';
 import { SQUIRREL_MOVES } from '@view3d/animal/squirrelMoves';
+import { copyHash } from '@view3d/assets/bakeCopies';
 import { LitterScraps } from '@view3d/bird/LitterScraps';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
-import { type Camera, Group } from '@view3d/gfx/three';
+import { type Camera, Group, Vector3 } from '@view3d/gfx/three';
 import { smoothstep } from '@view3d/shapes/noise';
+import { PreyShown } from '../foodweb/PreyShown';
+import { earthwormShape } from '../forest/life/groundShapes';
+import type { Glimpses } from '../watch/Glimpses';
 import type { GuestSight } from './GuestMark';
 import { turnTo } from './SitterGuest';
 
@@ -44,6 +50,11 @@ const KINDS: Readonly<Record<RoamKind, Kind>> = {
     ...{ moves: SQUIRREL_MOVES, aheadMm: 78, burstMs: 260, wide: 2.3, footMm: 40, voice: null },
   },
 };
+/** Between these shares of its search the hedgehog has a worm, and eats it from `eats` on. */
+const MEAL = { from: 0.3, eats: 0.5, to: 0.92 } as const;
+/** How far before its nose the worm's middle hangs, and how deep it goes in (mm); its mouth is so
+ * far under the joint of its nose. */
+const WORM = { outMm: 46, inMm: 48, underMm: 6 } as const;
 /** It gets going, stops, and turns in so long (ms). */
 const EASES_MS = 260;
 const TURNS_MS = 420;
@@ -57,12 +68,14 @@ export class RoamerLayer {
   readonly object = new Group();
   readonly #views = new Map<RoamKind, AnimalView>();
   readonly #scraps: LitterScraps;
+  readonly #worm: PreyShown;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #parting: Pick<GrassParting, 'stir'>;
   readonly #veil: GroundVeil;
   readonly #blob: boolean;
   readonly #pose: RoamerPose = { s: 0, deed: { search: 0, sit: 0 }, pace: 0, goneMm: 0 };
   readonly #at = { x: 0, y: 0, z: 0 };
+  readonly #nose = new Vector3();
   readonly #goes = { x: 0, z: 0 };
   #sources: RoamerSources | null = null;
   #info: RoamerInfo | null = null;
@@ -81,7 +94,8 @@ export class RoamerLayer {
     this.#blob = blob;
     this.#scraps = new LitterScraps(heightAt);
     this.object.name = 'RoamerLayer';
-    this.object.add(this.#scraps.mesh);
+    this.#worm = new PreyShown(earthwormShape(), veil, 0.42);
+    this.object.add(this.#scraps.mesh, this.#worm.object);
   }
 
   /** A few times a second, in both views: whether one is there. */
@@ -117,12 +131,14 @@ export class RoamerLayer {
       if (info && ms >= info.visit.lengthMs) this.#leave();
       for (const view of this.#views.values()) view.hide();
       this.#scraps.clear();
+      this.#worm.hide();
       return;
     }
     const { visit } = info;
     const act = this.#lay(visit, ms);
     this.#stand(this.#viewOf(visit.kind), KINDS[visit.kind], yawAt(visit, ms));
     if (act?.deed === 'search') this.#search(sources.sighting, visit.kind, act, ms);
+    this.#eat(visit, act, ms);
     this.#scraps.update(ms);
     this.#parting.stir(this.#at.x, this.#at.z, 1, 0, ms / 1_000, KINDS[visit.kind].wide);
   }
@@ -136,6 +152,7 @@ export class RoamerLayer {
   dispose(): void {
     for (const view of this.#views.values()) view.dispose();
     this.#scraps.dispose();
+    this.#worm.dispose();
   }
 
   /** The visit is over. */
@@ -202,6 +219,35 @@ export class RoamerLayer {
     this.#scraps.burst('land', ms, x, z);
     sighting.sound('rustle');
     if (voice && burst % 3 === 0) sighting.sound(voice);
+  }
+
+  /** The hedgehog pulls an earthworm out of the ground and eats it (MV-06). */
+  #eat({ kind, seed, acts }: RoamVisit, act: RoamAct | null, ms: number): void {
+    const has =
+      kind === 'hedgehog' &&
+      act?.deed === 'search' &&
+      copyHash(seed % 9_973, acts.indexOf(act)) < FOOD_WEB_BALANCE.wormShare;
+    const share = has ? (ms - act.startMs) / (act.endMs - act.startMs) : 0;
+    if (!has || share < MEAL.from || share > MEAL.to) {
+      this.#worm.hide();
+      return;
+    }
+    // It hangs out of the mouth, and slips in at its whole length.
+    const { outMm, inMm, underMm } = WORM;
+    const tugs = 2.5 * Math.sin(ms / 90);
+    const mm = outMm - tugs - (outMm + inMm) * smoothstep(MEAL.eats, MEAL.to, share);
+    const yaw = yawAt({ acts }, ms);
+    const nose = this.#viewOf(kind).rig.bone(HEDGEHOG_BONE.nose).getWorldPosition(this.#nose);
+    const [x, z] = [nose.x + Math.sin(yaw) * mm, nose.z + Math.cos(yaw) * mm];
+    this.#worm.lay(x, nose.y - underMm, z, Math.PI / 2 - yaw, 1, ms / 120);
+  }
+
+  /** It and its meal, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    const [kind, shown] = [this.#info?.visit.kind, this.shown];
+    if (!kind || !shown) return;
+    into.add(kind, shown.x, shown.y + 30, shown.z);
+    if (this.#worm.visible) into.add('hedgehogMeal', shown.x, shown.y + 30, shown.z);
   }
 
   /** Where it came to `act`'s place from. */

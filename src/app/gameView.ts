@@ -68,7 +68,7 @@ export function gameView(
     ...{ bird: birdOf(game), beasts: beastsOf(game), roamer: roamerOf(game) },
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
-    waste: () => game.port.query(WASTE_QUERY),
+    ...{ sightings: game.journal.sightings, waste: () => game.port.query(WASTE_QUERY) },
     brood: () => game.port.query(BROOD_QUERY),
     stores: () => game.port.query(CHAMBERS_QUERY),
     day: () => game.port.query(DAY_QUERY),

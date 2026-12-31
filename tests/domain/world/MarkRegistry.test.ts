@@ -31,6 +31,16 @@ describe('MarkRegistry', () => {
     expect(marks.nth('avoid', 1)).toBeNull();
   });
 
+  it('tells how far the avoid mark over a place reaches from there', () => {
+    const marks = new MarkRegistry(null);
+    marks.add('gather', 0, 0, 40);
+    expect(marks.avoidedWithin(0, 0)).toBe(Number.POSITIVE_INFINITY);
+    marks.add('avoid', 0, 0, 20);
+    marks.add('avoid', 10, 0, 50);
+    expect(marks.avoidedWithin(0, 0)).toBe(40);
+    expect(marks.avoidedWithin(0, 70)).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it('saves and loads, and checks what it loads', () => {
     const marks = new MarkRegistry(null);
     marks.add('avoid', 1, 2, 30);

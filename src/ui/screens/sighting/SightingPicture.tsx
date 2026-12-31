@@ -6,12 +6,13 @@ import styles from './SightingMark.module.css';
 export function SightingPicture({ kind }: { readonly kind: SightingKind }) {
   return (
     <svg viewBox="0 0 40 40" className={styles.picture} aria-hidden="true" focusable="false">
-      {PICTURES[kind]}
+      {ANIMAL_PICTURES[kind]}
     </svg>
   );
 }
 
-const PICTURES: Readonly<Record<SightingKind, ReactNode>> = {
+/** Drawn in 40 × 40; the journal's page shows them too (MV-06). */
+export const ANIMAL_PICTURES: Readonly<Record<SightingKind, ReactNode>> = {
   robin: (
     <>
       <path d="M27 22 38 31l-3 2-12-5z" fill="#54452f" />

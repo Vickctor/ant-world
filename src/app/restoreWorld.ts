@@ -42,6 +42,7 @@ import { type NestStart, startBlueprint } from '@domain/nest/NestStart';
 import { TemporaryDirectives } from '@domain/notes/TemporaryDirectives';
 import { MilestoneTracker } from '@domain/progress/MilestoneTracker';
 import { ObservationLog } from '@domain/progress/ObservationLog';
+import { SightingLog } from '@domain/progress/SightingLog';
 import { roomFactor } from '@domain/projects/upgradeEffects';
 import { ashoreSave } from '@domain/sim/ashoreSave';
 import { forageGrounds, hydrate } from '@domain/sim/hydrate';
@@ -265,6 +266,7 @@ function restoreGarden(loaded: SimState, colony: Colony) {
     progress: loaded.progress ?? new MilestoneTracker(null),
     // …before M2-07b no observations: the first three are dealt at the first step (ADR-0042).
     observations: loaded.observations ?? new ObservationLog(null, OBSERVATION_BALANCE.places),
+    sightings: loaded.sightings ?? new SightingLog(),
     // …before MS-22a no missions: the first three are dealt at the first step (ADR-0068).
     missions: loaded.missions ?? new MissionLog(NO_MISSIONS, MISSION_BALANCE.remembered),
     year: loaded.year ?? new YearBook(null, YEAR_BALANCE.records),
@@ -389,7 +391,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     season: null,
     chronicle: new Chronicle(null, CHRONICLE_BALANCE.perDay),
     progress: null,
-    observations: null,
+    ...{ observations: null, sightings: null },
     missions: null,
     year: null,
   };

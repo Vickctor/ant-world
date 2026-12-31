@@ -2,7 +2,8 @@ import type { WeatherKind } from '@domain/climate/Weather';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { Object3D } from '@view3d/gfx/three';
 import { summerUndergrowth, type UndergrowthState } from '@view3d/scene/undergrowthYear';
-import { type AirKind, glowAt, overAt } from './airWays';
+import type { Glimpses } from '../../watch/Glimpses';
+import { type AirKind, glowAt, hawkPreyAt, overAt } from './airWays';
 import { type Critter, calmDown, crittersAt, isOff, startle } from './Critter';
 import type { CritterPose } from './CritterPose';
 import { CritterStage } from './CritterStage';
@@ -71,6 +72,8 @@ export class ForestLife {
     ...{ sun: 0, brightness: 1, dew: 0, wet: 0, yearDay: 190 },
     weather: null as WeatherKind | null,
   };
+  /** A dragonfly that has just caught its fly (MV-06). */
+  readonly #catch = { x: 0, y: 0, z: 0, seen: false };
   #seconds = 0;
 
   constructor(
@@ -152,6 +155,13 @@ export class ForestLife {
     return { x: this.#pose.x, z: this.#pose.z, nearMm: LOOK_MM[way] };
   }
 
+  /** Those in the garden now, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    this.#stage.glimpse(into);
+    const { x, y, z, seen } = this.#catch;
+    if (seen) into.add('dragonflyHunt', x, y, z);
+  }
+
   /** The player clicked on the one at cylinder `k`: it leaps, flies up or freezes. */
   startleAt(k: number): void {
     const critter = this.#stage.at(k);
@@ -185,6 +195,7 @@ export class ForestLife {
     this.#now.sun = sun;
     critterShares(this.#now, this.#shares);
     this.#stage.begin();
+    this.#catch.seen = false;
     let gone = false;
     for (const critter of this.#critters) {
       this.#stir(critter, dt, calm);
@@ -233,6 +244,25 @@ export class ForestLife {
     if (trodden && kind !== 'snail') startle(critter, false);
     if (many === 1) this.#stage.find(critter, pose.x, pose.y, pose.z);
     else this.#stage.find(critter, home.x, home.y + (flies ? SWARM_MM : 0), home.z);
+    if (kind === 'dragonfly' && here === 1) this.#hunt(critter);
+  }
+
+  /** The fly a dragonfly is after, and its catch. */
+  #hunt({ home, lostS }: Critter): void {
+    const pose = this.#pose;
+    const prey = hawkPreyAt(home, home.seed, this.#seconds - lostS, pose);
+    if (!prey) return;
+    this.#stage.putFly(pose);
+    if (prey !== 'caught') return;
+    this.#catch.x = pose.x;
+    this.#catch.y = pose.y;
+    this.#catch.z = pose.z;
+    this.#catch.seen = true;
+  }
+
+  /** Whether bush crickets sit about now. */
+  get crickets(): boolean {
+    return this.#shares.bushCricket > 0.1;
   }
 
   #glow(seed: number, calm: boolean): number {

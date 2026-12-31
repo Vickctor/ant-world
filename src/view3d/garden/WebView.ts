@@ -66,6 +66,13 @@ export class WebView {
     this.#threads.geometry.setDrawRange(0, threads * 2);
   }
 
+  /** The spider is `share` of the way from its place to (x, z) from the web's middle (MV-06). */
+  sendSpider(x: number, z: number, share: number): void {
+    this.#spider.position.x = x * share;
+    this.#spider.position.z = z * share;
+    this.#spider.rotation.y = share > 0 ? Math.atan2(-z, x) : 0;
+  }
+
   #spin(web: WebInfo): void {
     this.#shown = web.id;
     this.#torn = -1;

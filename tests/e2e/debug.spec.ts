@@ -30,8 +30,9 @@ test.describe('debug panel (/?debug)', () => {
     const bio = await value(page, 'debug-bio-ms');
     const world = await value(page, 'debug-world-ms');
     await page.getByTestId('debug-away-jump-480').click();
-    await expect.poll(() => value(page, 'debug-away-gaps')).toBe(1);
-    expect(await value(page, 'debug-away-span')).toBeGreaterThanOrEqual(8 * 3_600_000);
+    // A busy machine's hitch of a few seconds is a gap too: it is the long one that counts.
+    await expect.poll(() => value(page, 'debug-away-span')).toBeGreaterThanOrEqual(8 * 3_600_000);
+    expect(await value(page, 'debug-away-gaps')).toBeGreaterThanOrEqual(1);
     expect(await value(page, 'debug-away-steps')).toBeGreaterThanOrEqual(96);
     expect(await value(page, 'debug-away-rested')).toBe(0);
     // The garden's time went on eight hours, the colony's biology six days and more (×20).

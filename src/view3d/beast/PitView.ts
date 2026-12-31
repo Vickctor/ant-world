@@ -94,6 +94,12 @@ export class PitView {
     this.#strike = { at: s, from: turn, ant };
   }
 
+  /** It strikes at `s` (MV-06). */
+  strikesAt(s: number): boolean {
+    const since = s - (this.#strike?.at ?? Number.NEGATIVE_INFINITY);
+    return this.object.visible && since >= 0 && since < STRIKE.lastsS;
+  }
+
   /** Every frame, at `s` seconds of the view's clock. */
   update(s: number): void {
     if (!this.object.visible) return;
