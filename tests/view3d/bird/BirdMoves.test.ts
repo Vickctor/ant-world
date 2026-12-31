@@ -22,6 +22,41 @@ const poseAt = (ms: number, of = moves()): BirdPose => {
 const acts = (deed: BirdDeed) => visit.acts.filter((act) => act.deed === deed);
 const during = ({ startMs, endMs }: BirdAct, share: number) => startMs + (endMs - startMs) * share;
 
+describe('BirdMoves of a hungry bird (MV-02)', () => {
+  const { omenMs } = BIRD_BALANCE.hungry;
+  const hungry = { ...visit, hungry: true };
+  const above = new BirdMoves(hungry, heightAt, ground.forest?.trunks ?? []);
+  const circling = (ms: number): BirdPose => {
+    const pose = standingPose();
+    above.circleAt(ms, omenMs, pose);
+    return pose;
+  };
+
+  it('flies over before it lands, high up, and its way in begins where that ends', () => {
+    expect([above.isAbout(-omenMs, omenMs), moves().isAbout(-1, omenMs)]).toEqual([true, false]);
+    for (let ms = -omenMs; ms < 0; ms += 500) {
+      const { x, y, z } = circling(ms);
+      expect(y - heightAt(x, z)).toBeGreaterThan(150);
+    }
+    const [last, first] = [circling(-0.01), poseAt(0, above)];
+    expect(Math.hypot(last.x - first.x, last.y - first.y, last.z - first.z)).toBeLessThan(1);
+  });
+
+  it('pecks where the rules say its prey is', () => {
+    const act = acts('peck')[0] as BirdAct;
+    const ms = during(act, HITS.first);
+    const aimed = moves();
+    aimed.aim = {
+      x: act.x + Math.sin(act.yaw + 1.1) * 40,
+      z: act.z + Math.cos(act.yaw + 1.1) * 40,
+    };
+    const pose = poseAt(ms, aimed);
+    const [c, s] = [Math.cos(pose.yaw), Math.sin(pose.yaw)];
+    expect(pose.x + pose.tipX * c + pose.tipZ * s).toBeCloseTo(aimed.aim.x, 3);
+    expect(pose.z - pose.tipX * s + pose.tipZ * c).toBeCloseTo(aimed.aim.z, 3);
+  });
+});
+
 describe('BirdMoves (MV-01)', () => {
   it('stands on the ground between its flights, its hops above it', () => {
     for (const act of visit.acts) {

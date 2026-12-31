@@ -63,6 +63,7 @@ function setup(phase: GamePhase, withColony = false) {
       story: null,
       webs: null,
       wilds: null,
+      birds: null,
       works: null,
       moisture: null,
       day: null,

@@ -25,6 +25,7 @@ const WEATHER_QUERY = { type: 'Weather' } as const;
 const MOISTURE_QUERY = { type: 'Moisture' } as const;
 const SEASON_QUERY = { type: 'Season' } as const;
 const WEB_QUERY = { type: 'Web' } as const;
+const FEATHER_QUERY = { type: 'Feather' } as const;
 const BIRD_QUERY = { type: 'Bird' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
 const WORKS_QUERY = { type: 'Works' } as const;
@@ -101,6 +102,8 @@ export function gameView(
 function birdOf({ port, snapshots, loop, sighting }: GameContainer): BirdSources {
   return {
     info: () => port.query(BIRD_QUERY),
+    aim: (act) => port.query({ type: 'BirdAim', act }),
+    feather: () => port.query(FEATHER_QUERY),
     simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
     sighting,
   };

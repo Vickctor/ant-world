@@ -2,6 +2,7 @@ import { NOTES_BALANCE } from '@content/balance/notes';
 import { PREY_BALANCE } from '@content/balance/prey';
 import { SPIDER_BALANCE } from '@content/balance/spider';
 import { WEATHER_BALANCE } from '@content/balance/weather';
+import type { BirdVisits } from '@domain/bird/BirdVisits';
 import { Shelter } from '@domain/labor/Shelter';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { PreyMotion } from '@domain/prey/PreyMotion';
@@ -17,7 +18,12 @@ import type { RestoredWorld } from './restoreWorld';
 export function spiderSystem(
   world: RestoredWorld,
   work: ColonyWork,
-  walks: { readonly motion: PreyMotion; readonly visits: PreyVisits; readonly days: GardenDays },
+  walks: {
+    readonly motion: PreyMotion;
+    readonly visits: PreyVisits;
+    readonly days: GardenDays;
+    readonly birds: BirdVisits;
+  },
 ): SpiderSystem {
   const { difficulty, ground } = world;
   const { entrance } = ground.blueprint;
@@ -27,6 +33,7 @@ export function spiderSystem(
     lone: new LoneAnts(work.labor, entrance, PREY_BALANCE.ground.entranceClearMm, SPIDER_BALANCE),
     bite: new SpiderBite(difficulty, SPIDER_BALANCE.scaredMs),
     days: walks.days,
+    birds: walks.birds,
     shelter: new Shelter(
       WEATHER_BALANCE.shelter,
       new DirectiveLens(NOTES_BALANCE.shift),

@@ -334,10 +334,10 @@ export class PreyMotion {
   }
 }
 
-/** The spider stands at its meal, and its ground when a squad sets on it (MS-11). */
+/** The spider stands at its meal, before a bird (MV-02), and when a squad sets on it (MS-11). */
 function stands(prey: Prey, worldMs: number): boolean {
   if (prey.kind !== 'spider' || prey.bolting) return false;
-  return prey.harried || worldMs < prey.mealUntil;
+  return prey.harried || prey.lyingLow || worldMs < prey.mealUntil;
 }
 
 /** The aphids' cell this insect goes to: always the same one. */

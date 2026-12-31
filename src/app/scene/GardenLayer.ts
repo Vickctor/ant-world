@@ -326,8 +326,8 @@ export class GardenLayer {
     ndcY: number,
     ground: ArrayLike<number> | null,
   ): ThingKind | null {
-    if (this.#bird.hit(camera, ndcX, ndcY)) return 'robin';
-    return this.forest.pickThing(camera, ndcX, ndcY, ground);
+    const left = this.#bird.hit(camera, ndcX, ndcY);
+    return left ?? this.forest.pickThing(camera, ndcX, ndcY, ground);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */

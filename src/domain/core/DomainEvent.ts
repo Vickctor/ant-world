@@ -109,6 +109,12 @@ export type DomainEvent =
       readonly killed: boolean;
       readonly driven: boolean;
     }
+  /** A hungry bird flies over the clearing: it lands in a moment (MV-02). */
+  | { readonly type: 'BirdComing'; readonly id: number }
+  /** It picked up ant `antId`, or, where nobody dies, frightened it home. */
+  | { readonly type: 'BirdStruck'; readonly antId: number; readonly killed: boolean }
+  /** The hungry bird flew off, `caught` ants later. */
+  | { readonly type: 'BirdLeft'; readonly id: number; readonly caught: number }
   /** The player's alarm ran out by itself: the ants go out again (MS-11). */
   | { readonly type: 'AlarmOver' }
   /** The entrance is filled with soil: nothing gets in (MS-07). */

@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**165 lépés kész a 179-ből, 14 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**166 lépés kész a 179-ből, 13 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
 | [M8 Építkezés](#m8--építkezés) | 23 | 1 | az M8-17 (hangya-mód tableten) az MV után |
-| [MV Eleven erdő](#mv--eleven-erdő) | 1 | 5 | **most ez következik** ([ADR-0167](adr/0167-eleven-erdo.md)) |
+| [MV Eleven erdő](#mv--eleven-erdő) | 2 | 4 | **most ez következik** ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
@@ -1138,7 +1138,7 @@ Legyen mit nézni és mitől tartani: állandó mozgás, nagy állatok és új v
   - Vörösbegy méretű madár: árnyéka átsuhan, leszáll, ugrál, forgatja a fejét, csipeget, tollászkodik, elrepül. A fű és az avar megmozdul alatta. Hangja van, és a kép szélén kattintható jel mutatja, merre van. Modell, csontváz és mozgás kódból ([ADR-0170](adr/0170-kismadar-a-tisztason.md)); a rajzolási idő mérése.
   - Kipróbálás: a debug panelen madarat hívsz, a jelre kattintasz, és közelről nézed, ahogy csipeget.
   - Kész: a látogatás seedelt, mentés nélkül; mérve egy rajzolás alacsony és közepes szinten nem lassult mérhetően, magas szinten kb. 1,6 ms-mal hosszabb.
-- [ ] **MV-02 Kismadár II: zsákmány és veszély** · `mv-02-bird-danger`
+- [x] **MV-02 Kismadár II: zsákmány és veszély** · `mv-02-bird-danger` ([ADR-0171](adr/0171-az-ehes-madar.md), 77-es séma)
   - Magot és rovart eszik, néha hangyát. A látogatás többnyire ártalmatlan; a veszélyes ritka, előjellel, normál módban legfeljebb 5–10 hangyával. Riadó, fedett út és őrség segít. A pók elbújik előle. Elejtett falatot és tollat hagy maga után. Gyerekmódban csak magot eszik.
   - Kipróbálás: veszélyes madarat hívsz, riadót fújsz, és utána a hangyák hazahordják, amit elejtett.
 - [ ] **MV-03 Apró élet és mozgó környezet** · `mv-03-small-life`

@@ -6,6 +6,8 @@ export interface BirdMoment {
   readonly ms: number;
   readonly x: number;
   readonly z: number;
+  /** Which deed of the visit it belongs to. */
+  readonly act: number;
 }
 
 /** The shares of an act's time at which it happens, as `BirdMoves` shows it. */
@@ -17,18 +19,23 @@ const JUMPS = 0.1;
 /** The moments of a visit, in order. */
 export function birdMoments({ acts }: BirdVisit): readonly BirdMoment[] {
   const out: BirdMoment[] = [];
-  for (const act of acts) {
-    const { deed, startMs, endMs, x, z, toX, toZ } = act;
+  for (const [act, { deed, startMs, endMs, x, z, toX, toZ }] of acts.entries()) {
     const at = (share: number) => startMs + (endMs - startMs) * share;
     if (deed === 'arrive') {
-      out.push({ kind: 'wings', ms: at(BRAKES), x, z }, { kind: 'land', ms: at(LANDS), x, z });
+      out.push(
+        { kind: 'wings', ms: at(BRAKES), x, z, act },
+        { kind: 'land', ms: at(LANDS), x, z, act },
+      );
     } else if (deed === 'peck') {
-      out.push({ kind: 'peck', ms: at(HITS.first), x: toX, z: toZ });
-      out.push({ kind: 'peck', ms: at(HITS.second), x: toX, z: toZ });
+      out.push({ kind: 'peck', ms: at(HITS.first), x: toX, z: toZ, act });
+      out.push({ kind: 'peck', ms: at(HITS.second), x: toX, z: toZ, act });
     } else if (deed === 'sing') {
-      out.push({ kind: 'song', ms: startMs, x, z });
+      out.push({ kind: 'song', ms: startMs, x, z, act });
     } else if (deed === 'leave') {
-      out.push({ kind: 'land', ms: at(JUMPS), x, z }, { kind: 'wings', ms: at(JUMPS), x, z });
+      out.push(
+        { kind: 'land', ms: at(JUMPS), x, z, act },
+        { kind: 'wings', ms: at(JUMPS), x, z, act },
+      );
     }
   }
   return out;

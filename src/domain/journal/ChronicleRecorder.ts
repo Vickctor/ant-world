@@ -107,6 +107,7 @@ export class ChronicleRecorder implements EventTap, EventSink {
         return;
       case 'SpiderLeft':
       case 'WebGone':
+      case 'BirdLeft':
         this.#spider(state, event);
         return;
       case 'WildFound':
@@ -130,8 +131,11 @@ export class ChronicleRecorder implements EventTap, EventSink {
     this.#scribe.write(state, 'bounty', { param: kind, count: Math.round(takenMg) });
   }
 
-  #spider(state: SimState, event: DomainEventOf<'SpiderLeft' | 'WebGone'>): void {
-    if (event.type === 'WebGone') this.#scribe.write(state, 'web', webStory(event));
+  #spider(state: SimState, event: DomainEventOf<'SpiderLeft' | 'WebGone' | 'BirdLeft'>): void {
+    if (event.type === 'BirdLeft') {
+      // One that went away hungry is no story.
+      if (event.caught > 0) this.#scribe.write(state, 'bird', { count: event.caught });
+    } else if (event.type === 'WebGone') this.#scribe.write(state, 'web', webStory(event));
     else this.#scribe.write(state, 'spider', spiderStory(event));
   }
 
@@ -198,12 +202,15 @@ export class ChronicleRecorder implements EventTap, EventSink {
 
 /** What the spider's visit came to (MS-11): driven off, or the ants it caught or frightened. */
 function spiderStory({ driven, caught, killed }: DomainEventOf<'SpiderLeft'>) {
-  if (driven) return { param: 'driven' };
-  return { param: caught === 0 ? 'none' : killed ? 'caught' : 'scared', count: caught };
+  return driven ? { param: 'driven' } : toll({ caught, killed });
 }
 
 /** What the web across the ants' way came to (M7-06): torn down, or the ants it caught. */
 function webStory({ torn, caught, killed }: DomainEventOf<'WebGone'>) {
-  if (torn) return { param: 'torn' };
+  return torn ? { param: 'torn' } : toll({ caught, killed });
+}
+
+/** The ants a hunter caught, or frightened where nobody dies. */
+function toll({ caught, killed }: { readonly caught: number; readonly killed: boolean }) {
   return { param: caught === 0 ? 'none' : killed ? 'caught' : 'scared', count: caught };
 }

@@ -1,6 +1,7 @@
 import type { GroundVeil } from '../gfx/GardenVeil';
 import { PlumageMaterial } from '../gfx/materials/PlumageMaterial';
 import { type Camera, Group, SkinnedMesh, Sphere, Vector3 } from '../gfx/three';
+import { BeakMorsel } from './BeakMorsel';
 import { BirdMesh } from './BirdMesh';
 import type { BirdPose } from './BirdPose';
 import { BirdRig } from './BirdRig';
@@ -19,6 +20,7 @@ export class BirdView {
   readonly rig = new BirdRig();
   readonly #mesh: SkinnedMesh;
   readonly #shadow: BlobShadow | null;
+  readonly #morsel = new BeakMorsel();
   readonly #middle = new Vector3();
   readonly #edge = new Vector3();
 
@@ -37,7 +39,7 @@ export class BirdView {
     this.#mesh.bind(this.rig.skeleton, this.#mesh.matrixWorld);
     this.#shadow = blob ? new BlobShadow() : null;
     this.object.name = 'Bird';
-    this.object.add(this.rig.object);
+    this.object.add(this.rig.object, this.#morsel.mesh);
     if (this.#shadow) this.object.add(this.#shadow.mesh);
     this.object.visible = false;
   }
@@ -47,7 +49,13 @@ export class BirdView {
     this.object.visible = true;
     this.rig.lay(pose);
     this.#middle.set(pose.x, pose.y + pose.lift + 8, pose.z);
+    this.#morsel.mesh.visible = false;
     this.#shadow?.lay(pose.x, groundY, pose.z, pose.y - groundY);
+  }
+
+  /** The ant it has just picked up is in its beak, `s` seconds into the visit. */
+  holdAnt(yaw: number, s: number): void {
+    this.#morsel.hold(this.rig.beakTip(this.#edge), yaw, s);
   }
 
   hide(): void {
@@ -75,5 +83,6 @@ export class BirdView {
     (this.#mesh.material as PlumageMaterial).dispose();
     this.rig.skeleton.dispose();
     this.#shadow?.dispose();
+    this.#morsel.dispose();
   }
 }

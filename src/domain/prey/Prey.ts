@@ -96,6 +96,8 @@ export class Prey implements PreyVisit, PreyShape, PreyMeals {
   lead = 1;
   /** It goes for an ant now (the spider); told anew in every step. Not saved. */
   rushing = false;
+  /** The spider lies still: a bird is about (MV-02). Set anew at every step, as `rushing` is. */
+  lyingLow = false;
   /** Its place in the herd's movement arrays; −1 until it has one. */
   slot = -1;
   /** Whether it walked in the last step (for its animation). */

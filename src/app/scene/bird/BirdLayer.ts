@@ -1,10 +1,15 @@
 import type { BirdInfo } from '@application/birdInfo';
 import type { SightingController } from '@application/controllers/SightingController';
+import { BIRD_BALANCE } from '@content/balance/bird';
+import type { PeckAim } from '@domain/bird/BirdSystem';
+import type { BirdAct } from '@domain/bird/BirdVisit';
+import type { Feather } from '@domain/bird/BirdVisits';
 import type { GardenGround } from '@domain/world/GardenGround';
 import { BirdMoves } from '@view3d/bird/BirdMoves';
 import { type BirdPose, standingPose } from '@view3d/bird/BirdPose';
 import { BirdView } from '@view3d/bird/BirdView';
-import { type BirdMoment, birdMoments } from '@view3d/bird/birdMoments';
+import { type BirdMoment, birdMoments, HITS } from '@view3d/bird/birdMoments';
+import { FeatherView } from '@view3d/bird/FeatherView';
 import { LitterScraps } from '@view3d/bird/LitterScraps';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
@@ -18,6 +23,9 @@ const BARE: GroundVeil = { over: (colour) => colour };
 /** What the scene knows of the bird on the clearing (MV-01). */
 export interface BirdSources {
   readonly info: () => BirdInfo | null;
+  /** What its peck, its deed number `act`, goes for (MV-02). */
+  readonly aim: (act: number) => PeckAim | null;
+  readonly feather: () => Feather | null;
   /** The simulated clock now, between two steps (ms): it stands while the game does. */
   readonly simMs: () => number;
   /** Where its mark and its sounds go. */
@@ -29,6 +37,9 @@ const SOUND_OF = { wings: 'wings', land: null, peck: 'peck', song: 'robin' } as 
 const STALE_MS = 400;
 /** The air under the beating wings reaches the ground from this high (mm). */
 const GUST_FROM_MM = 190;
+/** The ant is in its beak between these shares of a peck. */
+const HELD = { from: HITS.first, to: 0.8 } as const;
+const { omenMs } = BIRD_BALANCE.hungry;
 /** Out of the view by this much (1 is its edge) it gets its mark. */
 const EDGE = 1.02;
 
@@ -41,6 +52,10 @@ export class BirdLayer {
   readonly object = new Group();
   readonly #view: BirdView;
   readonly #scraps: LitterScraps;
+  readonly #feather: FeatherView;
+  /** What the last peck asked about goes for, and which deed that is. */
+  #aim: PeckAim | null = null;
+  #aimedAct = -1;
   readonly #heightAt: (x: number, z: number) => number;
   readonly #trunks: readonly { readonly x: number; readonly z: number }[];
   readonly #parting: GrassParting;
@@ -64,8 +79,9 @@ export class BirdLayer {
     this.#parting = forest.parting;
     this.#view = new BirdView(forest.shaded(BARE), blob);
     this.#scraps = new LitterScraps(this.#heightAt);
+    this.#feather = new FeatherView(forest.shaded(BARE));
     this.object.name = 'BirdLayer';
-    this.object.add(this.#view.object, this.#scraps.mesh);
+    this.object.add(this.#view.object, this.#scraps.mesh, this.#feather.mesh);
   }
 
   /** A few times a second, in both views: whether a bird is there. */
@@ -76,8 +92,9 @@ export class BirdLayer {
     if (!this.#info || this.#ms(sources) >= this.#info.visit.lengthMs) {
       this.#begin(sources.info());
     }
+    this.#layFeather(sources.feather());
     const { sighting } = sources;
-    sighting.show(this.#info ? 'robin' : null);
+    sighting.show(this.#info ? 'robin' : null, this.#info?.visit.hungry);
     // From the nest it is somewhere above.
     if (!this.#drawn && this.#info) {
       const [first] = this.#info.visit.acts;
@@ -92,21 +109,49 @@ export class BirdLayer {
     this.#drawn = true;
     const [info, sources] = [this.#info, this.#sources];
     const ms = sources ? this.#ms(sources) : 0;
-    if (!info || !sources || ms < 0 || ms >= info.visit.lengthMs) {
+    if (info) this.#moves ??= new BirdMoves(info.visit, this.#heightAt, this.#trunks, calm);
+    if (!info || !sources || !this.#moves?.isAbout(ms, omenMs)) {
       this.#rest();
       return;
     }
-    this.#moves ??= new BirdMoves(info.visit, this.#heightAt, this.#trunks, calm);
     const pose = this.#pose;
-    this.#moves.poseAt(ms, pose);
+    if (ms < 0) this.#moves.circleAt(ms, omenMs, pose);
+    else this.#act(this.#moves, sources, ms);
     this.#view.show(pose, this.#heightAt(pose.x, pose.z));
+    if (ms >= 0 && this.#holds(this.#moves, ms)) this.#view.holdAnt(pose.yaw, ms / 1_000);
     this.#happen(sources.sighting, ms);
     this.#scraps.update(ms);
     this.#stir(ms / 1_000);
     // On its way in it is far off yet: the camera goes to where it lands.
-    const act = this.#moves.actAt(ms);
+    const act = this.#moves.actAt(Math.max(0, ms));
     if (act) sources.sighting.moveTo(act.x, act.z);
     this.#mark(sources.sighting, camera, atEye);
+  }
+
+  /** What it does at `ms` of its visit; a peck goes for what the rules say it will have. */
+  #act(moves: BirdMoves, { aim }: BirdSources, ms: number): void {
+    const act = moves.actAt(ms);
+    const k = moves.actIndex;
+    if (act?.deed !== 'peck') this.#aim = null;
+    else if (k !== this.#aimedAct || shareOf(act, ms) < HITS.first) this.#aim = aim(k);
+    this.#aimedAct = k;
+    moves.aim = this.#aim;
+    moves.poseAt(ms, this.#pose);
+  }
+
+  #holds(moves: BirdMoves, ms: number): boolean {
+    const act = moves.actAt(ms);
+    if (act?.deed !== 'peck' || !this.#aim?.ant) return false;
+    const share = shareOf(act, ms);
+    return share >= HELD.from && share < HELD.to;
+  }
+
+  #layFeather(feather: Feather | null): void {
+    if (!feather) this.#feather.hide();
+    else {
+      const { x, z, yaw } = feather;
+      this.#feather.lay(x, this.#heightAt(x, z), z, yaw);
+    }
   }
 
   /** Where the bird is, or null with none in sight. */
@@ -114,14 +159,16 @@ export class BirdLayer {
     return this.#view.object.visible ? this.#pose : null;
   }
 
-  /** Whether the bird is under (ndcX, ndcY). */
-  hit(camera: Camera, ndcX: number, ndcY: number): boolean {
-    return this.#view.hit(camera, ndcX, ndcY);
+  /** Whether the bird, or a feather it left, is under (ndcX, ndcY). */
+  hit(camera: Camera, ndcX: number, ndcY: number): 'robin' | 'feather' | null {
+    if (this.#view.hit(camera, ndcX, ndcY)) return 'robin';
+    return this.#feather.hit(camera, ndcX, ndcY) ? 'feather' : null;
   }
 
   dispose(): void {
     this.#view.dispose();
     this.#scraps.dispose();
+    this.#feather.dispose();
   }
 
   #ms({ simMs }: BirdSources): number {
@@ -149,7 +196,8 @@ export class BirdLayer {
       const moment = this.#moments[this.#nextMoment];
       if (!moment || moment.ms > ms) return;
       if (ms - moment.ms > STALE_MS) continue;
-      const { kind, x, z } = moment;
+      const { kind } = moment;
+      const { x, z } = (kind === 'peck' && moment.act === this.#aimedAct && this.#aim) || moment;
       const sound = SOUND_OF[kind];
       if (sound) sighting.sound(sound);
       if (kind === 'peck' || kind === 'land') this.#scraps.burst(kind, moment.ms, x, z);
@@ -173,4 +221,8 @@ export class BirdLayer {
     const out = behind || Math.abs(right) > EDGE || Math.abs(down) > EDGE;
     sighting.point(right, down, out && !atEye);
   }
+}
+
+function shareOf({ startMs, endMs }: BirdAct, ms: number): number {
+  return (ms - startMs) / (endMs - startMs);
 }

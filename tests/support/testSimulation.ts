@@ -87,6 +87,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     story: null,
     webs: null,
     wilds: null,
+    birds: null,
     works: null,
     moisture: null,
     day: null,

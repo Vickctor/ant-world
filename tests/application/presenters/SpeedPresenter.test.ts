@@ -118,6 +118,11 @@ describe('the game speed on the HUD', () => {
     expect(playing(() => emit({ type: 'SpiderCame', id: 47 }))).toEqual([1, 'spider']);
   });
 
+  it('slows down when a hungry bird comes (MV-02)', () => {
+    const { emit, playing } = setup();
+    expect(playing(() => emit({ type: 'BirdComing', id: 4 }))).toEqual([1, 'bird']);
+  });
+
   it('counts what came at the normal speed as told, and lets the reason go in time', () => {
     const { speed, loop, time, now, playing } = setup();
     Object.assign(now, { water: 'urgent' });

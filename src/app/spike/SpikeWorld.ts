@@ -194,7 +194,7 @@ export class SpikeWorld {
         digging: null,
         mound: null,
         zones: null,
-        ...{ weather: null, story: null, webs: null, wilds: null, works: null },
+        ...{ weather: null, story: null, webs: null, wilds: null, birds: null, works: null },
         moisture: null,
         ...{ day: null, season: null },
         chronicle: new Chronicle(),

@@ -1,4 +1,5 @@
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
+import type { BirdVisits } from '../bird/BirdVisits';
 import type { Ant } from '../colony/Ant';
 import { loseQueen, queenCanBeLost } from '../colony/succession';
 import { MS_PER_MINUTE } from '../core/units';
@@ -31,6 +32,8 @@ export interface SpiderParts {
   readonly shelter: Shelter;
   readonly difficulty: DifficultyPolicy;
   readonly balance: SpiderBalance;
+  /** The birds: while one is about, the spider lies still and hunts nobody (MV-02). */
+  readonly birds: Pick<BirdVisits, 'near'>;
   readonly entrance: { readonly x: number; readonly z: number };
   /** A spider begins to leave this long before its stay is over. */
   readonly leaveAheadMs: number;
@@ -72,13 +75,17 @@ export class SpiderSystem implements SimSystem {
     for (const prey of herd.items) {
       if (prey.kind !== 'spider') continue;
       prey.rushing = false;
+      prey.lyingLow = !away && this.#parts.birds.near(now) !== null;
       if (this.#parts.motion.gone(prey, now)) this.#tellLeft(context, prey);
       // The founding queen is sealed in her chamber (M10-09).
-      else if (state.time.phase !== 'established') continue;
-      else if (state.colony.workers === 0) this.#raid(context, prey);
-      else if (away) this.#takeUnseen(context, prey);
-      else this.#stalk(context, herd, prey);
+      else if (state.time.phase === 'established') this.#hunt(context, herd, prey, away);
     }
+  }
+
+  #hunt(context: SystemContext, herd: PreyHerd, prey: Prey, away: boolean): void {
+    if (context.state.colony?.workers === 0) this.#raid(context, prey);
+    else if (away) this.#takeUnseen(context, prey);
+    else if (!prey.lyingLow) this.#stalk(context, herd, prey);
   }
 
   /** The day's spider comes in at its minute; a new garden's first one the next day. */

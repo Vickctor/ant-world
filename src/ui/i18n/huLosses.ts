@@ -7,6 +7,10 @@ export const HU_LOSSES = {
     text: 'A farkaspók azokat kapta el, akik egyedül jártak: rájuk ront, a csoportot viszont kerüli. A pókok a hangyákat sem kedvelik: kísérletben már a fekete kerti hangya lábnyomának szagára is sűrűbben odébbálltak.',
     source: 'Mestre, Bucher és Entling (2014), Journal of Zoology 293: 119–125',
   },
+  bird: {
+    text: 'A vörösbegy ugrálva keresgél, és azt csípi fel, aki épp a csőre elé kerül. Dél-Spanyolországban ősszel és télen a hangya az egyik fő tápláléka.',
+    source: 'Herrera (1984), Ardeola 30: 77–81',
+  },
   web: {
     text: 'A törpepók ragadós végű szálakat feszít a földhöz: aki nekimegy, azt a szál felrántja. A parti törpepók zsákmányának nagy része hangya, ezért a járt utak mellé telepszik.',
     source: 'British Arachnological Society: Cryptachaea riparia',

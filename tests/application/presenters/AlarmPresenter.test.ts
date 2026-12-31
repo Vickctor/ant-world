@@ -79,6 +79,22 @@ describe('AlarmPresenter', () => {
     expect(model().warning).toBe(false);
   });
 
+  it('warns of the hungry bird until it is closed, and tells what it took (MV-02)', () => {
+    const { answers, alarm, model, emit } = setup();
+    const bird = { id: 12, landed: false };
+    answers.Alarm = { leftMs: null, spider: null, bird };
+    expect(model().bird).toEqual(bird);
+    alarm.dismissBird();
+    expect(alarm.getSnapshot().bird).toBeNull();
+    answers.Alarm = { leftMs: null, spider: null, bird: { id: 13, landed: true } };
+    expect(model().bird?.id).toBe(13);
+    answers.Alarm = { leftMs: null, spider: null, bird: null };
+    emit({ type: 'BirdLeft', id: 13, caught: 3 });
+    expect(model()).toMatchObject({ bird: null, news: { kind: 'birdCaught', count: 3 } });
+    emit({ type: 'BirdLeft', id: 13, caught: 0 });
+    expect(model().news?.kind).toBe('birdNone');
+  });
+
   it('stays away without a colony, and lets go of the port', () => {
     const { answers, alarm, model, listeners } = setup();
     answers.Alarm = null;

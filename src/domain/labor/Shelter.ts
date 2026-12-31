@@ -30,6 +30,11 @@ export class Shelter {
     return this.#skyCause(state) !== null || (this.#directives?.stayIn(state) ?? false);
   }
 
+  /** Whether the sky alone keeps them in, whatever the player orders. */
+  skyKeepsIn(state: SimState): boolean {
+    return this.#skyCause(state) !== null;
+  }
+
   /** Whether the rain is all that keeps them in: under a roof they may go (M8-02). */
   onlyRain(state: SimState): boolean {
     if (this.#skyCause(state) !== 'weather' || state.day?.middayRest) return false;

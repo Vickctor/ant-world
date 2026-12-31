@@ -45,6 +45,7 @@ export const HU_ANT_MODE = {
   },
   danger: {
     spider: 'Pók jár az erdőben!',
+    bird: 'Éhes madár a tisztáson!',
     alarm: 'Riadó: mindenki haza!',
   },
   map: {

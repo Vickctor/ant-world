@@ -21,6 +21,7 @@ export const CHRONICLE_KINDS = [
   'bounty',
   'feast',
   'spider',
+  'bird',
   'web',
   'wildFound',
   'wildOpened',

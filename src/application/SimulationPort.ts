@@ -1,4 +1,6 @@
 import type { AntActivity } from '@domain/agents/AntActivity';
+import type { PeckAim } from '@domain/bird/BirdSystem';
+import type { Feather } from '@domain/bird/BirdVisits';
 import type { Caste } from '@domain/colony/Ant';
 import type { DepartureCause } from '@domain/colony/Departed';
 import type { NeedsReport } from '@domain/colony/NeedsEvaluator';
@@ -209,6 +211,9 @@ export type Query =
   | { readonly type: 'Feast' }
   | { readonly type: 'Web' }
   | { readonly type: 'Bird' }
+  /** What the bird's peck, its deed number `act`, goes for (MV-02). */
+  | { readonly type: 'BirdAim'; readonly act: number }
+  | { readonly type: 'Feather' }
   | { readonly type: 'Wilds' }
   | { readonly type: 'Works' }
   | { readonly type: 'Grounds' }
@@ -284,6 +289,9 @@ export interface QueryResults {
   readonly Web: WebInfo | null;
   /** The bird on the clearing (MV-01), a new object every time; null for none. */
   readonly Bird: BirdInfo | null;
+  readonly BirdAim: PeckAim | null;
+  /** The feather a bird left on the clearing (MV-02); null for none. */
+  readonly Feather: Feather | null;
   /** The forest's special areas (M7-07), known or not; none without a garden. */
   readonly Wilds: readonly WildInfo[];
   /** The rampart and the depots (M8-03), a new object every time; null without a colony. */

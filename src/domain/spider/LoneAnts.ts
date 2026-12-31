@@ -5,10 +5,15 @@ import { REGION_SURFACE } from '../world/Region';
 import type { SpiderBalance } from './SpiderBalance';
 
 /**
- * Whether an ant at (x, z) is out of its reach: near a strong guard post it dares not (MS-10),
- * under a trail's roof it cannot get at them (M8-02).
+ * Whether an ant at (x, z) is out of a hunter's reach: near a strong guard post a spider dares
+ * not and a bird is seen in time (MS-10, MV-02), under a trail's roof none gets at them (M8-02).
  */
-function kept(x: number, z: number, squads: Squads | null, trails: Trails | null): boolean {
+export function outOfReach(
+  x: number,
+  z: number,
+  squads: Squads | null,
+  trails: Trails | null,
+): boolean {
   return (squads?.guards?.covers(x, z) ?? false) || (trails?.hides(x, z) ?? false);
 }
 
@@ -64,7 +69,7 @@ export class LoneAnts {
       const az = at[2] ?? 0;
       const gap = Math.hypot(ax - x, az - z);
       if (gap >= best || squads?.isHurt(agents.ids[i] ?? 0)) continue;
-      if (kept(ax, az, squads, trails)) continue;
+      if (outOfReach(ax, az, squads, trails)) continue;
       // Last, since it looks at everyone again.
       if (!this.#exposed(i, ax, az, mouth)) continue;
       best = gap;

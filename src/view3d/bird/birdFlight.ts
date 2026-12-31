@@ -1,5 +1,5 @@
 import type { BirdVisit } from '@domain/bird/BirdVisit';
-import { hash2 } from '../shapes/noise';
+import { hash2, smoothstep } from '../shapes/noise';
 
 /** A point of the way in the air: x, height over the landing place, z (mm). */
 type Point = readonly [x: number, high: number, z: number];
@@ -105,6 +105,29 @@ function speedAt(points: readonly Point[], k: number, axis: number): number {
   const [before, after] = [Math.max(0, k - 1), k + 1];
   const span = (TIMES_IN[after] ?? 1) - (TIMES_IN[before] ?? 0);
   return ((points[after]?.[axis] ?? 0) - (points[before]?.[axis] ?? 0)) / span;
+}
+
+/**
+ * Before it lands it goes round over the clearing so many times, in circles this wide and this
+ * high; it comes there and goes off again in these shares of the time.
+ */
+const CIRCLES = { times: 6.5, wideMm: 165, high: 215, comes: 0.1, goes: 0.86 } as const;
+
+/**
+ * Where the hungry bird is as it circles over the clearing, `t` 0 … 1 of that time, into `out`:
+ * from afar over the place where it will land, round and round, and off again to where the way in
+ * begins.
+ */
+export function circlingAt({ arrive }: FlightWays, t: number, out: Float64Array): void {
+  const [far, to] = [arrive[0], arrive.at(-1)];
+  if (!far || !to) return;
+  const { times, wideMm, high, comes, goes } = CIRCLES;
+  const off = 1 - smoothstep(0, comes, t) + smoothstep(goes, 1, t);
+  const angle = t * times * Math.PI * 2;
+  const wide = wideMm * (1 - off);
+  out[0] = to[0] + (far[0] - to[0]) * off + Math.sin(angle) * wide;
+  out[1] = high + (far[1] - high) * off + 25 * (1 - off) * Math.sin(angle * 0.37);
+  out[2] = to[2] + (far[2] - to[2]) * off + Math.cos(angle) * wide;
 }
 
 /** Where it is on its way out at `t` (0 … 1): off faster and faster, and up. */

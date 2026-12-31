@@ -1,6 +1,6 @@
 import type { Rng } from '../core/Rng';
 import type { GroundObstacle } from '../world/SurfaceNav';
-import type { BirdAct, BirdBalance, BirdDeed } from './BirdVisit';
+import type { BirdAct, BirdBalance, BirdDeed, BirdHabits } from './BirdVisit';
 
 /** The clearing as the bird sees it. */
 export interface BirdGround {
@@ -9,7 +9,7 @@ export interface BirdGround {
 }
 
 /** Places tried before it gives a landing or a hop up. */
-const LANDING_TRIES = 60;
+const LANDING_TRIES = 200;
 const HOP_TRIES = 16;
 /** A hop turns the bird by at most about this much from where it faces (radians). */
 const HOP_TURN_RAD = 1.1;
@@ -25,27 +25,30 @@ export class BirdScript {
   readonly #rng: Rng;
   readonly #ground: BirdGround;
   readonly #balance: BirdBalance;
+  readonly #habits: BirdHabits;
   readonly #acts: BirdAct[] = [];
   #ms = 0;
   #x = 0;
   #z = 0;
   #yaw = 0;
 
-  constructor(rng: Rng, ground: BirdGround, balance: BirdBalance) {
+  constructor(rng: Rng, ground: BirdGround, balance: BirdBalance, habits: BirdHabits) {
     this.#rng = rng;
     this.#ground = ground;
     this.#balance = balance;
+    this.#habits = habits;
   }
 
   /** The visit's acts, or null where there is no room to land. */
   write(): readonly BirdAct[] | null {
     if (!this.#land()) return null;
-    const { ms, places, pecksAtPlace, preenChance } = this.#balance;
+    const { ms } = this.#balance;
+    const { places, pecksAtPlace, preenChance, sings } = this.#habits;
     this.#stay('arrive', ms.arrive);
     this.#stay('look', ms.settle);
-    this.#stay('sing', ms.sing);
+    if (sings) this.#stay('sing', ms.sing);
     const count = this.#whole(places);
-    const preensAt = this.#rng.int(count);
+    const preensAt = preenChance > 0 ? this.#rng.int(count) : -1;
     for (let place = 0; place < count; place++) {
       this.#hopOn();
       this.#stay('look', this.#between(ms.look));
@@ -61,7 +64,7 @@ export class BirdScript {
 
   #land(): boolean {
     const { entrance } = this.#ground;
-    const [near, far] = this.#balance.ground.entranceMm;
+    const [near, far] = this.#habits.landsMm;
     for (let k = 0; k < LANDING_TRIES; k++) {
       const angle = this.#rng.float() * Math.PI * 2;
       const away = near + (far - near) * this.#rng.float();
@@ -77,8 +80,8 @@ export class BirdScript {
   }
 
   #hopOn(): void {
-    const { ms, hopsBetween } = this.#balance;
-    for (let k = this.#whole(hopsBetween); k > 0; k--) {
+    const { ms } = this.#balance;
+    for (let k = this.#whole(this.#habits.hopsBetween); k > 0; k--) {
       this.#hop();
       this.#stay('look', this.#between(ms.pause));
     }
@@ -127,7 +130,8 @@ export class BirdScript {
     const { entranceMm, clearingMm, clearanceMm } = this.#balance.ground;
     const { entrance, obstacles } = this.#ground;
     if (Math.hypot(x, z) > clearingMm) return false;
-    if (Math.hypot(x - entrance.x, z - entrance.z) < entranceMm[0]) return false;
+    const away = Math.hypot(x - entrance.x, z - entrance.z);
+    if (away < entranceMm || away > this.#habits.strayMm) return false;
     return obstacles.every((o) => Math.hypot(x - o.x, z - o.z) >= o.radius + clearanceMm);
   }
 

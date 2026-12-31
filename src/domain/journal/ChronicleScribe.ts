@@ -35,6 +35,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   cloudburst: 'garden',
   huntLoss: 'loss',
   spider: 'garden',
+  bird: 'garden',
   web: 'garden',
   wildFound: 'garden',
   wildOpened: 'garden',

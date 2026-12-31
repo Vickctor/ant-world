@@ -43,6 +43,7 @@ describe('absenceSentences', () => {
         fight: 0,
         spider: 0,
         flood: 0,
+        bird: 0,
         wild: 0,
         farewell: 1,
       },

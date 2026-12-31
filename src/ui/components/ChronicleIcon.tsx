@@ -112,6 +112,15 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <circle cx={24} cy={24} r={4.5} fill={INK.soilDeep} />
     </>
   ),
+  bird: () => (
+    <>
+      <path d="M32 28 L44 38 L40 41 L27 34z" fill={INK.soil} />
+      <path d="M10 20 C10 9 26 6 32 17 C37 27 32 38 23 38 C15 38 10 30 10 20z" fill={INK.soil} />
+      <path d="M10 20 C10 14 15 10 20 12 C25 15 24 30 18 34 C12 31 10 26 10 20z" fill={INK.berry} />
+      <path d="M10 17 L3 20 L10 22z" fill={INK.soilDeep} />
+      <circle cx={16} cy={17} r={2} fill={INK.soilDeep} />
+    </>
+  ),
   spider: () => (
     <>
       <path

@@ -1,3 +1,4 @@
+import { parseBirds } from '../bird/parseSavedBirds';
 import { parseRules } from '../colonyRules/parseSavedRules';
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
@@ -86,6 +87,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       story: parseTurns(world.story ?? null),
       webs: parseWebs(world.webs ?? null),
       wilds: parseWilds(world.wilds ?? null),
+      birds: parseBirds(world.birds ?? null),
       works: parseWorks(world.works ?? null),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),
