@@ -1,6 +1,7 @@
 import { SoilMaterial, type SoilSurface, type SoilWetArea } from '../gfx/materials/SoilMaterial';
 import { BufferAttribute, BufferGeometry, Group, Mesh, PlaneGeometry } from '../gfx/three';
 import { SOIL_LOOKS } from './soilPalette';
+import { type SoilAt, surroundingEarth } from './surroundingEarth';
 
 export type { SoilWetArea };
 
@@ -24,11 +25,17 @@ export interface SoilChunkMesh {
 export class SoilView {
   readonly object = new Group();
   readonly #material: SoilMaterial;
+  /** The earth round the slice; made with it. */
+  #around: SoilMaterial | null = null;
+  readonly #wet: SoilWetArea;
+  readonly #surface: SoilSurface | null;
   readonly #chunks = new Map<number, Mesh>();
   #moistureVersion = -1;
 
   constructor(wet: SoilWetArea, surface: SoilSurface | null = null) {
     this.object.name = 'Soil';
+    this.#wet = wet;
+    this.#surface = surface;
     this.#material = new SoilMaterial(SOIL_LOOKS, wet, surface);
   }
 
@@ -37,11 +44,13 @@ export class SoilView {
     if (version === this.#moistureVersion) return;
     this.#moistureVersion = version;
     this.#material.setMoisture(values);
+    this.#around?.setMoisture(values);
   }
 
   /** How white the garden lies under snow, 0 … 1 (M4-01b): a band along the slice's top. */
   setSnow(cover: number): void {
     this.#material.snow.value = cover;
+    if (this.#around) this.#around.snow.value = cover;
   }
 
   get chunkCount(): number {
@@ -77,6 +86,16 @@ export class SoilView {
     wall.name = 'SoilFront';
     wall.visible = false;
     return wall;
+  }
+
+  /** The cut earth past the slice, `width × height` mm, to the picture's edges (ADR-0173). */
+  surroundings(width: number, height: number, z: number, materialAt: SoilAt): Mesh {
+    const surface = this.#surface && { ...this.#surface, flat: true };
+    this.#around ??= new SoilMaterial(SOIL_LOOKS, this.#wet, surface);
+    const mesh = new Mesh(surroundingEarth(width, height, z, materialAt), this.#around);
+    // Nothing stands before it, so it asks for no shadows: it fills half the picture.
+    mesh.name = 'SoilSurroundings';
+    return mesh;
   }
 
   /** Adds or replaces the chunk with this key; an empty chunk is removed. */
@@ -116,5 +135,6 @@ export class SoilView {
     }
     this.#chunks.clear();
     this.#material.dispose();
+    this.#around?.dispose();
   }
 }

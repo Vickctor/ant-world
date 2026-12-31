@@ -6,6 +6,9 @@ import { startAt } from './support/startAt';
  * The picture stays readable at the light's extremes (MR-01, docs/ASSETS.md "Olvashatóság"),
  * measured on what is drawn: the nest's walls are at least 0.30 bright and the black ants at
  * most 0.08, and in the garden the ants are clearly darker than the ground under them.
+ *
+ * `repeat=2` keeps the picture at its full size: on a slow machine the PerfGovernor would halve
+ * it, the thin ants would blur into the bright walls, and the test would measure the machine.
  */
 const MIN_WALL = 0.3;
 const MAX_ANT = 0.08;
@@ -35,7 +38,7 @@ for (const { name, buttons, outside } of LIGHTS) {
     test.setTimeout(180_000);
     await startAt(page, '2026-07-01T10:00:00Z');
     await page.goto(
-      '/?backend=webgl2&debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=300',
+      '/?backend=webgl2&debug&seed=42&phase=established&nest=ready&difficulty=normal&ants=300&repeat=2',
     );
     await expect(page.getByTestId('view-switch')).toBeVisible({ timeout: 60_000 });
     for (const id of [...buttons, 'see-garden']) await click(page, `debug-${id}`);

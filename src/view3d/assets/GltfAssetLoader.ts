@@ -1,4 +1,5 @@
 import type { ClipRange } from '../crowd/antRig';
+import { loadSculpt } from '../crowd/antSculpt';
 import { crowdClips } from '../crowd/crowdClips';
 import { createBoneTableTexture } from '../gfx/BoneTableTexture';
 import { configurePaletteTexture } from '../gfx/materials/PaletteMaterial';
@@ -234,6 +235,7 @@ export class GltfAssetLoader implements AssetLoader {
       this.#file(url),
       this.#source.binary(entry.animation),
     ]);
+    await loadSculpt();
     const lods = await this.#heavy.run(() => creatureLods(id, scene, entry));
     const { width, height, fps } = entry.table;
     const boneTable = createBoneTableTexture(new Uint16Array(bytes), width, height);

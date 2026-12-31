@@ -33,12 +33,12 @@ export const BIRD_BALANCE = {
   },
   /**
    * A hungry one hunts by the nest and has no time for the rest (MV-02, ADR-0171). Every
-   * `everyMs` of the garden's time one of the slots is its own with `chance`: about two in a
+   * `everyMs` of the garden's time one of the slots is its own with `chance`: about one in a
    * summer's day. Before it lands it flies over the clearing for `omenMs`: the player's time to
    * act.
    */
   hungry: {
-    everyMs: 3 * 60 * 60_000,
+    everyMs: 6 * 60 * 60_000,
     chance: 0.4,
     omenMs: 40_000,
     habits: {
@@ -55,7 +55,7 @@ export const BIRD_BALANCE = {
     /** …but never more than this share of the workers: a small colony loses fewer. */
     atMostShare: 0.05,
     /** In time nobody watches a peck finds an ant with this chance, up to so many a visit. */
-    away: { chance: 0.1, atMost: 2 },
+    away: { chance: 0.05, atMost: 1 },
     /** Where nobody dies, a frightened ant stays in the nest this long. */
     scaredMs: 30 * 60_000,
   },
@@ -76,7 +76,7 @@ export const BIRD_BALANCE = {
    * What it lets fall as it flies up: a hungry one a piece of an insect, this share of a whole
    * one; a calm one now and then a few seeds.
    */
-  drops: { insectShare: 0.4, seedsChance: 0.05, seedsShare: 1 },
+  drops: { insectShare: 0.4, seedsChance: 0.02, seedsShare: 1 },
   /** A feather is left by a hungry one, and by a calm one with this chance; it lies so long. */
   feather: { chance: 0.2, lastsMs: 45 * 60_000 },
   ms: {

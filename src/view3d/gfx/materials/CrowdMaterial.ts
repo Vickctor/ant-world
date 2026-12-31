@@ -11,6 +11,7 @@ import {
   positionGeometry,
   positionLocal,
   select,
+  smoothstep,
   textureLoad,
   uniform,
   vec3,
@@ -24,6 +25,7 @@ import {
   Vector3,
 } from 'three/webgpu';
 import type { CrowdCoat } from '../../crowd/crowdMesh';
+import { FILM } from '../filmLook';
 import { skinCrowdVertex } from './crowdSkinning';
 import type { HeadGesture } from './headGesture';
 
@@ -129,6 +131,10 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     this.thicknessScaleNode = float(2.5);
     this.metalness = coat.metalness;
     if (!near) return;
+    if (FILM) {
+      this.#silk(surface.x as Node<'float'>, colour);
+      return;
+    }
     // Stretched along the body: the down lies in one direction. The rest pose keeps it still.
     const pits = mx_noise_float(positionGeometry.mul(vec3(1, 1, 0.3)).mul(PITS_PER_MM));
     this.roughnessNode = surface.x.add(pits.mul(0.12)).clamp(0.08, 1);
@@ -138,6 +144,26 @@ export class CrowdMaterial extends MeshSSSNodeMaterial {
     this.sheen = coat.sheen;
     this.sheenRoughness = 0.42;
     this.sheenColor = new Color(0.36, 0.27, 0.17);
+  }
+
+  /**
+   * The film's cuticle: a net of fine cells, and short down lying along the body. Its sheen stays
+   * faint: a strong one draws a soil-coloured rim round the ant, and she is lost on the ground.
+   */
+  #silk(rough: Node<'float'>, colour: Node<'vec3'>): void {
+    const at = positionGeometry;
+    const cells = mx_noise_float(at.mul(60));
+    const down = mx_noise_float(at.mul(vec3(95, 95, 13)));
+    const strand = down.max(0).pow(1.5);
+    this.colorNode = colour.add(vec3(0.016, 0.011, 0.006).mul(strand)) as Node<'vec3'>;
+    this.roughnessNode = rough.add(cells.mul(0.07)).add(strand.mul(0.12)).clamp(0.16, 1);
+    this.normalNode = bumpMap(cells.mul(0.0011).add(down.mul(0.0026)) as Node<'float'>, float(1));
+    // The varnish is on the smooth plates alone: on the jaws' flat faces it flashed white.
+    this.clearcoatNode = smoothstep(0.58, 0.38, rough).mul(0.4) as Node<'float'>;
+    this.clearcoatRoughness = 0.32;
+    this.sheen = 0.3;
+    this.sheenRoughness = 0.38;
+    this.sheenColor = new Color(0.24, 0.23, 0.22);
   }
 
   override setupPosition(_builder: NodeBuilder): Node<'vec3'> {

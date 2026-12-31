@@ -8,11 +8,12 @@ import {
   vec3,
 } from 'three/tsl';
 import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { FILM } from '../filmLook';
 import { project } from './project';
 import type { ScanMaps } from './ScanMaps';
 
 /** Loam dug out of the nest, where the scan gives only its detail: the mound's colour (terrainMesh.ts). */
-const LOAM = vec3(0.46, 0.36, 0.235);
+const LOAM = FILM ? vec3(0.25, 0.178, 0.112) : vec3(0.46, 0.36, 0.235);
 
 /** Loose crumbs and pebbles: `tint` per instance over a mottled surface. */
 export class GrainMaterial extends MeshStandardNodeMaterial {

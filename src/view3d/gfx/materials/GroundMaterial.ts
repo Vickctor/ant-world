@@ -14,6 +14,7 @@ import {
   vertexColor,
 } from 'three/tsl';
 import { type DataTexture, MeshStandardNodeMaterial, type Node } from 'three/webgpu';
+import { FILM as FILMED } from '../filmLook';
 import type { GroundVeil } from '../GardenVeil';
 import { createMoistureTexture, writeMoisture } from '../moistureTexture';
 import { closeUp, project, underfoot, untiled } from '../realistic/project';
@@ -32,17 +33,30 @@ const DRY_ROUGHNESS = 0.95;
 /** Soaked ground holds a film of water in its hollows: this smooth, in spots this fine (per mm). */
 const FILM = { roughness: 0.12, perMm: 0.06, from: 0.12, to: 0.42, flat: 0.8 } as const;
 /** The scans repeat after this much ground (mm). */
-const TILE_MM = { soil: 34, stony: 120, grit: 9.5, dust: 2.7, far: 260 } as const;
+const TILE_MM = {
+  soil: FILMED ? 62 : 34,
+  stony: 120,
+  grit: FILMED ? 17 : 9.5,
+  dust: 2.7,
+  far: 260,
+} as const;
 /** The stony forest floor lies in patches over the soil, at most this much of it. */
-const STONY = { from: 0.42, to: 0.72, share: 0.75, perMm: 0.025 } as const;
+const STONY = {
+  from: FILMED ? 0.3 : 0.42,
+  to: 0.72,
+  share: FILMED ? 0.9 : 0.75,
+  perMm: 0.025,
+} as const;
 /** The scan's shadows between the crumbs, softened: the ants must stand out. */
 /** From here to there (mm from the camera) the near ground turns into the far one. */
 const FAR_MM = { from: 700, to: 1_700 } as const;
-const SCAN_OCCLUSION = 0.35;
-const GRIT_BUMP = 0.6;
+const SCAN_OCCLUSION = FILMED ? 0.22 : 0.35;
+const GRIT_BUMP = FILMED ? 0.35 : 0.6;
 const DUST_BUMP = 0.8;
+/** The film's soil keeps its grain on the entrance's walls, for two thirds of the reads. */
+const CLOSE_SIDE = FILMED ? 'steep' : 'round';
 /** How much a face must look upwards for what is laid on it from above. */
-const LEVEL = { from: 0.8, to: 0.97 } as const;
+const LEVEL = { from: FILMED ? 0.93 : 0.8, to: FILMED ? 0.99 : 0.97 } as const;
 
 /** Where the ground's moisture field lies (mm): a square from (−half, −half). */
 export interface GroundWetArea {
@@ -102,13 +116,23 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
     const scanned = surface ? groundLook(surface) : null;
     // The season turns the ground's own greens; the scan only adds its detail on top.
     const own = look ? look.plants(color.rgb as Node<'vec3'>) : (color.rgb as Node<'vec3'>);
-    const soil = (scanned ? own.mul(scanned.tone) : own)
+    const soil = (
+      scanned
+        ? own.mul(
+            FILMED
+              ? (scanned.tone.max(0).pow(mix(float(1.3), float(0.95), closeUp())) as Node<'vec3'>)
+              : scanned.tone,
+          )
+        : own
+    )
       .mul(occlusion)
       .mul(mix(float(1), float(WET_SHADE), wet)) as Node<'vec3'>;
-    const ground = look ? look.cover(soil, normalWorldGeometry.y.clamp(0, 1)) : soil;
+    const glint = FILMED ? (sparkle().toVar() as Node<'float'>) : float(0);
+    const bright = soil.add(vec3(0.5, 0.46, 0.38).mul(glint)) as Node<'vec3'>;
+    const ground = look ? look.cover(bright, normalWorldGeometry.y.clamp(0, 1)) : bright;
     this.colorNode = veil ? veil.over(ground, positionWorld.x, positionWorld.z) : ground;
     const dry = scanned?.roughness ?? float(DRY_ROUGHNESS);
-    const damp = mix(dry, float(WET_ROUGHNESS), wet);
+    const damp = mix(mix(dry, float(0.18), glint), float(WET_ROUGHNESS), wet);
     if (scanned?.occlusion) this.aoNode = scanned.occlusion;
     if (!scanned?.normal) {
       this.roughnessNode = damp;
@@ -133,6 +157,12 @@ export class GroundMaterial extends MeshStandardNodeMaterial {
   }
 }
 
+/** Grains of quartz: one in a few hundred, bright and glassy, seen from close by. */
+function sparkle(): Node<'float'> {
+  const grain = mx_noise_float(vec3(positionWorld.x, 3, positionWorld.z).mul(3.4));
+  return smoothstep(0.7, 0.76, grain).mul(0.6).mul(closeUp()) as Node<'float'>;
+}
+
 function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const up = normalWorldGeometry as Node<'vec3'>;
   if (detail === 'far' || detail === 'beyond') {
@@ -145,7 +175,7 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const near = detail === 'near';
   const far = project(forest, TILE_MM.far, positionWorld, up, 'top');
   const away = smoothstep(FAR_MM.from, FAR_MM.to, positionView.z.negate());
-  const crumbs = project(soil, TILE_MM.soil, positionWorld, up, near ? 'round' : 'top');
+  const crumbs = project(soil, TILE_MM.soil, positionWorld, up, near ? CLOSE_SIDE : 'top');
   // Two reads of colour: most of the screen is ground, and the low tier's GPU is slow (ADR-0151).
   if (!near) {
     return {
@@ -156,7 +186,9 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
     };
   }
   const stony = project(forest, TILE_MM.stony, positionWorld, up, 'top');
-  const grit = project(soil, TILE_MM.grit, positionWorld, up, 'top');
+  const fineSide = FILMED ? 'side' : 'top';
+  // The film's fine layers are read only from as near as they are seen.
+  const grit = project(soil, TILE_MM.grit, positionWorld, up, fineSide, closeUp().greaterThan(0));
   const patches = mx_noise_float(vec3(positionWorld.x, 0, positionWorld.z).mul(STONY.perMm))
     .mul(0.5)
     .add(0.5);
@@ -164,9 +196,10 @@ function groundLook({ soil, forest, detail }: GroundSurface): GroundLook {
   const level = smoothstep(LEVEL.from, LEVEL.to, up.y);
   const share = smoothstep(STONY.from, STONY.to, patches).mul(STONY.share).mul(level);
   // The finest grains, only where an ant's eye is a few steps away (M9-01b).
-  const dust = project(soil, TILE_MM.dust, positionWorld, up, 'top');
-  const gritty = closeUp().mul(level);
-  const dusty = underfoot().mul(level);
+  const dust = project(soil, TILE_MM.dust, positionWorld, up, fineSide, underfoot().greaterThan(0));
+  const fineOn = FILMED ? float(1) : level;
+  const gritty = closeUp().mul(fineOn);
+  const dusty = underfoot().mul(fineOn);
   const bumps = mix(crumbs.normal, stony.normal, share)
     .add(grit.normal.mul(gritty.mul(GRIT_BUMP)))
     .add(dust.normal.mul(dusty.mul(DUST_BUMP)));

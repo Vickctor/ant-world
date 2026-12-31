@@ -1260,6 +1260,7 @@ export const hu = {
       room: 'hely',
       crowding: 'fiókahely',
       growth: 'szint',
+      plenty: 'bőség',
     },
     losses: 'Elhullás',
     lossesMode: 'Mód',

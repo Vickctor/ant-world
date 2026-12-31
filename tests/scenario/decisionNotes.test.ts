@@ -136,7 +136,11 @@ describe('decision notes', () => {
     frames.frames(FPS);
     expect(shift(game)).toBeNull();
     // The sliders are the player's own again.
-    expect(game.port.query({ type: 'Directives' })?.shares).toEqual(own);
+    // Those who died meanwhile (a bird's prey, MV-02) are missing from the idle ones.
+    const ants = game.port.query({ type: 'Colony' })?.ants ?? [];
+    const workers = ants.filter(({ caste }) => caste === 'worker').length;
+    const reserve = (own?.reserve ?? 0) - (WORKERS - workers);
+    expect(game.port.query({ type: 'Directives' })?.shares).toEqual({ ...own, reserve });
   });
 
   it('ends a shift when the player moves the sliders', () => {

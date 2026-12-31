@@ -1,4 +1,5 @@
-import { NeutralToneMapping, WebGPURenderer } from 'three/webgpu';
+import { ACESFilmicToneMapping, NeutralToneMapping, WebGPURenderer } from 'three/webgpu';
+import { FILM } from './filmLook';
 
 /** The graphics API actually in use: WebGPU, or the WebGL 2 fallback of the same renderer. */
 export type RenderBackend = 'webgpu' | 'webgl2';
@@ -34,7 +35,7 @@ export class RendererFactory {
 
   /** The settings every host must keep, also after a framework applied its own defaults. */
   configure(renderer: WebGPURenderer): void {
-    renderer.toneMapping = NeutralToneMapping;
+    renderer.toneMapping = FILM ? ACESFilmicToneMapping : NeutralToneMapping;
     renderer.shadowMap.enabled = true;
   }
 

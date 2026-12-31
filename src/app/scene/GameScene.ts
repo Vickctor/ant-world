@@ -364,7 +364,7 @@ export class GameScene {
     }
     this.#garden.setClimate(weather, day?.dew ?? 0, moisture);
     this.#garden.setSeason(season);
-    this.slice.setSnow(season.snow);
+    this.slice.setSeason(season, this.#light.brightness);
     if (moisture) this.slice.setMoisture(moisture.nest, moisture.version);
   }
 

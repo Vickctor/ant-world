@@ -1,5 +1,6 @@
 import type { DayInfo } from '@application/SimulationPort';
 import type { WeatherKind } from '@domain/climate/Weather';
+import { FILM } from '@view3d/gfx/filmLook';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import { SkyLight } from '@view3d/gfx/realistic/SkyLight';
 import { Color, type DataTexture, Fog } from '@view3d/gfx/three';
@@ -184,6 +185,11 @@ export class SceneLight {
    */
   fadeHaze(dt: number, cameraMm = 0): void {
     this.#haze.lerp(this.#hazeTarget, Math.min(1, dt / HAZE_S));
+    if (FILM) {
+      this.#fog.near = Math.max(90, cameraMm * 0.95);
+      this.#fog.far = Math.max(1_400, cameraMm * 5.2);
+      return;
+    }
     this.#fog.near = Math.max(FOG_NEAR_MM, cameraMm * FOG_NEAR_PER_DISTANCE);
     this.#fog.far = Math.max(FOG_FAR_MM, cameraMm * FOG_FAR_PER_DISTANCE);
   }
@@ -213,9 +219,9 @@ export class SceneLight {
     const noon = gardenDaylight(SLICE_DAY_ELEVATION_DEG, SLICE_DAY_AZIMUTH_DEG, 'clear');
     const night = sliceDaylight(day?.nightness ?? 0, weather);
     this.#sliceMood = {
-      sun: noon.sun * night.sun,
+      sun: noon.sun * night.sun * (FILM ? 0.875 : 1),
       sunColor: tint(noon.sunColor, night.tint),
-      sky: noon.sky * night.sky,
+      sky: noon.sky * night.sky * (FILM ? 0.82 : 1),
       skyColor: tint(noon.skyColor, night.tint),
       groundColor: noon.groundColor,
       softness: SLICE_SOFTNESS,

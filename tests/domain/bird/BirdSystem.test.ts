@@ -57,7 +57,10 @@ function setup(options: Options = {}) {
   const system = new BirdSystem({
     ...{ seed: 5, visits, difficulty, balance: BIRD_BALANCE },
     aim: new BeakAim(labor as never, BIRD_BALANCE.peck.after),
-    shelter: { keepsIn: () => options.in ?? false } as never,
+    shelter: {
+      keepsIn: () => options.in ?? false,
+      skyKeepsIn: () => options.in ?? false,
+    } as never,
     spawner: {
       leave: (kind, id, at, now) => ({ ...at, id, kind, goneAt: now + MS_PER_DAY }) as FoodItem,
     },
@@ -96,6 +99,25 @@ describe('BirdSystem (MV-02)', () => {
       const run = setup(options);
       run.live(DAY0, DAY0 + 3 * MS_PER_DAY, 5 * MS_PER_MINUTE);
       expect(run.told('BirdStruck')).toEqual([]);
+    }
+  });
+
+  it('comes unannounced in the cold or the rain, and its leavings are no news', () => {
+    for (const kept of [false, true]) {
+      const run = setup({ in: kept });
+      const news: unknown[] = [];
+      (run.state as { labor: unknown }).labor = {
+        jobs: { find: () => null, post: () => news.push(1) },
+      };
+      run.visits.call(DAY0, true);
+      const visit = run.visits.near(DAY0 + 1);
+      run.live(DAY0, DAY0 + 60_000 + (visit?.lengthMs ?? 0), 100);
+      const called = (type: string) =>
+        run.told(type).filter((event) => 'id' in event && event.id === visit?.id);
+      expect(called('BirdComing')).toHaveLength(kept ? 0 : 1);
+      expect(called('BirdLeft')).toHaveLength(kept ? 0 : 1);
+      expect(run.told('FoodAppeared').length).toBeGreaterThan(0);
+      expect(news.length > 0).toBe(!kept);
     }
   });
 

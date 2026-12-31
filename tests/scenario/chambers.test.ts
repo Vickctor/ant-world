@@ -174,7 +174,9 @@ describe('chambers', () => {
     const closed = () => game.port.query({ type: 'Chambers' })?.full.sugar;
     expect(closed()).toBe(true);
     frames.frames(FPS);
-    expect(game.journal.chamberSuggestion.getSnapshot().suggestion?.reason).toBe('sugar');
+    // A few ants thrive on so much sugar (M8-25): no new chamber is asked for.
+    expect(game.port.query({ type: 'Chambers' })?.plenty).toBe(true);
+    expect(game.journal.chamberSuggestion.getSnapshot().suggestion).toBeNull();
     for (let minute = 0; minute < 3; minute++) {
       frames.frames(60 * FPS);
       expect(stored()).toBeLessThanOrEqual(room + 1e-6);

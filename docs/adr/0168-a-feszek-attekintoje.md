@@ -22,6 +22,8 @@ A tulajdonos ugyanekkor döntött a folytatásról:
 - **M8-23:** pihenőkamra és meglévő kamra átalakítása. Minden üreg ad helyet, mint most, a pihenőkamra sokkal többet; egy futó kolónia sem lehet hirtelen zsúfolt. Az átalakításkor a hangyák előbb kihordják a kamra tartalmát.
 - **M8-24:** királynőkamra és valódi, kiásott hulladékkamra.
 
+**Módosítás (M8-22c, 2026-12-30):** a tulajdonos szerint az állandó feliratok zajosak. Alapból csak a kiválasztott kamra fölött van felirat; a „Fészek” lap kapcsolója („Feliratok minden kamra fölött”) hozza vissza mindet. Az állását az eszköz őrzi, nem a mentés.
+
 ## Következmények
 
 - A `nestOverview.ts` tiszta függvényekkel számol a kamrák adataiból; a lap és a feliratok ugyanazt a nézetmodellt kapják.

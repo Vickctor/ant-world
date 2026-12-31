@@ -5,6 +5,7 @@ import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
 import { type MouldBalance, mouldyWasteFrom } from '@domain/rules/Mould';
+import type { SugarPlenty } from '@domain/rules/SugarPlenty';
 import type { SoilOf } from '@domain/time/Season';
 import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
 import type {
@@ -33,6 +34,7 @@ export interface ChamberParts {
   readonly soil: SoilOf;
   readonly clock: { readonly worldMs: number };
   readonly mould: MouldBalance;
+  readonly plenty: Pick<SugarPlenty, 'told'>;
 }
 
 /** The nest's chambers, as the port answers them (M3-02c, ADR-0056). */
@@ -66,6 +68,7 @@ export class ChamberAnswers {
         sugar: store.closed(colony.stores, 'sugar'),
         protein: store.closed(colony.stores, 'protein'),
       },
+      plenty: this.#parts.plenty.told(colony),
       treasury: treasuryOf(colony, store),
       mould: this.#mould(colony),
     };
@@ -98,13 +101,12 @@ export class ChamberAnswers {
     const food = keepsStores(zone) ? this.#foods(zone, colony) : null;
     if (!young && !food) return { ...base, ...pick, queen, winter };
     const youngShare = young ? (young.egg + young.larva + young.pupa) / young.room : 0;
-    const foodShare = food
-      ? Math.max(food.sugar.mg / food.sugar.roomMg, food.protein.mg / food.protein.roomMg)
-      : 0;
+    const proteinShare = food ? food.protein.mg / food.protein.roomMg : 0;
+    const sugarShare = food ? food.sugar.mg / food.sugar.roomMg : 0;
     const sunny = isSunZone(zone);
     const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
     const warm = base.tempC === null ? null : base.tempC + warmerC;
-    const state = this.#state(Math.max(youngShare, foodShare));
+    const state = this.#state(Math.max(youngShare, proteinShare), sugarShare, colony);
     const mouldy = food !== null && colony.waste.mouldMg > 0;
     return { ...base, ...pick, queen, young, food, mouldy, sunny, tempC: warm, state, winter };
   }
@@ -162,10 +164,12 @@ export class ChamberAnswers {
     };
   }
 
-  #state(share: number): ChamberState {
+  /** `share`: the young's or the protein's, whichever is fuller; much sugar may be good news. */
+  #state(share: number, sugar: number, colony: Colony): ChamberState {
     // Nobody sets off for more from just below full on, so a full chamber seldom shows 100%.
     if (share >= FULL_FROM) return 'full';
-    return share >= this.#parts.fillingFrom ? 'filling' : 'ok';
+    if (sugar >= FULL_FROM) return this.#parts.plenty.told(colony) ? 'plenty' : 'full';
+    return Math.max(share, sugar) >= this.#parts.fillingFrom ? 'filling' : 'ok';
   }
 }
 

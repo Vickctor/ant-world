@@ -1,4 +1,5 @@
-import { beads, FOOT, LIMB, limb, mandible } from '../crowd/antParts';
+import { FOOT, LIMB } from '../crowd/antLooks';
+import { beads, limb, mandible } from '../crowd/antParts';
 import type { BufferGeometry } from '../gfx/three';
 
 /** Finer than the crowd's finest: these are a hand's breadth from the eye. */

@@ -74,7 +74,8 @@ export class BirdSystem implements SimSystem {
     birds.seenTo = this.#to;
     if (this.#from >= this.#to || context.state.time.phase !== 'established') return;
     this.#context = context;
-    this.#parts.visits.during(this.#from, this.#to, this.#each);
+    const away = context.dtSim > this.#parts.awayStepMs;
+    this.#parts.visits.during(this.#from, this.#to, this.#each, away);
     this.#context = null;
   }
 
@@ -85,7 +86,8 @@ export class BirdSystem implements SimSystem {
     const { peck, hungry } = this.#parts.balance;
     const { id, arrivesAt, acts } = visit;
     const away = context.dtSim > this.#parts.awayStepMs;
-    if (visit.hungry && !away && this.#passed(arrivesAt - hungry.omenMs)) {
+    const flownOver = visit.hungry && !away && this.#passed(arrivesAt - hungry.omenMs);
+    if (flownOver && this.threatens(context.state)) {
       context.events.emit({ type: 'BirdComing', id });
     }
     for (let k = 0; k < acts.length; k++) {
@@ -102,6 +104,11 @@ export class BirdSystem implements SimSystem {
     if (act.deed === 'leave') this.#leave(context, birds, visit, act);
     else if (away) this.#peckUnseen(context, birds, visit, k);
     else this.#peck(context, birds, visit, k);
+  }
+
+  /** Whether a hungry bird would find any ants: in rain or cold nobody is out to be warned. */
+  threatens(state: SimState): boolean {
+    return !this.#parts.shelter.skyKeepsIn(state);
   }
 
   /** Whether garden time `at` came within the step. */
@@ -183,16 +190,17 @@ export class BirdSystem implements SimSystem {
     else food.touch();
   }
 
-  /** It flies up: what it held falls, and the ants learn of it. */
+  /** It flies up: what it held falls, and those outside learn of it. */
   #leave(context: SystemContext, birds: BirdWatch, visit: BirdVisit, act: BirdAct): void {
     if (visit.drops) this.#drop(context, visit, act);
     if (!visit.hungry) return;
     const caught = birds.caughtBy(visit.id);
+    if (caught === 0 && !this.threatens(context.state)) return;
     context.events.emit({ type: 'BirdLeft', id: visit.id, caught });
   }
 
   #drop({ state, events }: SystemContext, visit: BirdVisit, act: BirdAct): void {
-    const { spawner, planner, foodSlotMs, balance } = this.#parts;
+    const { spawner, planner, shelter, foodSlotMs, balance } = this.#parts;
     const { food, labor, sight, clock } = state;
     const kind = visit.drops;
     const at = visit.arrivesAt + act.startMs;
@@ -206,8 +214,10 @@ export class BirdSystem implements SimSystem {
     // Come and gone within one long step.
     if (item.goneAt <= clock.worldMs) return;
     food.add(item);
-    sight?.seeFood(id);
     events.emit({ type: 'FoodAppeared', id, kind });
+    // With nobody out it lies there till somebody comes upon it.
+    if (shelter.keepsIn(state)) return;
+    sight?.seeFood(id);
     if (labor) foodNews(labor.jobs, planner, item, events);
   }
 }

@@ -7,6 +7,7 @@ import type { BirdBalance, BirdVisit } from './BirdVisit';
 const SALT = hashString('bird-visit');
 const CALLED_SALT = hashString('called-bird');
 const HUNGRY_SALT = hashString('hungry-bird');
+const SEEDS_SALT = hashString('bird-seeds');
 /** The slots kept drawn: those a feather may still lie from, and a few more. */
 const KEPT = 16;
 
@@ -70,11 +71,15 @@ export class BirdVisits {
     return this.#flyingOver(next, worldMs) ? next : null;
   }
 
-  /** Calls `each` for every visit any of which, its flying over too, falls between the times. */
-  during(from: number, to: number, each: (visit: BirdVisit) => void): void {
+  /**
+   * Calls `each` for every visit any of which, its flying over too, falls between the times; with
+   * `leaving`, only for those that take or leave something, which spares drawing the others.
+   */
+  during(from: number, to: number, each: (visit: BirdVisit) => void, leaving = false): void {
     const { omenMs } = this.#balance.hungry;
     const last = this.#slotOf(to + omenMs);
     for (let slot = this.#slotOf(from); slot <= last; slot++) {
+      if (leaving && !this.#isHungry(slot) && !this.#bringsSeeds(slot)) continue;
       const visit = this.#ofSlot(slot);
       if (visit && this.#overlaps(visit, from, to)) each(visit);
     }
@@ -129,18 +134,22 @@ export class BirdVisits {
     hungry: boolean,
     arrivesAt: (lengthMs: number) => number,
   ): BirdVisit | null {
-    const { calm, hungry: hunter, drops, feather } = this.#balance;
+    const { calm, hungry: hunter, feather } = this.#balance;
     const habits = hungry ? hunter.habits : calm;
     const acts = new BirdScript(rng, this.#ground, this.#balance, habits).write();
     if (!acts) return null;
     const lengthMs = acts.at(-1)?.endMs ?? 0;
     const seed = rng.nextUint32();
-    const seeds = rng.chance(drops.seedsChance);
     return {
       ...{ id, arrivesAt: arrivesAt(lengthMs), lengthMs, seed, acts, hungry },
-      drops: hungry ? 'insect' : seeds ? 'seeds' : null,
+      drops: hungry ? 'insect' : this.#bringsSeeds(id) ? 'seeds' : null,
       feather: rng.chance(feather.chance) || hungry,
     };
+  }
+
+  /** Whether the calm bird of `slot` lets seeds fall. */
+  #bringsSeeds(slot: number): boolean {
+    return drawRng(SEEDS_SALT, this.#seed, slot >>> 0).chance(this.#balance.drops.seedsChance);
   }
 
   /** Whether `slot` is the one the hungry bird of its hours takes. */

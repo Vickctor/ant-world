@@ -1,5 +1,6 @@
 import { luminance, max, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
 import type { DataTexture, Node } from 'three/webgpu';
+import { FILM } from './filmLook';
 import { fromAbove } from './fromAbove';
 import { createMoistureTexture, writeMoisture } from './moistureTexture';
 
@@ -11,6 +12,8 @@ const VEIL = 0.4;
 /** …and turns this way: paler and dustier, but still warm soil (M9-01b). */
 const PALE = [0.5, 0.41, 0.28] as const;
 const PALE_SHARE = 0.6;
+/** The film's colours are deeper: one pale tone would drown the dark grass, so each pales from its own. */
+const FILM_PALE = [1.5, 1.34, 1.05] as const;
 /** Over this last stretch the veil turns into that of the forest round it (M7-02c3). */
 const SEAM_MM = 300;
 
@@ -23,7 +26,8 @@ export interface GroundVeil {
 /** `colour` under `share` (0 … 1) of the faint veil. */
 export function paled(colour: Node<'vec3'>, share: Node<'float'>): Node<'vec3'> {
   const grey = vec3(luminance(colour));
-  return mix(colour, mix(grey, vec3(...PALE), PALE_SHARE), share.mul(fromAbove).mul(VEIL));
+  const pale = FILM ? grey.mul(vec3(...FILM_PALE)) : mix(grey, vec3(...PALE), PALE_SHARE);
+  return mix(colour, pale, share.mul(fromAbove).mul(VEIL));
 }
 
 /** The ground's squares, 1 in sight … 0 not, never walked or left a while ago, and their version. */

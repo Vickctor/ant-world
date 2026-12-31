@@ -1,5 +1,6 @@
 import type { ChamberInfo, ChambersInfo } from '@application/chamberInfo';
 import { ChamberController } from '@application/controllers/ChamberController';
+import { SettingsController } from '@application/controllers/SettingsController';
 import type { DigMarkInfo } from '@application/diggingInfo';
 import { NestPresenter } from '@application/presenters/NestPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
@@ -26,7 +27,7 @@ const NEST: ChambersInfo = {
     chamber(2, { use: 'brood', depthMm: 36, young: young(0) }),
     chamber(-1),
   ],
-  ...{ young: 6, youngRoom: 120, crowded: false, treasury: null, mould: null },
+  ...{ young: 6, youngRoom: 120, crowded: false, treasury: null, mould: null, plenty: false },
   full: { sugar: true, protein: false },
 };
 
@@ -43,7 +44,10 @@ function open(info = NEST, ants = 118, marks: readonly DigMarkInfo[] = []) {
     Digging: { version: 3, marks },
   };
   const port = { query: ({ type }: { type: string }) => answers[type] ?? null };
-  const controller = new ChamberController(port as unknown as SimulationPort);
+  const controller = new ChamberController(
+    port as unknown as SimulationPort,
+    new SettingsController(port as unknown as SimulationPort, null),
+  );
   const presenter = new NestPresenter(port as unknown as SimulationPort, controller);
   presenter.refresh();
   return { controller, presenter, nest: presenter.getSnapshot() };
@@ -96,5 +100,14 @@ describe('the nest at a glance', () => {
     expect(controller.toShow).toBe(1);
     presenter.refresh();
     expect(presenter.getSnapshot()).toBe(shown);
+  });
+
+  it('shows a store full of sugar as good news while there is plenty (M8-25)', () => {
+    const { presenter } = open({ ...NEST, plenty: true });
+    const { gauges, groups, advice, plenty } = presenter.getSnapshot();
+    expect(plenty).toBe(true);
+    expect(gauges.find(({ kind }) => kind === 'sugar')?.state).toBe('plenty');
+    expect(groups.find(({ kind }) => kind === 'store')?.chambers[0]?.state).toBe('plenty');
+    expect(advice).toBeNull();
   });
 });

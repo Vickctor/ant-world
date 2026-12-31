@@ -35,11 +35,11 @@ export class BirdAnswers {
     return { visit, beganAtSimMs: clock.simMs - (clock.worldMs - visit.arrivesAt) };
   }
 
-  /** The hungry bird about, for the warning; null for none, or once it flies off. */
+  /** The hungry bird about, for the warning; null for none, once it flies off, or with nobody out. */
   get danger(): BirdDanger | null {
     const { worldMs } = this.#state.clock;
     const visit = this.#visits.near(worldMs);
-    if (!visit?.hungry) return null;
+    if (!visit?.hungry || !this.#system.threatens(this.#state)) return null;
     const { id, arrivesAt, acts } = visit;
     if (worldMs >= arrivesAt + (acts.at(-1)?.startMs ?? 0)) return null;
     return { id, landed: worldMs >= arrivesAt };

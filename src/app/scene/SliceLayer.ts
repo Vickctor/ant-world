@@ -10,6 +10,7 @@ import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
 import { type DecorPlacement, GardenDecorView } from '@view3d/garden/GardenDecorView';
 import { SoilPlug } from '@view3d/garden/SoilPlug';
+import { FILM } from '@view3d/gfx/filmLook';
 import type { RenderQuality } from '@view3d/gfx/QualityTier';
 import type { ScanMaps } from '@view3d/gfx/realistic/ScanMaps';
 import { Group, type Mesh, type PerspectiveCamera } from '@view3d/gfx/three';
@@ -22,7 +23,9 @@ import { SliceViewPath } from '@view3d/scene/SliceViewPath';
 import { type CutFace, NestDetails } from '@view3d/soil/NestDetails';
 import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
+import { skyAbove } from '@view3d/soil/skyAbove';
 import { broodLayout, storeLayout } from './broodLayout';
+import type { SeasonMirror } from './SeasonMirror';
 import { soilWetArea } from './wetAreas';
 
 const SLICE_SUN: readonly [number, number, number] = [220, 300, 420];
@@ -62,6 +65,8 @@ export class SliceLayer {
   readonly #digMarks: DigMarkView;
   /** The garden's flat stone over the sun chamber (M3-02b). */
   readonly #stone: GardenDecorView;
+  /** The strip of garden over the slice, in the film look (ADR-0173). */
+  #above: ReturnType<typeof skyAbove> | null = null;
   /** The cut face as a wall; made when an ant's eye first looks in (M9-03). */
   #front: Mesh | null = null;
   readonly #picker = new SlicePicker();
@@ -77,7 +82,7 @@ export class SliceLayer {
     soil: RenderQuality['soil'] = 'near',
   ) {
     const close = soil === 'near';
-    this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
+    this.#scans = [groundScan(loader, 'wall'), groundScan(loader, 'forest')];
     const [scan, stone] = this.#scans.map(({ maps }) => maps) as [ScanMaps, ScanMaps];
     this.#soil = new SoilView(soilWetArea(), { scan, close });
     this.#details = close ? new NestDetails(cutFace(nest), stone) : null;
@@ -108,6 +113,7 @@ export class SliceLayer {
       this.#stone.object,
       this.#plug.object,
     );
+    if (FILM) this.#surround(width, depth, NEST_SLICE.thicknessVoxels * voxel);
     for (const crowd of ants) this.object.add(crowd.object);
     this.rig = new SliceCameraRig({
       centreX: 0,
@@ -123,6 +129,13 @@ export class SliceLayer {
     };
     const shaftX = (NEST_SLICE.entranceXVoxel + 0.5) * voxel - width / 2;
     this.path = new SliceViewPath(this.rig, shaftX, depth / 2);
+  }
+
+  /** The film look goes on past the slice: earth to the picture's edges, and garden over it. */
+  #surround(width: number, depth: number, thick: number): void {
+    const soilAt = (x: number, y: number) => frontSoil(this.#nest, x, y);
+    this.#above = skyAbove(width, depth, thick);
+    this.object.add(this.#soil.surroundings(width, depth, thick, soilAt), this.#above);
   }
 
   /** Closes the cut face for the ant inside (M9-03), or opens it to the player again. */
@@ -152,9 +165,13 @@ export class SliceLayer {
     this.#soil.setMoisture(values, version);
   }
 
-  /** The snow on the garden (M4-01b), 0 … 1: a white band along the slice's top. */
-  setSnow(cover: number): void {
-    this.#soil.setSnow(cover);
+  /**
+   * The garden's season (M4-01b): its snow is a white band along the slice's top, and the film
+   * look's garden over it turns with it, and with the day's `brightness`.
+   */
+  setSeason({ key, snow }: Pick<SeasonMirror, 'key' | 'snow'>, brightness: number): void {
+    this.#soil.setSnow(snow);
+    this.#above?.material.setSeason(key, snow, brightness);
   }
 
   /** The colony's young (M2-01): the brood chambers' piles follow them, and the stores' heaps. */
