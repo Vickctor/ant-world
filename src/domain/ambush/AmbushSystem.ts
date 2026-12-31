@@ -114,9 +114,11 @@ export class AmbushSystem implements SimSystem {
     );
     const most = Math.min(away ? strike.awayMost : strike.atMost, Math.max(1, share));
     if (ambush.caught >= most) return;
+    // The ants go round an avoid mark on it: it takes only those that walk into the mark.
+    const marked = state.marks?.avoidedWithin(ambush.x, ambush.z) ?? strike.reachMm;
     const ant = away
       ? this.#unseen(state, ambush)
-      : this.#ants.gatherer(state, ambush, strike.reachMm);
+      : this.#ants.gatherer(state, ambush, Math.min(strike.reachMm, marked), true);
     if (!ant) return;
     const { id, kind, x, z } = ambush;
     watch.aim = away ? null : { id, x: this.#ants.at.x, z: this.#ants.at.z };

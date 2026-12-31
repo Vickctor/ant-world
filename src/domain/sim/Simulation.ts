@@ -1,3 +1,4 @@
+import { BIRDS_UNSEEN } from '../bird/birdsUnseen';
 import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
@@ -57,7 +58,11 @@ export interface SimulationParts {
 }
 
 /** While the colony rests (M2-05): only the garden goes on; the colony's systems stand still. */
-const RESTING: AwayStandIns = { economy: null, npc: null, labor: null, sight: null };
+const RESTING: AwayStandIns = {
+  ...{ economy: null, npc: null, labor: null, sight: null },
+  // Those that take the ants find none out.
+  ...{ ambushes: null, birds: BIRDS_UNSEEN },
+};
 
 /**
  * The headless game model. It is stepped from outside (the GameLoop live, a catch-up run

@@ -1,3 +1,4 @@
+import { BirdWatch } from '@domain/bird/BirdWatch';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { GameConfig } from '@domain/sim/GameConfig';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -57,6 +58,21 @@ describe('Simulation', () => {
     expect(sink.events).toEqual([
       { type: 'CommandRejected', command: 'DebugSetPhase', reason: 'no-change' },
     ]);
+  });
+
+  it('lets nobody take the ants while the colony rests, nor reckons with the birds of that time', () => {
+    const ran: string[] = [];
+    const systems = ['ambushes', 'birds', 'weather'].map((id) => ({
+      ...{ id, periodMs: BASE_STEP_MS, update: () => ran.push(id) },
+    }));
+    const { simulation, state, sink } = createTestSimulation({ systems });
+    const birds = new BirdWatch();
+    Object.assign(state, { birds });
+    simulation.step(wallAt(1));
+    ran.length = 0;
+    simulation.rest(wallAt(2 * 24 * 3_600 * 50), sink);
+    expect(ran).toEqual(['weather']);
+    expect(birds.seenTo).toBe(simulation.clock.worldMs);
   });
 
   it('changes its state hash as time passes, and not when only reading', () => {

@@ -176,13 +176,16 @@ export class Hunting implements Errand {
     kit.route.setGoalNear(i, region, cell, x, z, radius, kit.rng.int(1 << 16));
   }
 
-  /** Beside the insect: takes a place of its own at its side, on the grid the ant walks on. */
-  #seize(i: number, prey: Prey): void {
+  /**
+   * Beside the insect: takes a place of its own at its side, on the grid the ant walks on;
+   * `straight`: the nearest one, after an insect that stirs, or it would never catch up.
+   */
+  #seize(i: number, prey: Prey, straight = false): void {
     const { agents, moves, places, rng } = this.#kit;
     const [x = 0, z = 0] = this.#at;
     moves.position(i, this.#own, 0);
     const along = Math.atan2((this.#own[2] ?? 0) - z, (this.#own[0] ?? 0) - x);
-    const angle = along + (rng.float() * 2 - 1) * SPREAD_RAD;
+    const angle = straight ? along : along + (rng.float() * 2 - 1) * SPREAD_RAD;
     const toX = x + Math.cos(angle) * this.#reach(prey);
     const toZ = z + Math.sin(angle) * this.#reach(prey);
     agents.step[i] = STEP_SEIZE;
@@ -203,7 +206,7 @@ export class Hunting implements Errand {
     if (moves.hasTarget(i)) moves.move(i, budget);
     if (moves.hasTarget(i)) return 1;
     const off = this.#gap(i, prey, ctx) - this.#reach(prey);
-    if (off > SLACK_MM && off <= STEP_IN_MM) this.#seize(i, prey);
+    if (off > SLACK_MM && off <= STEP_IN_MM) this.#seize(i, prey, true);
     else this.#kit.work(i, STEP_FIGHT, this.#balance.holdMs);
     return 1;
   }

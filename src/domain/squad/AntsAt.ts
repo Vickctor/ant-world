@@ -51,19 +51,28 @@ export class AntsAt {
     return strength;
   }
 
-  /** A worker within `reachMm` of `spot` now, or null; the squads and the guards mind themselves. */
-  gatherer({ labor, squads }: SimState, spot: Spot, reachMm: number): Ant | null {
+  /**
+   * A worker within `reachMm` of `spot` now, or null; the squads and the guards mind themselves.
+   * `inOpen`: not one under a covered trail's roof.
+   */
+  gatherer(state: SimState, spot: Spot, reachMm: number, inOpen = false): Ant | null {
+    const { labor, squads } = state;
     if (!labor) return null;
+    const roofs = inOpen ? state.trails : null;
     const { agents, moves } = labor;
     for (let i = 0; i < agents.count; i++) {
       if (moves.region[i] !== REGION_SURFACE || agents.ants[i]?.caste !== 'worker') continue;
       moves.position(i, this.#at, 0);
       if (this.#gap(spot) > reachMm) continue;
-      const id = agents.ids[i] ?? 0;
-      if (squads?.has(id) || squads?.guards?.has(id) || squads?.isHurt(id)) continue;
-      return agents.ants[i] ?? null;
+      if (roofs && this.#isUnder(roofs)) continue;
+      if (!mindsItself(squads, agents.ids[i] ?? 0)) return agents.ants[i] ?? null;
     }
     return null;
+  }
+
+  /** Whether the position just read is under one of the `roofs`. */
+  #isUnder(roofs: NonNullable<SimState['trails']>): boolean {
+    return roofs.hides(this.#at[0] ?? 0, this.#at[2] ?? 0);
   }
 
   /** Whether any ant at all is within `nearMm` of `spot` now: it sees what is there. */
@@ -87,4 +96,10 @@ export class AntsAt {
   #gap({ x, z }: Spot): number {
     return Math.hypot((this.#at[0] ?? 0) - x, (this.#at[2] ?? 0) - z);
   }
+}
+
+/** Whether ant `id` is in a squad or a post, or on its way home hurt. */
+function mindsItself(squads: SimState['squads'], id: number): boolean {
+  if (!squads) return false;
+  return squads.has(id) || (squads.guards?.has(id) ?? false) || squads.isHurt(id);
 }

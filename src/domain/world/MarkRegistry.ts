@@ -118,6 +118,19 @@ export class MarkRegistry implements Hashable {
     return false;
   }
 
+  /**
+   * How far it is from (x, z) to the edge of the avoid mark over it (mm), of the widest where
+   * several are; Infinity with none.
+   */
+  avoidedWithin(x: number, z: number): number {
+    let widest = 0;
+    for (const mark of this.#marks) {
+      if (mark.kind !== 'avoid') continue;
+      widest = Math.max(widest, mark.radiusMm - Math.hypot(x - mark.x, z - mark.z));
+    }
+    return widest > 0 ? widest : Number.POSITIVE_INFINITY;
+  }
+
   #closed(place: WholePlace): boolean {
     for (const { kind, x, z } of this.#marks) {
       if (kind === 'avoid' && within(place, x, z)) return true;

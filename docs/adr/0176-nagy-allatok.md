@@ -13,8 +13,9 @@ Az MV-05 ([ADR-0167](0167-eleven-erdo.md)) négy nagy állatot hoz: kettő hangy
   - Varangy: enyhe, nyirkos estén ül a hangyák útja mellé, 35–60 kerti percre. 9 cm-re ér el a nyelve, normál módban legfeljebb 8 hangyát eszik.
   - Gyík: napos délelőtt fekszik egy kőre. Legfeljebb 2 hangyát kap el, mert a homoki gyík a mérések szerint inkább kerüli a hangyát (Crovetto és Salvidio 2013).
   - Mindkettő türelmi idővel kezd (2,5 és 2 kerti perc): addig nem csap, a képernyő szélén jelölés mutatja. Elűzni egyiket sem lehet.
+  - Védekezés: ha elkerülő jelölés van rajtuk, csak azt a hangyát kapják el, amelyik bemegy a jelölésbe, bár a nyelvük messzebb érne. A fedett ösvény teteje alatt járót nem látják.
 - **A sün és a mókus átmegy** (`domain/roam`): a látogatás előre megírt cselekvések sora, mint a vörösbegyé. A közelükben a hangyák hazaszaladnak, senki nem hal meg. A sün a felforgatott helyeken rovart, a mókus makkot hagyhat.
-- **Távollétben** a látogatások ugyanazokra az időrésekre esnek, a hangyák ijedelme nélkül.
+- **Távollétben** a látogatások ugyanazokra az időrésekre esnek, a hangyák ijedelme nélkül. Amíg a kolónia pihen (a távollét felső határán túl), sem a lesben állók, sem a madarak nem visznek el hangyát.
 - **79-es séma:** a varangy és a gyík következő ideje, valamint a `roam` állapot. A régi mentés hangyát nem veszít.
 - **A testek kódból rajzoltak**, csontvázzal (`view3d/animal`), ahogy a vörösbegy ([ADR-0170](0170-kismadar-a-tisztason.md)): egy állat egy rajzolási hívás, 14–30 ezer háromszög, és csak akkor készül el, amikor az első ilyen állat megjön.
 - **Egy jelölés, egy fűhajlás:** a képernyő szélén és a fűben egyszerre egy állaté az elsőbbség: előbb a veszélyesé.
