@@ -1,7 +1,10 @@
 import type { Hashable, StateHasher } from '../core/StateHasher';
 
-/** Who lies in wait for the ants: the antlion in its pit (MV-04). */
-export const AMBUSH_KINDS = ['antlion'] as const;
+/**
+ * Who lies in wait for the ants: the antlion in its pit (MV-04), the toad beside their way and the
+ * lizard on its stone (MV-05).
+ */
+export const AMBUSH_KINDS = ['antlion', 'toad', 'lizard'] as const;
 export type AmbushKind = (typeof AMBUSH_KINDS)[number];
 
 /** An animal that waits in one place for the ants to come (MV-04, ADR-0175), as plain data. */
@@ -43,6 +46,8 @@ export class AmbushWatch implements Hashable {
   readonly nextAt: Partial<Record<AmbushKind, number>>;
   /** Replaced whole when one changes, so an answer given out stays as it was. */
   list: readonly SavedAmbush[];
+  /** Where the last ant struck at was, for the picture; no rule reads it, no save keeps it. */
+  aim: { readonly id: number; readonly x: number; readonly z: number } | null = null;
 
   constructor(saved: SavedAmbushWatch = NO_AMBUSHES) {
     this.nextId = saved.nextId;
@@ -75,7 +80,11 @@ export class AmbushWatch implements Hashable {
 
   hashInto(hasher: StateHasher): void {
     hasher.uint32(this.nextId).float64(this.seenTo ?? -1);
-    for (const kind of AMBUSH_KINDS) hasher.float64(this.nextAt[kind] ?? -1);
+    hasher.float64(this.nextAt.antlion ?? -1);
+    for (const kind of AMBUSH_KINDS) {
+      const next = this.nextAt[kind];
+      if (kind !== 'antlion' && next !== undefined) hasher.float64(next);
+    }
     for (const ambush of this.list) {
       const { id, kind, x, z, since, until, readyAt, brokenUntil, tries, caught, known } = ambush;
       hasher.uint32(id).uint32(AMBUSH_KINDS.indexOf(kind)).float64(x).float64(z);

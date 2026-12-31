@@ -178,6 +178,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0173](0173-filmes-kinezet.md) | Filmes kinézet a `?look=film` kapcsolóval, közel azonos terhelésen | Elfogadva |
 | [0174](0174-apro-elet-az-erdoben.md) | Apró élet és mozgó környezet csak a nézetben: tíz új állat, hulló és sodródó dolgok, felhőárnyék | Elfogadva |
 | [0175](0175-hangyaleso-es-katica.md) | Hangyaleső és katica: a lesben állók közös alapja, vetített homoktölcsér, 78-as séma | Elfogadva |
+| [0176](0176-nagy-allatok.md) | Nagy állatok: varangy, gyík, sün és mókus; kódból rajzolt csontvázas testek, közös jelölés, 79-es séma | Elfogadva |
 
 ## Sablon
 

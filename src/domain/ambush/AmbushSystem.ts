@@ -119,6 +119,7 @@ export class AmbushSystem implements SimSystem {
       : this.#ants.gatherer(state, ambush, strike.reachMm);
     if (!ant) return;
     const { id, kind, x, z } = ambush;
+    watch.aim = away ? null : { id, x: this.#ants.at.x, z: this.#ants.at.z };
     const tries = ambush.tries + 1;
     const caught = drawRng(CATCH_SALT, seed, id * 256 + tries).chance(strike.catchShare);
     const killed = caught && strikeWorker(context, ant, strike.cause, scaredMs, difficulty);

@@ -68,6 +68,8 @@ export class GrassParting {
   readonly #tread = uniform(0);
   readonly #gust = uniform(0);
   readonly #gustS = uniform(0);
+  /** How wide it treads, times a small bird's (MV-05: the bigger animals). */
+  readonly #wide = uniform(1);
   /** The antlions' pits (MV-04): x, z, radius (mm, 0: none), the ground's height there. */
   readonly #pits = Array.from({ length: PITS }, () => uniform(new Vector4()));
   #empty = true;
@@ -109,9 +111,11 @@ export class GrassParting {
 
   /**
    * A bird at (x, z): it bends the grass it stands in by `tread` (0 … 1), and its wings blow at
-   * what lies round it by `gust` (0 … 1); `seconds` runs with it.
+   * what lies round it by `gust` (0 … 1); `seconds` runs with it. `wide`: how much wider
+   * than a small bird it treads.
    */
-  stir(x: number, z: number, tread: number, gust: number, seconds: number): void {
+  stir(x: number, z: number, tread: number, gust: number, seconds: number, wide = 1): void {
+    this.#wide.value = wide;
     this.#bird.value.set(x, z);
     this.#tread.value = tread;
     this.#gust.value = gust;
@@ -132,7 +136,11 @@ export class GrassParting {
     const blown = smoothstep(GUST_MM.none, GUST_MM.full, far)
       .mul(this.#gust)
       .mul(shaking.mul(0.4).add(0.6));
-    const trodden = smoothstep(TREAD_MM.none, TREAD_MM.full, far).mul(this.#tread);
+    const trodden = smoothstep(
+      this.#wide.mul(TREAD_MM.none),
+      this.#wide.mul(TREAD_MM.full),
+      far,
+    ).mul(this.#tread);
     const lean = blown.add(trodden).min(1.1).mul(blade.y);
     const out = away.div(far).mul(lean);
     return vec3(blade.x.add(out.x), blade.y.sub(lean.mul(0.45)), blade.z.add(out.y)) as Vec3;

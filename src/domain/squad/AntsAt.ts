@@ -78,6 +78,11 @@ export class AntsAt {
     return false;
   }
 
+  /** Where the last ant looked at is (mm). */
+  get at(): Spot {
+    return { x: this.#at[0] ?? 0, z: this.#at[2] ?? 0 };
+  }
+
   /** How far the position just read is from `spot` (mm). */
   #gap({ x, z }: Spot): number {
     return Math.hypot((this.#at[0] ?? 0) - x, (this.#at[2] ?? 0) - z);

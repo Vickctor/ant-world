@@ -3,16 +3,13 @@ import { drawRng } from '../core/drawRng';
 import { fnvWord, hashString } from '../core/hash';
 import { MS_PER_DAY } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
-import { foodNews } from '../labor/brain/news';
-import type { DemandPlanner } from '../labor/DemandPlanner';
 import type { Shelter } from '../labor/Shelter';
 import type { SimState } from '../sim/SimState';
 import type { SimSystem, SystemContext } from '../sim/SimSystem';
 import { NPC_PERIOD_MS } from '../sim/timing';
 import { strikeWorker } from '../squad/strikeWorker';
 import { emptyLoad, type FoodItem, type FoodLoad } from '../world/FoodItem';
-import type { FoodSpawner } from '../world/FoodSpawner';
-import { spareFoodId } from '../world/foodCommandHandlers';
+import type { FoodLeaver } from '../world/FoodLeaver';
 import type { BeakAim } from './BeakAim';
 import type { BirdAct, BirdBalance, BirdVisit } from './BirdVisit';
 import type { BirdVisits } from './BirdVisits';
@@ -34,9 +31,7 @@ export interface BirdParts {
   readonly aim: BeakAim;
   readonly shelter: Shelter;
   readonly difficulty: DifficultyPolicy;
-  readonly spawner: Pick<FoodSpawner, 'leave'>;
-  readonly planner: Pick<DemandPlanner, 'slotsFor'>;
-  readonly foodSlotMs: number;
+  readonly leaver: Pick<FoodLeaver, 'leave'>;
   readonly balance: BirdBalance;
   /** A time step longer than this is an absence's. */
   readonly awayStepMs: number;
@@ -199,25 +194,14 @@ export class BirdSystem implements SimSystem {
     context.events.emit({ type: 'BirdLeft', id: visit.id, caught });
   }
 
-  #drop({ state, events }: SystemContext, visit: BirdVisit, act: BirdAct): void {
-    const { spawner, planner, shelter, foodSlotMs, balance } = this.#parts;
-    const { food, labor, sight, clock } = state;
+  #drop(context: SystemContext, visit: BirdVisit, act: BirdAct): void {
+    const { leaver, balance } = this.#parts;
     const kind = visit.drops;
-    const at = visit.arrivesAt + act.startMs;
-    const id = food ? spareFoodId(food, at, foodSlotMs) : -1;
-    if (!food || !kind || id < 0) return;
+    if (!kind) return;
     const ahead = balance.peck.reachMm[0];
     const [x, z] = [act.x + Math.sin(act.yaw) * ahead, act.z + Math.cos(act.yaw) * ahead];
     const { insectShare, seedsShare } = balance.drops;
     const share = kind === 'insect' ? insectShare : seedsShare;
-    const item = spawner.leave(kind, id, { x, z, yaw: act.yaw }, at, share);
-    // Come and gone within one long step.
-    if (item.goneAt <= clock.worldMs) return;
-    food.add(item);
-    events.emit({ type: 'FoodAppeared', id, kind });
-    // With nobody out it lies there till somebody comes upon it.
-    if (shelter.keepsIn(state)) return;
-    sight?.seeFood(id);
-    if (labor) foodNews(labor.jobs, planner, item, events);
+    leaver.leave(context, kind, { x, z, yaw: act.yaw }, visit.arrivesAt + act.startMs, share);
   }
 }

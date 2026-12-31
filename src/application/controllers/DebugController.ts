@@ -3,6 +3,7 @@ import type { AmbushKind } from '@domain/ambush/Ambush';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { BroodStage } from '@domain/colony/Brood';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import type { RoamKind } from '@domain/roam/RoamVisit';
 import type { SpellKind } from '@domain/story/WinterSpell';
 import type { GamePhase } from '@domain/time/GamePhase';
 import { DAYS_PER_YEAR, type Season } from '@domain/time/Season';
@@ -193,6 +194,11 @@ export class DebugController {
   /** One that lies in wait for the ants comes now (MV-04). */
   callAmbush(kind: AmbushKind): void {
     this.#port.send({ type: 'DebugCallAmbush', kind });
+  }
+
+  /** A hedgehog or a squirrel passes through now (MV-05). */
+  callRoamer(kind: RoamKind): void {
+    this.#port.send({ type: 'DebugCallRoamer', kind });
   }
 
   /** A ladybird flies to the aphids now (MV-04). */

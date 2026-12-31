@@ -9,6 +9,7 @@ import type { NoteOption } from '../notes/NoteOption';
 import type { SteerStep } from '../player/PlayerAnt';
 import type { PreyKind } from '../prey/PreyBalance';
 import type { UpgradeId } from '../projects/Upgrade';
+import type { RoamKind } from '../roam/RoamVisit';
 import type { SpellKind } from '../story/WinterSpell';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
@@ -64,6 +65,8 @@ export type Command =
   /** One that lies in wait for the ants comes now; a ladybird flies to the aphids (MV-04). */
   | { readonly type: 'DebugCallAmbush'; readonly kind: AmbushKind }
   | { readonly type: 'DebugCallLadybird' }
+  /** Debug (MV-05): a hedgehog or a squirrel passes through now. */
+  | { readonly type: 'DebugCallRoamer'; readonly kind: RoamKind }
   /** The ants know the passages of the special areas (M7-07). */
   | { readonly type: 'DebugFindWilds' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */

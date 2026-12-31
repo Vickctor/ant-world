@@ -12,6 +12,27 @@ export const HU_BEASTS = {
       goneCaught: 'A hangyaleső odébbállt. {count} hangyát fogott el.',
       goneScared: 'A hangyaleső odébbállt. {count} hangyát ijesztett haza.',
     },
+    toad: {
+      label: 'Varangy',
+      found:
+        'Varangy ült le a hangyák útja mellé. Meg sem moccan, de aki elé kerül, azt a nyelvével bekapja.',
+      danger:
+        'Elűzni nem lehet, de egy óránál tovább nem marad. Jelöld kerülendőnek a helyet, küldd máshová a gyűjtőket, vagy hívj haza mindenkit.',
+      waitHint: 'Magától továbbmászik, legkésőbb egy óra múlva.',
+      gone: 'A varangy továbbmászott, egyetlen hangyát sem kapott be.',
+      goneCaught: 'A varangy továbbmászott. {count} hangyát kapott be.',
+      goneScared: 'A varangy továbbmászott. {count} hangyát ijesztett haza.',
+    },
+    lizard: {
+      label: 'Fürge gyík',
+      found: 'Fürge gyík sütkérezik egy kövön. Villámgyors, de a legtöbb hangyát békén hagyja.',
+      danger:
+        'Elűzni nem lehet: ha felmelegedett, magától elszalad. Kerülendő jelöléssel megkerülik.',
+      waitHint: 'Fél óra, háromnegyed óra múlva elszalad.',
+      gone: 'A gyík elszaladt a kőről, egyetlen hangyát sem bántott.',
+      goneCaught: 'A gyík elszaladt a kőről. {count} hangyát kapott el.',
+      goneScared: 'A gyík elszaladt a kőről. {count} hangyát ijesztett haza.',
+    },
   },
   caught: 'Eddig {count} hangyát kapott el.',
   avoid: 'Kerüljék ki',

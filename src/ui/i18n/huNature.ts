@@ -273,6 +273,38 @@ export const HU_NATURE = {
       long: 'A homokdobálás kis lavinákat indít a tölcsér falán, és a lecsúszó homok a zsákmányt is lejjebb sodorja. A finom szemű, száraz homok a legjobb a csapdához.',
       source: 'Devetak és mtsai 2020, Journal of Experimental Biology',
     },
+    toad: {
+      name: 'Barna varangy',
+      short:
+        'Nyirkos estéken jön elő. Mozdulatlanul ül, és csak azt veszi észre, ami mozog: azt a ragadós nyelvével kapja be. A hátát borító szemölcsök keserű váladéka védi.',
+      kid: 'Ül, és meg sem moccan. Aztán hopp: kinyújtja a hosszú, ragadós nyelvét!',
+      long: 'A nyelvét rugóként lövi ki: az állkapocsnyitó izom előre megfeszül, és az elraktározott energia egyszerre szabadul fel.',
+      source: 'Lappin és mtsai 2006, Journal of Experimental Biology',
+    },
+    lizard: {
+      name: 'Fürge gyík',
+      short:
+        'Reggelente a napos kövön melegszik fel, mert a teste a környezetétől kap meleget. Pókra, bogárra és sáskára vadászik; a hím oldala tavasszal élénkzöld.',
+      kid: 'A meleg kövön napozik. Ha felmelegedett, olyan gyors, hogy alig látod!',
+      long: 'Az Olasz-Alpokban a fürge gyíkok nagyjából azt ették, ami akadt, a hangyákat viszont feltűnően kerülték.',
+      source: 'Crovetto és Salvidio 2013, Folia Zoologica',
+    },
+    hedgehog: {
+      name: 'Keleti sün',
+      short:
+        'Éjszaka jár, és hangosan szuszogva túrja az avart. A hangyák szétszaladnak előle, de nem értük jön. A telet összegömbölyödve átalussza.',
+      kid: 'Tüskés éjszakai vándor. Ha megijed, gombóccá gömbölyödik!',
+      long: 'Egy angliai vizsgálatban 177 sün gyomrában a hernyók, a bogarak és a földigiliszták tették ki a táplálék több mint felét.',
+      source: 'Yalden 1976, Acta Theriologica',
+    },
+    squirrel: {
+      name: 'Vörös mókus',
+      short:
+        'Ősszel egyenként ássa el a makkot és a mogyorót a téli napokra. Amit elejt vagy nem talál meg, azon más lakik jól, vagy fa nő belőle.',
+      kid: 'Elássa a makkot télire. Néha elejt egyet, és azt a hangyák is megkóstolják!',
+      long: 'Egy varsói parkban a mókusok elásott mogyoróinak nagyjából a fele tűnt el a megfigyelés alatt: a mókusok és mások is megtalálták.',
+      source: 'Urban Ecosystems 2023, 10.1007/s11252-023-01360-w',
+    },
     robin: {
       name: 'Vörösbegy',
       short:

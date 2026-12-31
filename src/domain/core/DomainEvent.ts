@@ -8,6 +8,7 @@ import type { PreyKind } from '../prey/PreyBalance';
 import type { ObservationId } from '../progress/Observation';
 import type { StampId } from '../progress/Stamp';
 import type { UpgradeId } from '../projects/Upgrade';
+import type { RoamKind } from '../roam/RoamVisit';
 import type { RejectionCode } from '../sim/Command';
 import type { SquadEndReason } from '../squad/Squads';
 import type { SpellKind } from '../story/WinterSpell';
@@ -144,6 +145,8 @@ export type DomainEvent =
       readonly known: boolean;
       readonly killed: boolean;
     }
+  /** A hedgehog or a squirrel came through the forest (MV-05); only told while the player is there. */
+  | { readonly type: 'RoamerCame'; readonly id: number; readonly kind: RoamKind }
   /** A grown ladybird flew to plant `plant`'s aphids (MV-04). */
   | { readonly type: 'LadybirdCame'; readonly id: number; readonly plant: number }
   /** It flew off, having eaten so many; `driven`: the ants drove it off. */

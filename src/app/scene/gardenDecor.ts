@@ -17,6 +17,8 @@ const PLANT_MODELS = { dandelion: 'dandelion' } as const satisfies Record<string
 
 /** Stones sink this share of their footprint into the ground, so slopes show no gap. */
 const STONE_SINK = 0.08;
+/** How high each of the stone models is, times its width. */
+const STONE_HIGH = [0.556, 0.354, 0.547] as const;
 /** Leaves lie this far above the ground, clear of the grain. */
 const LEAF_LIFT_MM = 0.3;
 
@@ -64,6 +66,15 @@ export function gardenDecor(ground: GardenGround): DecorPlacement[] {
     });
   }
   return placements;
+}
+
+/** The height of a stone's top as it is drawn (mm). */
+export function stoneTopMm(
+  ground: Pick<GardenGround, 'lowestUnder'>,
+  { x, z, radiusMm, variant }: GardenGround['blueprint']['stones'][number],
+): number {
+  const foot = ground.lowestUnder(x, z, radiusMm);
+  return foot + 2 * radiusMm * (pick(STONE_HIGH, variant) - STONE_SINK);
 }
 
 function pick<T>(models: readonly [T, ...T[]], variant: number): T {

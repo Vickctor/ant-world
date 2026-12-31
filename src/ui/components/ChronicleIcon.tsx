@@ -126,6 +126,39 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
       <ellipse cx={24} cy={36} rx={4.5} ry={4} fill={INK.soilDeep} />
     </>
   ),
+  toad: () => (
+    <>
+      <path
+        d="M7 36 C5 24 13 14 25 14 C37 14 43 22 42 30 C42 36 36 39 24 39 S8 40 7 36z"
+        fill={INK.soil}
+      />
+      <circle cx={33} cy={15} r={5} fill={INK.biscuit} />
+      <path d="M30 15 h6" stroke={INK.soilDeep} strokeWidth={2.4} strokeLinecap="round" />
+      <path d="M25 27 C32 30 38 29 42 26" fill="none" stroke={INK.soilDeep} strokeWidth={2} />
+      <path
+        d="M12 38 C8 34 9 28 15 27 M34 38 v-5"
+        stroke={INK.soilDeep}
+        strokeWidth={2.6}
+        fill="none"
+        strokeLinecap="round"
+      />
+    </>
+  ),
+  lizard: () => (
+    <>
+      <path
+        d="M5 38 C13 40 18 35 19 28 C20 20 27 13 37 9 C42 8 44 12 41 15 C34 19 29 23 27 30 C24 40 12 45 5 38z"
+        fill={INK.leaf}
+      />
+      <path
+        d="M22 24 L14 20 M30 28 L37 31 M29 17 L24 10 M34 19 L41 23"
+        stroke={INK.soil}
+        strokeWidth={2.4}
+        strokeLinecap="round"
+      />
+      <circle cx={38} cy={12} r={1.4} fill={INK.soilDeep} />
+    </>
+  ),
   ladybirdDriven: () => (
     <>
       <path d="M12 30 C12 18 36 18 36 30z" fill={INK.berry} />

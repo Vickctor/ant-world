@@ -10,6 +10,7 @@ import { bioMs, epochMs, MS_PER_DAY, MS_PER_MINUTE, simMs } from '@domain/core/u
 import { type DifficultyId, DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
 import type { SimState } from '@domain/sim/SimState';
 import type { FoodItem } from '@domain/world/FoodItem';
+import { FoodLeaver } from '@domain/world/FoodLeaver';
 import { GardenGround } from '@domain/world/GardenGround';
 import { SurfaceFood } from '@domain/world/SurfaceFood';
 import { describe, expect, it } from 'vitest';
@@ -61,11 +62,15 @@ function setup(options: Options = {}) {
       keepsIn: () => options.in ?? false,
       skyKeepsIn: () => options.in ?? false,
     } as never,
-    spawner: {
-      leave: (kind, id, at, now) => ({ ...at, id, kind, goneAt: now + MS_PER_DAY }) as FoodItem,
-    },
-    planner: { slotsFor: () => 3 },
-    ...{ foodSlotMs: 600_000, awayStepMs: 5_000 },
+    leaver: new FoodLeaver({
+      spawner: {
+        leave: (kind, id, at, now) => ({ ...at, id, kind, goneAt: now + MS_PER_DAY }) as FoodItem,
+      },
+      planner: { slotsFor: () => 3 },
+      shelter: { keepsIn: () => options.in ?? false },
+      foodSlotMs: 600_000,
+    }),
+    awayStepMs: 5_000,
   });
   const events = new RecordingSink();
   /** Lives through `[from, to]` in steps of `stepMs`. */

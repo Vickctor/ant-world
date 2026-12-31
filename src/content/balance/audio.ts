@@ -9,7 +9,7 @@ export const AUDIO_BALANCE = {
   /** The shortest gap between two of the same event sound (real ms); danger may come sooner. */
   cueGapMs: {
     ...{ danger: 1_500, success: 4_000, tap: 110, snap: 150, crunch: 150 },
-    ...{ wings: 900, peck: 140, robin: 5_000 },
+    ...{ wings: 900, peck: 140, robin: 5_000, rustle: 240, snuffle: 900 },
   },
   /**
    * The music: phrase after phrase, each followed by a short rest (real ms, drawn between the

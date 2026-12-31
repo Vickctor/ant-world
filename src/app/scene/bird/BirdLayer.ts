@@ -16,8 +16,8 @@ import { FeatherView } from '@view3d/bird/FeatherView';
 import { LitterScraps } from '@view3d/bird/LitterScraps';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
-import { type Camera, Group, type PerspectiveCamera, Vector3 } from '@view3d/gfx/three';
-
+import { type Camera, Group, Vector3 } from '@view3d/gfx/three';
+import type { GuestSight } from '../animal/GuestMark';
 import type { ForestLayer } from '../forest/ForestLayer';
 
 /** No veil: the crowns' shade alone. */
@@ -43,13 +43,11 @@ const GUST_FROM_MM = 190;
 /** The ant is in its beak between these shares of a peck. */
 const HELD = { from: HITS.first, to: 0.8 } as const;
 const { omenMs } = BIRD_BALANCE.hungry;
-/** Out of the view by this much (1 is its edge) it gets its mark. */
-const EDGE = 1.02;
 
 /**
  * The robin's visits in the garden (MV-01, ADR-0170): it takes the model's visit, and draws what
- * the bird does at the simulated time, with the grass it bends, the litter it throws up, its
- * sounds, and its mark while it is out of the view.
+ * the bird does at the simulated time, with the grass it bends, the litter it throws up and
+ * its sounds.
  */
 export class BirdLayer {
   readonly object = new Group();
@@ -64,14 +62,14 @@ export class BirdLayer {
   readonly #parting: GrassParting;
   readonly #smallLife: SmallLifeFinder;
   readonly #pose: BirdPose = standingPose();
-  readonly #place = new Vector3();
+  readonly #middle = new Vector3();
+  readonly #goes = { x: 0, z: 0 };
+  #sight: GuestSight | null = null;
   #sources: BirdSources | null = null;
   #info: BirdInfo | null = null;
   #moves: BirdMoves | null = null;
   #moments: readonly BirdMoment[] = [];
   #nextMoment = 0;
-  /** The garden was drawn since the last `sync`. */
-  #drawn = false;
 
   constructor(
     ground: GardenGround,
@@ -99,20 +97,15 @@ export class BirdLayer {
       this.#begin(sources.info());
     }
     this.#layFeather(sources.feather());
-    const { sighting } = sources;
-    sighting.show(this.#info ? 'robin' : null, this.#info?.visit.hungry);
-    // From the nest it is somewhere above.
-    if (!this.#drawn && this.#info) {
-      const [first] = this.#info.visit.acts;
-      if (first) sighting.moveTo(first.x, first.z);
-      sighting.point(0, -2, true);
-    }
-    this.#drawn = false;
   }
 
-  /** Once per frame while the garden is in sight; `atEye`: from an ant's eye, with no mark. */
-  update(camera: PerspectiveCamera, calm: boolean, atEye: boolean): void {
-    this.#drawn = true;
+  /** The bird for its mark, from its coming to its going; null with none. */
+  get sight(): GuestSight | null {
+    return this.#sight;
+  }
+
+  /** Once per frame while the garden is in sight. */
+  update(calm: boolean): void {
     const [info, sources] = [this.#info, this.#sources];
     const ms = sources ? this.#ms(sources) : 0;
     if (info) this.#moves ??= new BirdMoves(info.visit, this.#heightAt, this.#trunks, calm);
@@ -130,8 +123,8 @@ export class BirdLayer {
     this.#stir(ms / 1_000);
     // On its way in it is far off yet: the camera goes to where it lands.
     const act = this.#moves.actAt(Math.max(0, ms));
-    if (act) sources.sighting.moveTo(act.x, act.z);
-    this.#mark(sources.sighting, camera, atEye);
+    if (act) this.#head(act);
+    this.#middle.set(pose.x, pose.y + pose.lift, pose.z);
   }
 
   /** What it does at `ms` of its visit; a peck goes for what the rules say it will have. */
@@ -186,6 +179,13 @@ export class BirdLayer {
     this.#moves = null;
     this.#moments = info ? birdMoments(info.visit) : [];
     this.#nextMoment = 0;
+    const [first] = info?.visit.acts ?? [];
+    this.#sight = null;
+    if (!info || !first) return;
+    const [at, goes] = [this.#middle, this.#goes];
+    this.#sight = { kind: 'robin', danger: info.visit.hungry, at, goes };
+    this.#head(first);
+    this.#middle.set(first.x, this.#heightAt(first.x, first.z), first.z);
   }
 
   /** No bird: nothing of it is left. */
@@ -193,7 +193,6 @@ export class BirdLayer {
     this.#view.hide();
     this.#scraps.clear();
     this.#parting.still();
-    this.#sources?.sighting.point(0, 0, false);
   }
 
   /** The moments since the last frame: their sounds and scraps. */
@@ -218,14 +217,10 @@ export class BirdLayer {
     this.#parting.stir(x, z, Math.max(0, 1 - high / 25), near * wingLeft, seconds);
   }
 
-  #mark(sighting: SightingController, camera: PerspectiveCamera, atEye: boolean): void {
-    const { x, y, z, lift } = this.#pose;
-    const at = this.#place.set(x, y + lift, z).applyMatrix4(camera.matrixWorldInverse);
-    const behind = at.z > 0;
-    at.applyMatrix4(camera.projectionMatrix);
-    const [right, down] = behind ? [-at.x, at.y] : [at.x, -at.y];
-    const out = behind || Math.abs(right) > EDGE || Math.abs(down) > EDGE;
-    sighting.point(right, down, out && !atEye);
+  /** The camera would go to where `act` is done. */
+  #head({ x, z }: BirdAct): void {
+    this.#goes.x = x;
+    this.#goes.z = z;
   }
 }
 

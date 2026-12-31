@@ -24,6 +24,8 @@ export const CHRONICLE_KINDS = [
   'bird',
   'web',
   'antlion',
+  'toad',
+  'lizard',
   'wildFound',
   'wildOpened',
   'wildLoss',

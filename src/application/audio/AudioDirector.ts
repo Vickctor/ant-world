@@ -65,6 +65,7 @@ export class AudioDirector implements Refreshable {
     ...{ danger: -Infinity, success: -Infinity },
     ...{ tap: -Infinity, snap: -Infinity, crunch: -Infinity },
     ...{ wings: -Infinity, peck: -Infinity, robin: -Infinity },
+    ...{ rustle: -Infinity, snuffle: -Infinity },
   };
   #volumes: AudioVolumes | null = null;
   #nextMelodyMs: number | null = null;

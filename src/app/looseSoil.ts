@@ -14,6 +14,9 @@ const LEAF_MM = 26;
 /** A root is taken as circles this far apart along it (mm). */
 const ROOT_STEP_MM = 18;
 
+/** Half a sitting toad's width, and a little. */
+const TOAD_ROOM_MM = 36;
+
 /** The rim's four sides. */
 const RIM = [
   [1, 0],
@@ -33,6 +36,16 @@ export function looseSoil(ground: GardenGround): (x: number, z: number) => boole
       return false;
     if (ground.bank(x, z) > LOOSE.bank) return false;
     return covered.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + room);
+  };
+}
+
+/** Whether a toad has room to sit at a place (MV-05): on dry ground, clear of all that stands there. */
+export function sittingRoom(ground: GardenGround): (x: number, z: number) => boolean {
+  const { obstacles, halfMm } = ground;
+  return (x, z) => {
+    if (Math.max(Math.abs(x), Math.abs(z)) > halfMm - TOAD_ROOM_MM) return false;
+    if (ground.mound(x, z) > LOOSE.mound) return false;
+    return obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.radius + TOAD_ROOM_MM);
   };
 }
 

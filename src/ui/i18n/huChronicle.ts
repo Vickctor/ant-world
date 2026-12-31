@@ -36,6 +36,8 @@ export const HU_CHRONICLE = {
       bird: 'Elment {name}, az egyik kedvenced: {days} napot élt, és felcsípte egy madár.',
       antlion:
         'Elment {name}, az egyik kedvenced: {days} napot élt, és egy hangyaleső tölcsérébe csúszott.',
+      toad: 'Elment {name}, az egyik kedvenced: {days} napot élt, és bekapta egy varangy.',
+      lizard: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy gyík.',
       flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
@@ -53,6 +55,8 @@ export const HU_CHRONICLE = {
       wild: '{name} egy veszélyes erdőrészben veszett oda.',
       bird: '{name} egy madár csőrébe került.',
       antlion: '{name} egy hangyaleső tölcsérébe csúszott.',
+      toad: '{name} egy varangy nyelvére ragadt.',
+      lizard: '{name} egy gyík szájába került.',
       flood: '{name} vízbe fulladt a felhőszakadásban.',
       farewell: '{name} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -99,6 +103,16 @@ export const HU_CHRONICLE = {
       none: 'A hangyák hangyaleső tölcsérére bukkantak, de egyikük sem veszett oda.',
       caught: 'Egy hangyaleső ásott tölcsért a hangyák útja mellé: {count} hangyát fogott el.',
       scared: 'Egy hangyaleső ásott tölcsért a hangyák útja mellé: {count} hangyát ijesztett haza.',
+    },
+    toad: {
+      none: 'Varangy üldögélt a hangyák útja mellett, de egyikük sem veszett oda.',
+      caught: 'Varangy üldögélt a hangyák útja mellett: {count} hangyát kapott be.',
+      scared: 'Varangy üldögélt a hangyák útja mellett: {count} hangyát ijesztett haza.',
+    },
+    lizard: {
+      none: 'Fürge gyík sütkérezett egy kövön, és egyetlen hangyát sem bántott.',
+      caught: 'Fürge gyík sütkérezett egy kövön: {count} hangyát kapott el.',
+      scared: 'Fürge gyík sütkérezett egy kövön: {count} hangyát ijesztett haza.',
     },
     wildFound: {
       rottenLog: 'A felderítők megtalálták egy korhadó rönk átjáróját.',
@@ -169,6 +183,9 @@ export const HU_CHRONICLE = {
     web: 'A törpepók a fűszálak közé szövi a hálóját, és ragadós szálakat feszít a földhöz: ezeken akadnak fenn az arra járó hangyák. Kerülőút vagy kerülendő jelölés kivezeti belőle a gyűjtőket, egy legalább 8 fős osztag vagy őrhely pedig lebontja.',
     antlion:
       'A hangyaleső egy fátyolka-szerű rovar lárvája. A tölcsérét laza, száraz homokba ássa: a fala megcsúszik a hangya lába alatt. Kerülendő jelölés vagy másfelé rajzolt út megvédi a hangyákat, és az eső is tönkreteszi a csapdáját.',
+    toad: 'A varangy a nyirkos estéken jön elő, és mozdulatlanul várja, hogy valami elmozduljon előtte. Elűzni nem lehet, de nem marad sokáig: kerülendő jelölés, más út vagy a „Mindenki haza” riadó megvédi a hangyákat.',
+    lizard:
+      'A fürge gyík a kövön melegszik fel, hogy gyors legyen. A legtöbb hangyát békén hagyja: inkább pókot és nagyobb rovart eszik.',
     ladybirdDriven:
       'A levéltetveket fejő hangyák védik a telepet: aki a tetveket eszi, azt megtámadják. Őrhely a növény mellett állandó védelmet ad.',
     wildFound:

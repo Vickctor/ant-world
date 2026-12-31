@@ -38,6 +38,8 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   bird: 'garden',
   web: 'garden',
   antlion: 'garden',
+  toad: 'garden',
+  lizard: 'garden',
   wildFound: 'garden',
   wildOpened: 'garden',
   wildLoss: 'loss',

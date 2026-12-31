@@ -5,6 +5,7 @@ import { BASE_STEP_MS } from '@domain/sim/timing';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
 import type { AntRideSources } from './scene/AntRide';
+import type { RoamerSources } from './scene/animal/RoamerLayer';
 import type { BeastSources } from './scene/beast/BeastLayer';
 import type { BirdSources } from './scene/bird/BirdLayer';
 import type { PaceSources } from './scene/DrawPace';
@@ -30,6 +31,7 @@ const WEB_QUERY = { type: 'Web' } as const;
 const FEATHER_QUERY = { type: 'Feather' } as const;
 const BIRD_QUERY = { type: 'Bird' } as const;
 const BEASTS_QUERY = { type: 'Beasts' } as const;
+const ROAMER_QUERY = { type: 'Roamer' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
 const WORKS_QUERY = { type: 'Works' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
@@ -63,7 +65,7 @@ export function gameView(
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
     season: () => game.port.query(SEASON_QUERY),
-    ...{ bird: birdOf(game), beasts: beastsOf(game) },
+    ...{ bird: birdOf(game), beasts: beastsOf(game), roamer: roamerOf(game) },
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
     waste: () => game.port.query(WASTE_QUERY),
@@ -107,6 +109,15 @@ function birdOf({ port, snapshots, loop, sighting }: GameContainer): BirdSources
     info: () => port.query(BIRD_QUERY),
     aim: (act) => port.query({ type: 'BirdAim', act }),
     feather: () => port.query(FEATHER_QUERY),
+    simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
+    sighting,
+  };
+}
+
+/** The hedgehog or the squirrel passing through (MV-05), by the same clock. */
+function roamerOf({ port, snapshots, loop, sighting }: GameContainer): RoamerSources {
+  return {
+    info: () => port.query(ROAMER_QUERY),
     simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
     sighting,
   };

@@ -24,6 +24,7 @@ import { NO_PLAYER_HANDLERS } from '@domain/player/playerCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
+import { NO_ROAM_HANDLERS } from '@domain/roam/roamCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SimState } from '@domain/sim/SimState';
 import type { SimSystem } from '@domain/sim/SimSystem';
@@ -147,7 +148,7 @@ export function testCommandHandlers() {
     ...NO_GUARD_HANDLERS,
     ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,
-    ...{ ...NO_AMBUSH_HANDLERS, ...NO_LADYBIRD_HANDLERS },
+    ...{ ...NO_AMBUSH_HANDLERS, ...NO_LADYBIRD_HANDLERS, ...NO_ROAM_HANDLERS },
     ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS, ...NO_LEVELS },
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,

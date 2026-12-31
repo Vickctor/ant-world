@@ -36,6 +36,7 @@ import { NO_PLAYER_HANDLERS } from '@domain/player/playerCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
 import { NO_OBSERVATION_HANDLERS } from '@domain/progress/observationCommandHandlers';
 import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
+import { NO_ROAM_HANDLERS } from '@domain/roam/roamCommandHandlers';
 import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { GameConfig } from '@domain/sim/GameConfig';
 import { Simulation } from '@domain/sim/Simulation';
@@ -207,7 +208,7 @@ export class SpikeWorld {
         ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
         ...{ ...NO_WEB_HANDLERS, ...WILD_COMMAND_HANDLERS, ...NO_WORKS_HANDLERS },
         ...{ ...NO_DAY_HANDLERS, ...NO_BIRD_HANDLERS, ...NO_AMBUSH_HANDLERS },
-        ...NO_LADYBIRD_HANDLERS,
+        ...{ ...NO_LADYBIRD_HANDLERS, ...NO_ROAM_HANDLERS },
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },
