@@ -77,6 +77,7 @@ import { markCommandHandlers } from '@domain/world/markCommandHandlers';
 import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
+import { type BeastParts, beastParts } from './beastParts';
 import { birdAnswers, birdSystem, birdVisits } from './birdParts';
 import { chronicleRecorder, stampGroup } from './chronicleRecorder';
 import { PELLET_MM3 } from './colonyLabor';
@@ -147,10 +148,11 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const web = webSystem(world, work, new CalendarDays(calendar));
   const wilds = wildSystem(world, spawner, work.planner, new CalendarDays(calendar));
   const birds = birdSystem(world, visits, spawner, work);
+  const beasts = beastParts(world, work, new CalendarDays(calendar));
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
-      ...{ prey, missions, feast, web, wilds, birds },
+      ...{ prey, missions, feast, web, wilds, birds, beasts },
       ...{ calendar, state },
       spawner,
       occasions,
@@ -164,7 +166,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const player = playerCommands(world, work, feast, web, visits);
+  const player = playerCommands(world, work, feast, web, visits, beasts);
   const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -266,6 +268,7 @@ function gameSystems(
     readonly web: WebSystem;
     readonly wilds: WildSystem;
     readonly birds: BirdSystem;
+    readonly beasts: BeastParts;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -301,6 +304,7 @@ function gameSystems(
     inputs.web,
     inputs.wilds,
     inputs.birds,
+    ...inputs.beasts.systems,
     new RobberySystem(state.config.seed, new CalendarDays(inputs.calendar)),
     new SunChamberWorks(work.dig),
     ...work.systems,

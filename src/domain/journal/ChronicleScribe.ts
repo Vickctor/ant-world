@@ -37,6 +37,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   spider: 'garden',
   bird: 'garden',
   web: 'garden',
+  antlion: 'garden',
   wildFound: 'garden',
   wildOpened: 'garden',
   wildLoss: 'loss',
@@ -50,6 +51,7 @@ const KIND_CATEGORY: Readonly<Record<Exclude<ChronicleKind, 'stamp'>, ChronicleC
   snow: 'season',
   aphids: 'garden',
   aphidsEaten: 'loss',
+  ladybirdDriven: 'garden',
   aphidsGone: 'loss',
 };
 

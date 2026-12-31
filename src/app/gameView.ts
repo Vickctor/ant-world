@@ -1,9 +1,11 @@
+import { DIFFICULTIES } from '@content/balance/difficulty';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import { BASE_STEP_MS } from '@domain/sim/timing';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { GameContainer } from './GameContainer';
 import type { AntRideSources } from './scene/AntRide';
+import type { BeastSources } from './scene/beast/BeastLayer';
 import type { BirdSources } from './scene/bird/BirdLayer';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
@@ -27,6 +29,7 @@ const SEASON_QUERY = { type: 'Season' } as const;
 const WEB_QUERY = { type: 'Web' } as const;
 const FEATHER_QUERY = { type: 'Feather' } as const;
 const BIRD_QUERY = { type: 'Bird' } as const;
+const BEASTS_QUERY = { type: 'Beasts' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
 const WORKS_QUERY = { type: 'Works' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
@@ -59,7 +62,8 @@ export function gameView(
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
-    ...{ season: () => game.port.query(SEASON_QUERY), bird: birdOf(game) },
+    season: () => game.port.query(SEASON_QUERY),
+    ...{ bird: birdOf(game), beasts: beastsOf(game) },
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
     waste: () => game.port.query(WASTE_QUERY),
@@ -73,8 +77,7 @@ export function gameView(
     squads: game.squads.controller,
     guards: game.guards.controller,
     posts: () => game.port.query(SQUADS_QUERY)?.posts ?? [],
-    drawing: game.trails.controller,
-    trails: () => game.port.query(TRAILS_QUERY),
+    ...{ drawing: game.trails.controller, trails: () => game.port.query(TRAILS_QUERY) },
     dig: game.digging.controller,
     digging: () => game.port.query(DIGGING_QUERY),
     mound: () => game.port.query(MOUND_QUERY),
@@ -107,6 +110,12 @@ function birdOf({ port, snapshots, loop, sighting }: GameContainer): BirdSources
     simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
     sighting,
   };
+}
+
+/** Those that lie in wait and the ladybird (MV-04); where nobody dies, no ant is seen to. */
+function beastsOf({ port }: GameContainer): BeastSources {
+  const { difficulty } = port.query({ type: 'Game' });
+  return { info: () => port.query(BEASTS_QUERY), deadly: DIFFICULTIES[difficulty].huntKills };
 }
 
 /** The shaft's mouth as the slice is drawn: its middle at x = 0, its front at z = 0. */

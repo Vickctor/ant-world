@@ -7,6 +7,7 @@ import type { AppUi } from './appUi';
 import { useViewModel } from './hooks/useViewModel';
 import { t } from './i18n/t';
 import { EventColumn } from './screens/actions/EventColumn';
+import { BeastSection } from './screens/BeastSection';
 import { ChamberSuggestionCard } from './screens/ChamberSuggestionCard';
 import { DecisionNoteCard } from './screens/DecisionNoteCard';
 import { DepartureNotices } from './screens/DepartureNotices';
@@ -41,6 +42,7 @@ export function AppNews(props: {
       {journal?.storm && <StormSection storm={journal.storm} />}
       {journal?.feast && <FeastSection feast={journal.feast} />}
       {journal?.web && <WebSection web={journal.web} />}
+      {journal?.beasts && <BeastSection beasts={journal.beasts} />}
       {journal?.growth && <GrowthNews growth={journal.growth} />}
       {journal?.grounds && <GroundsNews grounds={journal.grounds} />}
       {journal?.wilds && <WildsNews wilds={journal.wilds} />}

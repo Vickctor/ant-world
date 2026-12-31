@@ -34,6 +34,8 @@ export const HU_CHRONICLE = {
       spider: 'Elment {name}, az egyik kedvenced: {days} napot élt, és elkapta egy pók.',
       wild: 'Elment {name}, az egyik kedvenced: {days} napot élt, és egy veszélyes erdőrészben veszett oda.',
       bird: 'Elment {name}, az egyik kedvenced: {days} napot élt, és felcsípte egy madár.',
+      antlion:
+        'Elment {name}, az egyik kedvenced: {days} napot élt, és egy hangyaleső tölcsérébe csúszott.',
       flood: 'Elment {name}, az egyik kedvenced: {days} napot élt, és vízbe fulladt.',
       farewell: '{name}, az egyik kedvenced, {days} nap után elbúcsúzott, és kisétált az erdőből.',
     },
@@ -50,6 +52,7 @@ export const HU_CHRONICLE = {
       spider: '{name} a pók áldozata lett.',
       wild: '{name} egy veszélyes erdőrészben veszett oda.',
       bird: '{name} egy madár csőrébe került.',
+      antlion: '{name} egy hangyaleső tölcsérébe csúszott.',
       flood: '{name} vízbe fulladt a felhőszakadásban.',
       farewell: '{name} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -92,6 +95,11 @@ export const HU_CHRONICLE = {
         'Egy pók hálót szőtt a hangyák útjára: {count} hangyát ijesztett haza, mielőtt továbbállt.',
       torn: 'A hangyáid lebontották az útjukra szőtt pókhálót.',
     },
+    antlion: {
+      none: 'A hangyák hangyaleső tölcsérére bukkantak, de egyikük sem veszett oda.',
+      caught: 'Egy hangyaleső ásott tölcsért a hangyák útja mellé: {count} hangyát fogott el.',
+      scared: 'Egy hangyaleső ásott tölcsért a hangyák útja mellé: {count} hangyát ijesztett haza.',
+    },
     wildFound: {
       rottenLog: 'A felderítők megtalálták egy korhadó rönk átjáróját.',
       sandSlope: 'A felderítők egy napos, homokos lejtőre bukkantak.',
@@ -121,7 +129,8 @@ export const HU_CHRONICLE = {
       none: 'Nagy lakoma hullott az erdőbe, de megromlott, mielőtt a hangyák hazahordhatták volna.',
     },
     huntLoss: 'Súlyos veszteség a vadászaton: {count} hangya odaveszett.',
-    aphidsEaten: 'Egy katicalárva nagyjából {count} levéltetvet evett meg.',
+    aphidsEaten: 'Egy katica nagyjából {count} levéltetvet evett meg.',
+    ladybirdDriven: 'A hangyák elkergettek egy katicát a levéltetvekről.',
     aphidsGone: 'Elpusztultak az utolsó levéltetvek egy növényen, csak petéik maradtak.',
     peak: 'A kolóniában először él egyszerre {count} dolgozó.',
     winterBegan: 'A kolónia telelni húzódott.',
@@ -158,6 +167,10 @@ export const HU_CHRONICLE = {
       'A pók a magányos hangyákra vadászik; a csapatban járókat és a bejárat környékét elkerüli. A „Mindenki haza” riadó véd ellene, egy legalább 8 fős osztag vagy őrhely pedig el is űzheti.',
     bird: 'A madár a tisztáson járó hangyákat szedi össze; a fészekbe nem jut be. A „Mindenki haza” riadó, az őrhelyek közelsége és a fedett út véd ellene. Amit elejt, azt a gyűjtők hazahordják.',
     web: 'A törpepók a fűszálak közé szövi a hálóját, és ragadós szálakat feszít a földhöz: ezeken akadnak fenn az arra járó hangyák. Kerülőút vagy kerülendő jelölés kivezeti belőle a gyűjtőket, egy legalább 8 fős osztag vagy őrhely pedig lebontja.',
+    antlion:
+      'A hangyaleső egy fátyolka-szerű rovar lárvája. A tölcsérét laza, száraz homokba ássa: a fala megcsúszik a hangya lába alatt. Kerülendő jelölés vagy másfelé rajzolt út megvédi a hangyákat, és az eső is tönkreteszi a csapdáját.',
+    ladybirdDriven:
+      'A levéltetveket fejő hangyák védik a telepet: aki a tetveket eszi, azt megtámadják. Őrhely a növény mellett állandó védelmet ad.',
     wildFound:
       'Vezess feromonutat az átjáróhoz, és a fejlesztések között elindíthatod a megnyitását.',
     wildOpened:
@@ -171,7 +184,7 @@ export const HU_CHRONICLE = {
     huntLoss:
       'Nagyobb osztag hamarabb legyűri a zsákmányt, és kevesebbet veszít. A támadás előtt a rovar fölé vitt mutató megmondja, mennyi az esély.',
     aphidsEaten:
-      'Egy osztag elkergeti a katicalárvát, ha még a látogatása elején ráküldöd. A telep magától visszanő, ha marad belőle elég.',
+      'Egy osztag elkergeti a katicát és a lárváját is, ha még a látogatása elején ráküldöd. A telep magától visszanő, ha marad belőle elég.',
     aphidsGone:
       'Tavasszal a petékből új telep kel ki. Addig ez a növény nem ad mézharmatot, ezért a téli készlet az őszi gyűjtésen múlik.',
     peak: 'Ennyi dolgozó még sosem élt egyszerre a kolóniában. A létszám a fészek helyéig nőhet.',

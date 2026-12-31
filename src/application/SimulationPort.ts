@@ -13,6 +13,7 @@ import type { Command } from '@domain/sim/Command';
 import type { GamePhase } from '@domain/time/GamePhase';
 import type { TimePolicy } from '@domain/time/TimePolicy';
 import type { AlarmInfo } from './alarmInfo';
+import type { BeastsInfo } from './beastInfo';
 import type { BirdInfo } from './birdInfo';
 import type { BroodInfo } from './broodInfo';
 import type { ChambersInfo } from './chamberInfo';
@@ -214,6 +215,8 @@ export type Query =
   /** What the bird's peck, its deed number `act`, goes for (MV-02). */
   | { readonly type: 'BirdAim'; readonly act: number }
   | { readonly type: 'Feather' }
+  /** Those that lie in wait for the ants, and the ladybird on the aphids (MV-04). */
+  | { readonly type: 'Beasts' }
   | { readonly type: 'Wilds' }
   | { readonly type: 'Works' }
   | { readonly type: 'Grounds' }
@@ -292,6 +295,8 @@ export interface QueryResults {
   readonly BirdAim: PeckAim | null;
   /** The feather a bird left on the clearing (MV-02); null for none. */
   readonly Feather: Feather | null;
+  /** A new object every time; null without a garden. */
+  readonly Beasts: BeastsInfo | null;
   /** The forest's special areas (M7-07), known or not; none without a garden. */
   readonly Wilds: readonly WildInfo[];
   /** The rampart and the depots (M8-03), a new object every time; null without a colony. */

@@ -1,3 +1,4 @@
+import type { SavedAmbushWatch } from '../ambush/Ambush';
 import type { SavedBirdWatch } from '../bird/BirdWatch';
 import type { SavedMoisture } from '../climate/Moisture';
 import type { SavedWeather } from '../climate/Weather';
@@ -21,6 +22,7 @@ import type { GuardData } from '../guard/Guards';
 import type { SavedChronicle } from '../journal/Chronicle';
 import type { SavedLabor } from '../labor/ColonyLabor';
 import type { ShareTable } from '../labor/WorkShares';
+import type { SavedLadybirdWatch } from '../ladybird/LadybirdWatch';
 import type { SavedMissions } from '../missions/MissionLog';
 import type { SavedDigging } from '../nest/NestDigging';
 import type { SavedShift } from '../notes/TemporaryDirectives';
@@ -55,7 +57,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 77;
+export const SAVE_SCHEMA_VERSION = 78;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -204,6 +206,9 @@ export interface SavedWorld {
   readonly wilds: readonly SavedWild[] | null;
   /** The birds' visits (MV-02, schema 77); null without a garden, or in older saves. */
   readonly birds: SavedBirdWatch | null;
+  /** Those that lie in wait, and the ladybirds (MV-04, schema 78); null as above. */
+  readonly ambushes: SavedAmbushWatch | null;
+  readonly ladybirds: SavedLadybirdWatch | null;
   /** The rampart and the depots (M8-03, schema 73); null without a colony, or in older saves. */
   readonly works: SavedWorks | null;
   /** The debug panel's date shift (M4-01, schema 43); null without a garden. */

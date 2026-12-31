@@ -49,6 +49,7 @@ export function drawMinimap(
   if (vm.spider) dot(ctx, u(vm.spider.x), v(vm.spider.z), 3, LOOK.insect);
   for (const { x, z } of vm.passages) ring(ctx, u(x), v(z), 2.5, LOOK.passage);
   if (vm.web) cross(ctx, u(vm.web.x), v(vm.web.z), 3, LOOK.insect);
+  for (const { x, z } of vm.ambushes) ring(ctx, u(x), v(z), 2.5, LOOK.insect);
   for (const post of vm.posts) square(ctx, u(post.x), v(post.z), 4, LOOK.post);
   for (const squad of vm.squads) {
     const colour = LOOK.squads[(squad.slot - 1) % LOOK.squads.length] ?? LOOK.camera;

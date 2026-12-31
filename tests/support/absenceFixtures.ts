@@ -38,6 +38,7 @@ export function absence(changes: Partial<AbsenceRecord> = {}): AbsenceRecord {
       flood: 0,
       wild: 0,
       bird: 0,
+      antlion: 0,
       farewell: 0,
     },
     familiar: [7],

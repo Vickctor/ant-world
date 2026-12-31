@@ -211,6 +211,9 @@ interface Expected {
   readonly wilds?: readonly object[] | null;
   /** From schema 77 (MV-02): the birds' visits; an older garden reckoned with none. */
   readonly birds?: object | null;
+  /** From schema 78 (MV-04): those that lie in wait and the ladybirds; none came before. */
+  readonly ambushes?: object | null;
+  readonly ladybirds?: object | null;
   /** From schema 73 (M8-03): the earthworks, the second entrance from 74; older ones built none. */
   readonly works?: object | null;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
@@ -317,7 +320,7 @@ function absenceOf(expected: Expected): unknown {
     soilMm3: 0,
     rules: [],
     ...last,
-    departed: { fight: 0, spider: 0, flood: 0, wild: 0, bird: 0, ...departed },
+    departed: { fight: 0, spider: 0, flood: 0, wild: 0, bird: 0, antlion: 0, ...departed },
     weatherHours: { snow: 0, ...weatherHours },
   };
 }
@@ -730,6 +733,11 @@ describe('golden saves', () => {
     expect(game.world.wilds).toEqual(expected.wilds ?? (expected.story ? [] : null));
     const noBirds = game.world.story ? { seenTo: null, visit: null, caught: 0 } : null;
     expect(game.world.birds).toEqual(expected.birds ?? noBirds);
+    const garden = game.world.story !== null;
+    const noAmbushes = garden ? { nextId: 1, seenTo: null, nextAt: {}, list: [] } : null;
+    expect(game.world.ambushes).toEqual(expected.ambushes ?? noAmbushes);
+    const noLadybirds = garden ? { slot: null, nextId: 1, guest: null } : null;
+    expect(game.world.ladybirds).toEqual(expected.ladybirds ?? noLadybirds);
     const unbuilt = { rampart: null, depots: [], robbedDay: null, secondEntrance: null };
     const works = expected.colony ? { ...unbuilt, ...expected.works } : null;
     expect(game.world.works).toEqual(works);

@@ -1,11 +1,13 @@
 import {
   float,
   length,
+  max,
   modelWorldMatrix,
   positionLocal,
   positionWorld,
   sin,
   smoothstep,
+  step,
   texture,
   uniform,
   vec2,
@@ -20,6 +22,7 @@ import {
   RedFormat,
   UnsignedByteType,
   Vector2,
+  Vector4,
 } from 'three/webgpu';
 import { PARTING_CELL_MM, PARTING_CELLS, type PartingField } from '../garden/partingField';
 
@@ -40,6 +43,11 @@ const TREAD_MM = { full: 9, none: 34 } as const;
 const GUST_MM = { full: 30, none: 210 } as const;
 /** They lift a fallen leaf this much (mm). */
 const LEAF_UP_MM = 7;
+/** So many pits in the ground at most, and what lies in one up to this high goes under (mm). */
+const PITS = 2;
+const SWALLOWED_MM = { full: 22, none: 34 } as const;
+/** So deep that nothing of it shows (mm). */
+const UNDER_MM = 60;
 /** They keep this share of their height, clear of the soil. */
 const PRESSED_SHARE = 0.06;
 
@@ -60,6 +68,8 @@ export class GrassParting {
   readonly #tread = uniform(0);
   readonly #gust = uniform(0);
   readonly #gustS = uniform(0);
+  /** The antlions' pits (MV-04): x, z, radius (mm, 0: none), the ground's height there. */
+  readonly #pits = Array.from({ length: PITS }, () => uniform(new Vector4()));
   #empty = true;
   #field: PartingField | null = null;
 
@@ -126,6 +136,31 @@ export class GrassParting {
     const lean = blown.add(trodden).min(1.1).mul(blade.y);
     const out = away.div(far).mul(lean);
     return vec3(blade.x.add(out.x), blade.y.sub(lean.mul(0.45)), blade.z.add(out.y)) as Vec3;
+  }
+
+  /** Clears pit number `k` of what lies there: the larva throws it out. `radiusMm` 0: no pit. */
+  dig(k: number, x: number, y: number, z: number, radiusMm: number): void {
+    this.#pits[k]?.value.set(x, z, radiusMm, y);
+  }
+
+  /** How far (mm, in the world) a vertex goes down for a pit. */
+  #swallowed(world: Node<'vec4'>): Num {
+    let share = float(0) as Num;
+    for (const pit of this.#pits) {
+      const off = length(vec2(world.x, world.z).sub(pit.xy));
+      const edge = pit.z.max(1);
+      const inside = smoothstep(edge, edge.mul(0.86), off).mul(step(0.5, pit.z));
+      const low = smoothstep(SWALLOWED_MM.none, SWALLOWED_MM.full, world.y.sub(pit.w));
+      share = max(share, inside.mul(low)) as Num;
+    }
+    return share.mul(UNDER_MM) as Num;
+  }
+
+  /** `at` (a vertex, in its own place) sunk where a pit is dug. */
+  overPits(at: Vec3): Vec3 {
+    const world = modelWorldMatrix.mul(vec4(at, 1)) as Node<'vec4'>;
+    const scale = length(modelWorldMatrix.mul(vec4(0, 1, 0, 0)).xyz);
+    return at.sub(vec3(0, this.#swallowed(world).div(scale), 0)) as Vec3;
   }
 
   /** How much of a leaf lying here is left out (0 … 1), for it covers an ant. */

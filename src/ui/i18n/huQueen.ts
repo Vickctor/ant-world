@@ -140,6 +140,7 @@ export const HU_QUEEN = {
     spider: '{name} királynőt elkapta egy pók ({ago}).',
     wild: '{name} királynő egy veszélyes erdőrészben veszett oda ({ago}).',
     bird: '{name} királynőt felcsípte egy madár ({ago}).',
+    antlion: '{name} királynő egy hangyaleső tölcsérébe csúszott ({ago}).',
     flood: '{name} királynő vízbe fulladt ({ago}).',
     farewell: '{name} királynő elbúcsúzott ({ago}).',
     today: 'ma',

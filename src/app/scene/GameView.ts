@@ -141,6 +141,7 @@ export class GameView {
         moisture: this.#input.moisture,
         waste: this.#input.waste,
         ...{ web: this.#input.web, wilds: this.#input.wilds, bird: this.#input.bird },
+        beasts: this.#input.beasts,
         works: this.#input.works.info,
         brood: this.#input.brood,
         chambers: this.#input.stores,

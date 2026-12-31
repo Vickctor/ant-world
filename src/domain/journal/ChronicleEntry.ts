@@ -23,6 +23,7 @@ export const CHRONICLE_KINDS = [
   'spider',
   'bird',
   'web',
+  'antlion',
   'wildFound',
   'wildOpened',
   'wildLoss',
@@ -36,6 +37,7 @@ export const CHRONICLE_KINDS = [
   'snow',
   'aphids',
   'aphidsEaten',
+  'ladybirdDriven',
   'aphidsGone',
 ] as const;
 export type ChronicleKind = (typeof CHRONICLE_KINDS)[number];

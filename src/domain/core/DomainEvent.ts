@@ -1,3 +1,4 @@
+import type { AmbushKind } from '../ambush/Ambush';
 import type { WeatherKind } from '../climate/Weather';
 import type { Caste } from '../colony/Ant';
 import type { DepartureCause } from '../colony/Departed';
@@ -115,6 +116,44 @@ export type DomainEvent =
   | { readonly type: 'BirdStruck'; readonly antId: number; readonly killed: boolean }
   /** The hungry bird flew off, `caught` ants later. */
   | { readonly type: 'BirdLeft'; readonly id: number; readonly caught: number }
+  /** The ants came upon one that lies in wait for them (MV-04). */
+  | {
+      readonly type: 'AmbushFound';
+      readonly id: number;
+      readonly kind: AmbushKind;
+      readonly x: number;
+      readonly z: number;
+    }
+  /** Ant `antId` came within its reach: it got away, or was `caught`, and `killed` where ants die. */
+  | {
+      readonly type: 'AmbushStruck';
+      readonly id: number;
+      readonly kind: AmbushKind;
+      readonly x: number;
+      readonly z: number;
+      readonly antId: number;
+      readonly caught: boolean;
+      readonly killed: boolean;
+    }
+  /** It went away, `caught` ants later; `known`: the colony knew of it. */
+  | {
+      readonly type: 'AmbushGone';
+      readonly id: number;
+      readonly kind: AmbushKind;
+      readonly caught: number;
+      readonly known: boolean;
+      readonly killed: boolean;
+    }
+  /** A grown ladybird flew to plant `plant`'s aphids (MV-04). */
+  | { readonly type: 'LadybirdCame'; readonly id: number; readonly plant: number }
+  /** It flew off, having eaten so many; `driven`: the ants drove it off. */
+  | {
+      readonly type: 'LadybirdLeft';
+      readonly id: number;
+      readonly plant: number;
+      readonly eaten: number;
+      readonly driven: boolean;
+    }
   /** The player's alarm ran out by itself: the ants go out again (MS-11). */
   | { readonly type: 'AlarmOver' }
   /** The entrance is filled with soil: nothing gets in (MS-07). */

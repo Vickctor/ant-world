@@ -41,6 +41,8 @@ export interface MinimapViewModel extends MinimapLayout {
   readonly spider: { readonly x: number; readonly z: number } | null;
   /** The web across the ants' way (M7-06), or null. */
   readonly web: { readonly x: number; readonly z: number } | null;
+  /** Those known to lie in wait for the ants (MV-04). */
+  readonly ambushes: readonly { readonly x: number; readonly z: number }[];
   /** The known passages of the special areas (M7-07). */
   readonly passages: readonly { readonly x: number; readonly z: number }[];
   /** The known foraging areas (MJ-01): their middles, side and richness, and the chosen one. */
@@ -102,6 +104,7 @@ export class MinimapPresenter extends Presenter<MinimapViewModel> {
       insects,
       spider,
       web: web && { x: web.x, z: web.z },
+      ambushes: (port.query({ type: 'Beasts' })?.ambushes ?? []).filter(({ known }) => known),
       passages: (port.query({ type: 'Wilds' }) ?? []).flatMap((w) => (w.found ? [w.passage] : [])),
       grounds: port.query({ type: 'Grounds' }),
       squads: squads.squads.map(({ slot, x, z }) => ({ slot, x, z })),
@@ -144,6 +147,7 @@ const EMPTY = {
   insects: [],
   spider: null,
   web: null,
+  ambushes: [],
   passages: [],
   grounds: null,
   squads: [],

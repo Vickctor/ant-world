@@ -20,6 +20,7 @@ export type SlowReason =
   | 'storm'
   | 'feast'
   | 'web'
+  | 'ambush'
   | 'bird';
 
 export interface SpeedViewModel {
@@ -97,6 +98,9 @@ export class SpeedPresenter extends Presenter<SpeedViewModel> {
       }),
       port.on('WebSpun', () => {
         this.#pending ??= 'web';
+      }),
+      port.on('AmbushFound', () => {
+        this.#pending ??= 'ambush';
       }),
       port.on('FeastFallen', () => {
         this.#pending ??= 'feast';

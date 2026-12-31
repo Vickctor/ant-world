@@ -66,6 +66,18 @@ export class AntsAt {
     return null;
   }
 
+  /** Whether any ant at all is within `nearMm` of `spot` now: it sees what is there. */
+  anyNear({ labor }: SimState, spot: Spot, nearMm: number): boolean {
+    if (!labor) return false;
+    const { agents, moves } = labor;
+    for (let i = 0; i < agents.count; i++) {
+      if (moves.region[i] !== REGION_SURFACE) continue;
+      moves.position(i, this.#at, 0);
+      if (this.#gap(spot) <= nearMm) return true;
+    }
+    return false;
+  }
+
   /** How far the position just read is from `spot` (mm). */
   #gap({ x, z }: Spot): number {
     return Math.hypot((this.#at[0] ?? 0) - x, (this.#at[2] ?? 0) - z);

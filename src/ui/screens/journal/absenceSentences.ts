@@ -16,6 +16,7 @@ const DEATH_CAUSES: readonly DeathCause[] = [
   'flood',
   'wild',
   'bird',
+  'antlion',
 ];
 
 /**

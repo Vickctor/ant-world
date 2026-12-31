@@ -35,6 +35,7 @@ import { useViewModel } from './hooks/useViewModel';
 import { AlarmBanner } from './screens/AlarmBanner';
 import { AntModeHud, type AntModeProps } from './screens/AntModeHud';
 import type { ActionsProps } from './screens/actions/actionsProps';
+import type { BeastSectionProps } from './screens/BeastSection';
 import { BuildingsSheet } from './screens/buildings/BuildingsSheet';
 import { CatchUpNotice } from './screens/CatchUpNotice';
 import type { ChamberCardProps } from './screens/ChamberCard';
@@ -157,6 +158,8 @@ export interface AppProps {
     readonly feast?: FeastSectionProps['feast'];
     /** The web spider's (M7-06). */
     readonly web?: WebSectionProps['web'];
+    /** Those that lie in wait, and the ladybird (MV-04). */
+    readonly beasts?: BeastSectionProps['beasts'];
     /** The forest's special areas (M7-07). */
     readonly wilds?: WildsProps['wilds'];
     /** The foraging grounds (MJ-01). */

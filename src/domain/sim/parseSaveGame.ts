@@ -1,3 +1,4 @@
+import { parseAmbushes } from '../ambush/parseSavedAmbushes';
 import { parseBirds } from '../bird/parseSavedBirds';
 import { parseRules } from '../colonyRules/parseSavedRules';
 import type { RngState } from '../core/Rng';
@@ -6,6 +7,7 @@ import { parseRescue, parseSeal } from '../entrance/parseSavedSeal';
 import { parseGuard } from '../guard/parseSavedGuard';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isCrewTable, isShareTable } from '../labor/WorkShares';
+import { parseLadybirds } from '../ladybird/parseSavedLadybirds';
 import { NEST_STARTS } from '../nest/NestStart';
 import { parseDigging } from '../nest/parseSavedDigging';
 import { parseShift } from '../notes/parseSavedShift';
@@ -88,6 +90,8 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       webs: parseWebs(world.webs ?? null),
       wilds: parseWilds(world.wilds ?? null),
       birds: parseBirds(world.birds ?? null),
+      ambushes: parseAmbushes(world.ambushes ?? null),
+      ladybirds: parseLadybirds(world.ladybirds ?? null),
       works: parseWorks(world.works ?? null),
       moisture: parseMoisture(world.moisture),
       day: parseDay(world.day),

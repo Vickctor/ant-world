@@ -13,7 +13,7 @@ import type { SaveGame } from '@domain/sim/SaveGame';
 import type { Simulation } from '@domain/sim/Simulation';
 import { Passages } from '@domain/wilds/passages';
 import { gardenGuest } from './alarmInfo';
-import { type BirdAnswers, isBirdQuery } from './birdInfo';
+import { type BirdAnswers, type BirdQuery, isBirdQuery } from './birdInfo';
 import { feastInfo } from './feastInfo';
 import { groundsInfo } from './groundsInfo';
 import type { PlayerAnswers } from './playerInfo';
@@ -216,9 +216,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#events.flush();
   }
 
-  #answer(
-    query: Exclude<Query, { readonly type: 'Bird' | 'BirdAim' | 'Feather' }>,
-  ): QueryResults[Query['type']] {
+  #answer(query: Exclude<Query, BirdQuery>): QueryResults[Query['type']] {
     const sim = this.#simulation;
     if (query.type === 'FoodItem') return this.#sight.foodItem(sim, query.id);
     switch (query.type) {

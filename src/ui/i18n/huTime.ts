@@ -16,6 +16,7 @@ export const HU_TIME = {
     hunt: 'az osztagod támad',
     spider: 'pók jár az erdőben',
     bird: 'éhes madár köröz a tisztás fölött',
+    ambush: 'a hangyák egy lesben álló állatra bukkantak',
     storm: 'felhőszakadás közeleg',
     web: 'pókháló zárja el a hangyák útját',
     feast: 'lakoma hullott az erdőbe',

@@ -1,4 +1,5 @@
 import { rescueDepth } from '@app/sealParts';
+import { NO_AMBUSH_HANDLERS } from '@domain/ambush/ambushCommandHandlers';
 import { NO_BIRD_HANDLERS } from '@domain/bird/birdCommandHandlers';
 import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
 import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
@@ -15,6 +16,7 @@ import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import { NO_LADYBIRD_HANDLERS } from '@domain/ladybird/ladybirdCommandHandlers';
 import { NO_MISSION_HANDLERS } from '@domain/missions/missionCommandHandlers';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
@@ -88,6 +90,8 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     webs: null,
     wilds: null,
     birds: null,
+    ambushes: null,
+    ladybirds: null,
     works: null,
     moisture: null,
     day: null,
@@ -143,6 +147,7 @@ export function testCommandHandlers() {
     ...NO_GUARD_HANDLERS,
     ...NO_PLAYER_HANDLERS,
     ...NO_PREY_HANDLERS,
+    ...{ ...NO_AMBUSH_HANDLERS, ...NO_LADYBIRD_HANDLERS },
     ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS, ...NO_LEVELS },
     ...NO_DIG_HANDLERS,
     ...WEATHER_COMMAND_HANDLERS,

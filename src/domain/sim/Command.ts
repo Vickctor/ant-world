@@ -1,3 +1,4 @@
+import type { AmbushKind } from '../ambush/Ambush';
 import type { WeatherKind } from '../climate/Weather';
 import type { BroodStage } from '../colony/Brood';
 import type { RationLevel } from '../colony/Rationing';
@@ -60,6 +61,9 @@ export type Command =
   | { readonly type: 'DebugSpinWeb' }
   /** Debug (MV-01): a bird comes to the clearing now, a `hungry` one after the ants (MV-02). */
   | { readonly type: 'DebugCallBird'; readonly hungry?: boolean }
+  /** One that lies in wait for the ants comes now; a ladybird flies to the aphids (MV-04). */
+  | { readonly type: 'DebugCallAmbush'; readonly kind: AmbushKind }
+  | { readonly type: 'DebugCallLadybird' }
   /** The ants know the passages of the special areas (M7-07). */
   | { readonly type: 'DebugFindWilds' }
   /** Debug (M1-10): `mg` of waste turns up in the nest, so the cleaning can be tried. */

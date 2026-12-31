@@ -14,7 +14,7 @@ const DARTER: Vec3 = [0.55, 0.06, 0.02];
 const WINGLET_SIDES = 12;
 
 /** A clear wing: a flat oval from the body out, `long` to the side and `broad` ahead (mm). */
-function clearWing(
+export function clearWing(
   mesh: CritterMesh,
   side: -1 | 1,
   { x, y, long, broad, back }: Readonly<Record<'x' | 'y' | 'long' | 'broad' | 'back', number>>,

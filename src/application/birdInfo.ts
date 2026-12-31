@@ -3,6 +3,7 @@ import type { BirdVisit } from '@domain/bird/BirdVisit';
 import type { BirdVisits, Feather } from '@domain/bird/BirdVisits';
 import type { SimState } from '@domain/sim/SimState';
 import type { BirdDanger } from './alarmInfo';
+import { type BeastsInfo, beastsInfo } from './beastInfo';
 import type { Query } from './SimulationPort';
 
 /** The bird on the clearing (MV-01), or the hungry one flying over it (MV-02): all it will do. */
@@ -12,7 +13,8 @@ export interface BirdInfo {
   readonly beganAtSimMs: number;
 }
 
-type BirdQuery = Extract<Query, { type: 'Bird' | 'BirdAim' | 'Feather' }>;
+/** The queries about the forest's visitors: the birds, and the beasts (MV-04). */
+export type BirdQuery = Extract<Query, { type: 'Bird' | 'BirdAim' | 'Feather' | 'Beasts' }>;
 
 /** What the port tells of the birds. */
 export class BirdAnswers {
@@ -26,8 +28,9 @@ export class BirdAnswers {
     this.#state = state;
   }
 
-  answer(query: BirdQuery): BirdInfo | PeckAim | Feather | null {
+  answer(query: BirdQuery): BirdInfo | PeckAim | Feather | BeastsInfo | null {
     const { clock } = this.#state;
+    if (query.type === 'Beasts') return beastsInfo(this.#state);
     if (query.type === 'Feather') return this.#visits.featherAt(clock.worldMs);
     const visit = this.#visits.near(clock.worldMs);
     if (!visit) return null;
@@ -46,7 +49,9 @@ export class BirdAnswers {
   }
 }
 
-/** Whether `query` is one of the birds'. */
+const TYPES: readonly Query['type'][] = ['Bird', 'BirdAim', 'Feather', 'Beasts'];
+
+/** Whether `query` is one of the birds' or the beasts'. */
 export function isBirdQuery(query: Query): query is BirdQuery {
-  return query.type === 'Bird' || query.type === 'BirdAim' || query.type === 'Feather';
+  return TYPES.includes(query.type);
 }

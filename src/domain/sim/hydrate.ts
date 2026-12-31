@@ -12,6 +12,7 @@ import { YEAR_BALANCE } from '@content/balance/yearGoals';
 import { FOREST } from '@content/blueprints/forest';
 import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
+import { AmbushWatch } from '../ambush/Ambush';
 import { BirdWatch } from '../bird/BirdWatch';
 import { Moisture } from '../climate/Moisture';
 import { Weather } from '../climate/Weather';
@@ -39,6 +40,7 @@ import { GrowthLevels } from '../growth/GrowthLevels';
 import { Guards } from '../guard/Guards';
 import { Chronicle } from '../journal/Chronicle';
 import { WorkShares } from '../labor/WorkShares';
+import { LadybirdWatch } from '../ladybird/LadybirdWatch';
 import { MissionLog } from '../missions/MissionLog';
 import { NestDigging } from '../nest/NestDigging';
 import { startBlueprint } from '../nest/NestStart';
@@ -134,12 +136,14 @@ export function forageGrounds(
 /** The great events, the webs and the special areas; none in older saves: a garden gets new ones. */
 function restoreForest(
   world: SaveGame['world'],
-): Pick<SimState, 'story' | 'webs' | 'wilds' | 'birds' | 'works'> {
+): Pick<SimState, 'story' | 'webs' | 'wilds' | 'birds' | 'ambushes' | 'ladybirds' | 'works'> {
   return {
     story: world.story ? new Story(world.story) : null,
     webs: world.webs ? new WebWatch(world.webs) : null,
     wilds: world.wilds ? new Wilds(world.wilds) : null,
     birds: world.birds ? new BirdWatch(world.birds) : null,
+    ambushes: world.ambushes ? new AmbushWatch(world.ambushes) : null,
+    ladybirds: world.ladybirds ? new LadybirdWatch(world.ladybirds) : null,
     works: world.works ? new Earthworks(world.works, WORKS_BALANCE, FOREST.entrance) : null,
   };
 }
