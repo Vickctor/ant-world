@@ -25,6 +25,8 @@ const RETARGET_MM = 8;
 const SPREAD_RAD = 2.8;
 /** Room (mm) to step to a place of its own at the insect's side. */
 const STEP_IN_MM = 5;
+/** It bites from its place, unless the insect moved this much farther off meanwhile (mm). */
+const SLACK_MM = 0.4;
 /** How long an ant on the ring waits before it looks again (ms). */
 const WAIT_MS = [400, 1_200] as const;
 
@@ -74,7 +76,7 @@ export class Hunting implements Errand {
       kit.abort(i);
       return 0;
     }
-    if (step === STEP_SEIZE) return this.#stepIn(i, budget);
+    if (step === STEP_SEIZE) return this.#stepIn(i, budget, prey, ctx);
     if (squad.attacking && this.#gap(i, prey, ctx) <= this.#reach(prey) + STEP_IN_MM) {
       this.#seize(i, prey);
       return 0;
@@ -187,12 +189,22 @@ export class Hunting implements Errand {
     const cells = cellsUnder(places, this.#surface, (moves.region[i] ?? 0) as RegionId);
     const cell = cells.nearestWalkable(toX, toZ, 1);
     if (cell >= 0) moves.aimAt(i, cell, toX, toZ);
+    // No place to step to: it bites from where it stands.
+    else this.#kit.work(i, STEP_FIGHT, this.#balance.holdMs);
   }
 
-  #stepIn(i: number, budget: number): number {
+  /**
+   * To its place at the insect's side, and after one that stirred on a little meanwhile. One that
+   * ran clear away is held all the same: a beetle is faster than they are, and only so is it
+   * ever stopped; the ant lets go in a moment (`finish`) and catches up.
+   */
+  #stepIn(i: number, budget: number, prey: Prey, ctx: BrainContext): number {
     const { moves } = this.#kit;
     if (moves.hasTarget(i)) moves.move(i, budget);
-    if (!moves.hasTarget(i)) this.#kit.work(i, STEP_FIGHT, this.#balance.holdMs);
+    if (moves.hasTarget(i)) return 1;
+    const off = this.#gap(i, prey, ctx) - this.#reach(prey);
+    if (off > SLACK_MM && off <= STEP_IN_MM) this.#seize(i, prey);
+    else this.#kit.work(i, STEP_FIGHT, this.#balance.holdMs);
     return 1;
   }
 }
