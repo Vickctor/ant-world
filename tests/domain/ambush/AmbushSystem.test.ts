@@ -3,6 +3,7 @@ import { DIFFICULTIES } from '@content/balance/difficulty';
 import { AmbushWatch } from '@domain/ambush/Ambush';
 import { AmbushSystem } from '@domain/ambush/AmbushSystem';
 import { AntlionHabit } from '@domain/ambush/AntlionHabit';
+import { WaysidePlaces } from '@domain/ambush/LurkPlaces';
 import { parseAmbushes } from '@domain/ambush/parseSavedAmbushes';
 import type { WeatherKind } from '@domain/climate/Weather';
 import { StateHasher } from '@domain/core/StateHasher';
@@ -69,7 +70,10 @@ function setup(options: Options = {}) {
     habits: [
       new AntlionHabit({
         ...{ seed: 5, seasons: { seasonAt: () => season }, balance: ANTLION_BALANCE },
-        ...{ routes: { ways: () => [WAY] }, isLoose: () => loose, entrance: { x: 0, z: 0 } },
+        places: new WaysidePlaces({
+          ...{ routes: { ways: () => [WAY] }, isFit: () => loose, balance: ANTLION_BALANCE },
+          entrance: { x: 0, z: 0 },
+        }),
       }),
     ],
   });

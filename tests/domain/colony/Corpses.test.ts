@@ -40,6 +40,8 @@ describe('Corpses', () => {
       'wild',
       'bird',
       'antlion',
+      'toad',
+      'lizard',
     ]);
   });
 

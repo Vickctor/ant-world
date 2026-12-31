@@ -19,6 +19,14 @@ export const HU_LOSSES = {
     text: 'A homok épp olyan meredeken áll a tölcsér falában, hogy a hangya súlya alatt megcsússzon. A lárva a feje egy rántásával homokot dob rá, és az visszasodorja. Kísérletben a csapdaállkapcsú hangyák több mint fele mégis kimenekült a tölcsérből.',
     source: 'Larabee és Suarez (2015), PLOS ONE 10: e0124871',
   },
+  toad: {
+    text: 'A varangy csak azt veszi észre, ami mozog, a hangyák pedig sorban járnak el előtte. Tavasszal elütött varangyok beleiben a zsákmány harmada, máshol háromnegyede hangya volt.',
+    source: 'Kolenda és mtsai (2019), European Journal of Wildlife Research',
+  },
+  lizard: {
+    text: 'A felmelegedett gyík gyorsabban lecsap, mint ahogy a hangya kitérhetne. Ritkán teszi: az Olasz-Alpokban a gyíkok feltűnően kerülték a hangyákat, pedig bőven volt belőlük.',
+    source: 'Crovetto és Salvidio (2013), Folia Zoologica',
+  },
   rottenLog: {
     text: 'A százlábú a kéreg alatt lapul, és tapintással találja meg a zsákmányát; aki egyedül téved elé, azt elkapja. A barna százlábú apró gerinctelenekre vadászik, és épp a korhadó fa alatt él.',
     source: 'Wikipedia: Lithobius forficatus; Nature 156 (1945)',

@@ -12,11 +12,14 @@ export const DEATH_CAUSES = [
   'wild',
   'bird',
   'antlion',
+  'toad',
+  'lizard',
 ] as const;
 /**
  * What an ant died of (M2-03, ADR-0035); in a fight with an insect since MS-09, caught by a
  * spider since MS-11, drowned in a cloudburst since M5-03a,
- * picked up by a bird since MV-02, slipped into an antlion's pit since MV-04.
+ * picked up by a bird since MV-02, slipped into an antlion's pit since MV-04, snapped up by a toad or a
+ * lizard since MV-05.
  */
 export type DeathCause = (typeof DEATH_CAUSES)[number];
 

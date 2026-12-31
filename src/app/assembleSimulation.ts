@@ -147,8 +147,8 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const feast = feastSystem(world, calendar, spawner, prey.visits);
   const web = webSystem(world, work, new CalendarDays(calendar));
   const wilds = wildSystem(world, spawner, work.planner, new CalendarDays(calendar));
-  const birds = birdSystem(world, visits, spawner, work);
-  const beasts = beastParts(world, work, new CalendarDays(calendar));
+  const beasts = beastParts(world, work, calendar, spawner);
+  const birds = birdSystem(world, visits, beasts.leaver, work);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
@@ -175,7 +175,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
-  const answers = birdAnswers(visits, birds, state);
+  const answers = birdAnswers(visits, birds, beasts.roams, state);
   const port = new LocalSimulationPort(simulation, events, { ...parts, birds: answers });
   return { simulation, port, prey };
 }
@@ -303,6 +303,7 @@ function gameSystems(
     inputs.prey.spider,
     inputs.web,
     inputs.wilds,
+    inputs.beasts.roamers,
     inputs.birds,
     ...inputs.beasts.systems,
     new RobberySystem(state.config.seed, new CalendarDays(inputs.calendar)),

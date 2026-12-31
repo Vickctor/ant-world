@@ -114,6 +114,7 @@ function DebugSide({ game, onDebugColony, frameCost, antEye }: GameScreenProps) 
         beasts={{
           read: () => game.port.query({ type: 'Beasts' }),
           lookAt: (x, z, nearMm) => game.minimap.camera.lookAt(x, z, nearMm),
+          lookAtGuest: () => game.sighting.look(),
         }}
       />
     </Suspense>

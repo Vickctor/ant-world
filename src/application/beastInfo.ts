@@ -17,6 +17,9 @@ export interface AmbushInfo {
   /** The ants that came within its reach, and those of them it caught. */
   readonly tries: number;
   readonly caught: number;
+  /** Garden time since it came (ms), and where the last ant it struck at was (mm). */
+  readonly hereMs: number;
+  readonly aim: { readonly x: number; readonly z: number } | null;
   /** An avoid mark leads the ants round it. */
   readonly avoided: boolean;
 }
@@ -48,9 +51,11 @@ export function beastsInfo({
   const guest = ladybirds.guest;
   const foot = guest && FOREST.plants[guest.plant];
   return {
-    ambushes: ambushes.list.map(({ id, kind, x, z, known, brokenUntil, tries, caught }) => ({
+    ambushes: ambushes.list.map(({ id, kind, x, z, known, since, brokenUntil, tries, caught }) => ({
       ...{ id, kind, x, z, known, tries, caught },
       dug: Math.max(0, 1 - Math.max(0, brokenUntil - clock.worldMs) / digMs),
+      hereMs: clock.worldMs - since,
+      aim: ambushes.aim?.id === id ? { x: ambushes.aim.x, z: ambushes.aim.z } : null,
       avoided: marks?.covers('avoid', x, z) ?? false,
     })),
     ladybird:

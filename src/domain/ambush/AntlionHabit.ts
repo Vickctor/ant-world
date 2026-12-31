@@ -1,23 +1,19 @@
 import type { Weather } from '../climate/Weather';
 import { drawRng } from '../core/drawRng';
 import { hashString } from '../core/hash';
-import type { SeededRng } from '../core/SeededRng';
 import { MS_PER_HOUR } from '../core/units';
 import type { SimState } from '../sim/SimState';
-import type { Spot } from '../squad/AntsAt';
 import { isWeak } from '../story/storyDraws';
 import type { SeasonOf } from '../time/Season';
-import { alongWay, type Way } from '../web/WebRoutes';
 import type { AmbushWatch, SavedAmbush } from './Ambush';
 import type { AmbushHabit, StrikeBalance } from './AmbushHabit';
+import type { LurkPlaces, WaysideBalance } from './LurkPlaces';
 
 const PLACE_SALT = hashString('antlion-place');
 const GAP_SALT = hashString('antlion-gap');
-/** Places tried when one digs in; from half of them on, any dry place round the nest will do. */
-const ATTEMPTS = 400;
 
 /** The antlion's numbers (content/balance/ambush.ts); times are the garden's, distances mm. */
-export interface AntlionBalance {
+export interface AntlionBalance extends WaysideBalance {
   readonly strike: StrikeBalance;
   readonly minWorkers: number;
   readonly most: number;
@@ -30,22 +26,13 @@ export interface AntlionBalance {
   readonly staysMs: number;
   /** The pit takes this long to dig, and as long again after every rain. */
   readonly digMs: number;
-  /** It digs near the ants' way: where along it, and how far from its middle. */
-  readonly along: readonly [number, number];
-  readonly asideMm: readonly [number, number];
-  /** How far from the nest it digs with no way to dig at. */
-  readonly roundMm: readonly [number, number];
-  /** It keeps so far from the entrance, and from the others' pits. */
-  readonly clear: { readonly entranceMm: number; readonly pitMm: number };
 }
 
 export interface AntlionParts {
   readonly seed: number;
   readonly seasons: SeasonOf;
-  readonly routes: { ways(state: SimState): readonly Way[] };
-  /** Whether the soil is bare, dry and loose at (x, z), with room for a pit. */
-  readonly isLoose: (x: number, z: number) => boolean;
-  readonly entrance: Spot;
+  /** Where the soil is bare, dry and loose, with room for a pit. */
+  readonly places: LurkPlaces;
   readonly balance: AntlionBalance;
 }
 
@@ -80,8 +67,8 @@ export class AntlionHabit implements AmbushHabit {
   }
 
   come(state: SimState, watch: AmbushWatch): Omit<SavedAmbush, 'id'> | null {
-    const { balance } = this.#parts;
-    const spot = this.#place(state, watch);
+    const { balance, places, seed } = this.#parts;
+    const spot = places.find(state, watch, drawRng(PLACE_SALT, seed, watch.nextId));
     if (!spot) return null;
     const now = state.clock.worldMs;
     watch.nextAt.antlion = now + this.#gap(watch.nextId, balance.gapMs);
@@ -104,42 +91,6 @@ export class AntlionHabit implements AmbushHabit {
   #gap(id: number, [from, to]: readonly [number, number]): number {
     return from + (to - from) * drawRng(GAP_SALT, this.#parts.seed, id).float();
   }
-
-  /** Beside a way the ants use, or else in dry soil round the nest; null where there is none. */
-  #place(state: SimState, watch: AmbushWatch): Spot | null {
-    const { seed, routes, isLoose, entrance, balance } = this.#parts;
-    const rng = drawRng(PLACE_SALT, seed, watch.nextId);
-    const ways = routes.ways(state);
-    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
-      const byWay = ways.length > 0 && attempt < ATTEMPTS / 2;
-      const spot = byWay ? this.#beside(ways, rng) : this.#round(rng);
-      const { entranceMm, pitMm } = balance.clear;
-      if (Math.hypot(spot.x - entrance.x, spot.z - entrance.z) < entranceMm) continue;
-      if (watch.list.some(({ x, z }) => Math.hypot(spot.x - x, spot.z - z) < pitMm)) continue;
-      if (isLoose(spot.x, spot.z)) return spot;
-    }
-    return null;
-  }
-
-  #beside(ways: readonly Way[], rng: SeededRng): Spot {
-    const { along, asideMm } = this.#parts.balance;
-    const way = ways[Math.floor(rng.float() * ways.length)] ?? [];
-    const { x, z } = alongWay(way, between(along, rng.float()));
-    const turn = rng.float() * 2 * Math.PI;
-    const aside = between(asideMm, rng.float());
-    return { x: x + Math.cos(turn) * aside, z: z + Math.sin(turn) * aside };
-  }
-
-  #round(rng: SeededRng): Spot {
-    const { entrance, balance } = this.#parts;
-    const turn = rng.float() * 2 * Math.PI;
-    const out = between(balance.roundMm, rng.float());
-    return { x: entrance.x + Math.cos(turn) * out, z: entrance.z + Math.sin(turn) * out };
-  }
-}
-
-function between([from, to]: readonly [number, number], share: number): number {
-  return from + (to - from) * share;
 }
 
 /** Up to when it rained last between the two garden times, or null where it did not. */

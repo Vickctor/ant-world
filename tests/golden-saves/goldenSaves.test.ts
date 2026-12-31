@@ -320,7 +320,17 @@ function absenceOf(expected: Expected): unknown {
     soilMm3: 0,
     rules: [],
     ...last,
-    departed: { fight: 0, spider: 0, flood: 0, wild: 0, bird: 0, antlion: 0, ...departed },
+    departed: {
+      fight: 0,
+      spider: 0,
+      flood: 0,
+      wild: 0,
+      bird: 0,
+      antlion: 0,
+      toad: 0,
+      lizard: 0,
+      ...departed,
+    },
     weatherHours: { snow: 0, ...weatherHours },
   };
 }

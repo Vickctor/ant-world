@@ -3,8 +3,9 @@ import type { AudioCue } from '../ports/AudioPort';
 import type { CameraController } from './CameraController';
 import { Controller } from './Controller';
 
-/** What can come by that is worth a look (MV-01). */
-export type SightingKind = 'robin';
+/** What can come by that is worth a look (MV-01), and how near the camera goes to it (mm). */
+const NEAR_MM = { robin: 320, hedgehog: 620, squirrel: 640, toad: 330, lizard: 330 } as const;
+export type SightingKind = keyof typeof NEAR_MM;
 
 /** Called with the way to it from the middle of the view: right and down, 1 at the view's edge. */
 export type EdgeListener = (right: number, down: number, visible: boolean) => void;
@@ -13,9 +14,6 @@ export type EdgeListener = (right: number, down: number, visible: boolean) => vo
 export type SmallLifeFinder = (
   kind: string,
 ) => { readonly x: number; readonly z: number; readonly nearMm: number } | null;
-
-/** How near the camera goes to it at least (mm). */
-const NEAR_MM = 320;
 
 /**
  * The animal that has come to the clearing (MV-01, ADR-0170): the scene tells what it is, where,
@@ -74,7 +72,7 @@ export class SightingController extends Controller {
 
   /** The player wants to see it. */
   look(): void {
-    if (this.#kind) this.#camera.lookAt(this.#x, this.#z, NEAR_MM);
+    if (this.#kind) this.#camera.lookAt(this.#x, this.#z, NEAR_MM[this.#kind]);
   }
 
   /** Takes the camera to a small animal of `kind`; false with none about now (MV-03). */

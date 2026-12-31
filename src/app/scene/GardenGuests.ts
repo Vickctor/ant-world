@@ -1,3 +1,4 @@
+import type { SightingController } from '@application/controllers/SightingController';
 import type { ThingKind } from '@application/controllers/ThingController';
 import type { AphidsInfo } from '@application/SimulationPort';
 import type { WebInfo } from '@application/webInfo';
@@ -7,9 +8,14 @@ import { WebView } from '@view3d/garden/WebView';
 import { WildView } from '@view3d/garden/WildView';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import { type Camera, Group, type PerspectiveCamera } from '@view3d/gfx/three';
+import { GuestMark, type GuestSight } from './animal/GuestMark';
+import { RoamerLayer, type RoamerSources } from './animal/RoamerLayer';
 import { BeastLayer, type BeastSources } from './beast/BeastLayer';
 import { BirdLayer, type BirdSources } from './bird/BirdLayer';
 import type { ForestLayer } from './forest/ForestLayer';
+
+/** No veil: the crowns' shade alone. */
+const NO_VEIL: GroundVeil = { over: (colour) => colour };
 
 /** What the garden knows of its guests; all may be missing. */
 export interface GuestSources {
@@ -19,6 +25,8 @@ export interface GuestSources {
   readonly bird?: BirdSources | undefined;
   /** Those that lie in wait for the ants, and the ladybird (MV-04). */
   readonly beasts?: BeastSources | undefined;
+  /** The hedgehog or the squirrel passing through (MV-05). */
+  readonly roamer?: RoamerSources | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
 }
@@ -30,17 +38,22 @@ export class GardenGuests {
   readonly #wilds: WildView;
   readonly #bird: BirdLayer;
   readonly #beasts: BeastLayer;
+  readonly #roamer: RoamerLayer;
+  readonly #mark = new GuestMark();
+  #sighting: SightingController | null = null;
 
-  /** `blob`: the bird's shadow is a mere spot, where nothing else casts one. */
+  /** `blob`: the animals' shadows are mere spots, where nothing else casts one. */
   constructor(ground: GardenGround, forest: ForestLayer, veil: GroundVeil, blob: boolean) {
     const heightAt = (x: number, z: number) => ground.heightAt(x, z);
     this.#web = new WebView(heightAt);
     this.#wilds = new WildView(heightAt);
     this.#bird = new BirdLayer(ground, forest, blob);
-    this.#beasts = new BeastLayer(heightAt, forest.shaded(veil), forest.parting);
+    this.#beasts = new BeastLayer(ground, forest.shaded(veil), forest.parting, blob);
+    this.#roamer = new RoamerLayer(heightAt, forest.shaded(NO_VEIL), forest.parting, blob);
     this.object.name = 'GardenGuests';
     this.object.add(
       ...[this.#web.object, this.#wilds.object, this.#bird.object, this.#beasts.object],
+      this.#roamer.object,
     );
   }
 
@@ -49,27 +62,34 @@ export class GardenGuests {
     return this.#bird.shown;
   }
 
-  /** The one what hides it opens for: the bird, or the ladybird on her stalk. */
+  /** The one what hides it opens for: the bird, a big animal, or the ladybird on her stalk. */
   get seen(): { readonly x: number; readonly y: number; readonly z: number } | null {
-    return this.bird ?? this.#beasts.ladybird;
+    return this.bird ?? this.#roamer.shown ?? this.#beasts.seen;
   }
 
-  sync({ web, wilds, bird, beasts }: GuestSources, aphids: AphidsInfo | null): void {
+  sync({ web, wilds, bird, beasts, roamer }: GuestSources, aphids: AphidsInfo | null): void {
     this.#web.sync(web?.() ?? null);
     this.#wilds.sync(wilds?.() ?? []);
     this.#bird.sync(bird ?? null);
     this.#beasts.sync(beasts ?? null, aphids);
+    this.#roamer.sync(roamer ?? null);
+    this.#sighting = bird?.sighting ?? null;
+    if (this.#sighting) this.#mark.sync(this.#sighting, this.#sight);
   }
 
   /** Once per frame while the garden is in sight. */
   update(dt: number, camera: PerspectiveCamera, calm: boolean, atEye: boolean): void {
-    this.#bird.update(camera, calm, atEye);
-    this.#beasts.update(dt);
+    this.#bird.update(calm);
+    // One animal bends the grass at a time: the bird, one that walks, one that sits.
+    this.#beasts.update(dt, !this.bird && !this.#roamer.shown);
+    this.#roamer.update();
+    if (this.#sighting) this.#mark.update(this.#sighting, this.#sight, camera, atEye);
   }
 
   /** The guest under (ndcX, ndcY) that has a card, or null. */
   hit(camera: Camera, ndcX: number, ndcY: number): ThingKind | null {
-    return this.#bird.hit(camera, ndcX, ndcY) ?? this.#beasts.hit(camera, ndcX, ndcY);
+    const animal = this.#bird.hit(camera, ndcX, ndcY) ?? this.#roamer.hit(camera, ndcX, ndcY);
+    return animal ?? this.#beasts.hit(camera, ndcX, ndcY);
   }
 
   dispose(): void {
@@ -77,5 +97,13 @@ export class GardenGuests {
     this.#wilds.dispose();
     this.#bird.dispose();
     this.#beasts.dispose();
+    this.#roamer.dispose();
+  }
+
+  /** The one with a mark: what is after the ants first. */
+  get #sight(): GuestSight | null {
+    const [bird, beast] = [this.#bird.sight, this.#beasts.sight];
+    if (bird?.danger) return bird;
+    return beast ?? bird ?? this.#roamer.sight;
   }
 }

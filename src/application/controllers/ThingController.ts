@@ -46,6 +46,10 @@ export const THING_KINDS = [
   'feather',
   /** The larva in its pit (MV-04). */
   'antlion',
+  'toad',
+  'lizard',
+  'hedgehog',
+  'squirrel',
 ] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 

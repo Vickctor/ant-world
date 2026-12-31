@@ -36,6 +36,7 @@ import type { GardenGround } from '@domain/world/GardenGround';
 import type { Zone } from '@domain/world/Zone';
 import type { RenderBackend } from '@view3d/gfx/RendererFactory';
 import type { AntRideSources } from './AntRide';
+import type { RoamerSources } from './animal/RoamerLayer';
 import type { BeastSources } from './beast/BeastLayer';
 import type { BirdSources } from './bird/BirdLayer';
 import type { PaceSources } from './DrawPace';
@@ -76,6 +77,8 @@ export interface GameViewInput {
   readonly bird?: BirdSources | undefined;
   /** Those that lie in wait for the ants, and the ladybird (MV-04). */
   readonly beasts?: BeastSources | undefined;
+  /** The hedgehog or the squirrel passing through (MV-05). */
+  readonly roamer?: RoamerSources | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's waste (M1-10): the midden shows it. */
