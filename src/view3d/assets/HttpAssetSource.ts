@@ -1,3 +1,4 @@
+import { again, download, NoSuchFile } from '../gfx/again';
 import { createGltfLoader } from '../gfx/gltf';
 import { type Object3D, Texture } from '../gfx/three';
 import type { AssetSource } from './AssetSource';
@@ -20,12 +21,17 @@ export class HttpAssetSource implements AssetSource {
   }
 
   async manifest(): Promise<RuntimeManifest> {
-    const response = await fetch(`${this.#base}manifest.json`, { cache: 'no-cache' });
-    if (!response.ok) {
-      console.warn(`Asset manifest missing (${response.status}); run pnpm assets:build`);
+    try {
+      return await download(
+        `${this.#base}manifest.json`,
+        (response) => response.json() as Promise<RuntimeManifest>,
+        { cache: 'no-cache' },
+      );
+    } catch (error) {
+      if (!(error instanceof NoSuchFile)) throw error;
+      console.warn('Asset manifest missing; run pnpm assets:build', error);
       return EMPTY_MANIFEST;
     }
-    return (await response.json()) as RuntimeManifest;
   }
 
   /** The full address of a file the manifest names. */
@@ -34,7 +40,7 @@ export class HttpAssetSource implements AssetSource {
   }
 
   async model(url: string): Promise<Object3D> {
-    const gltf = await this.#gltf.loadAsync(`${this.#base}${url}`);
+    const gltf = await again(() => this.#gltf.loadAsync(this.address(url)));
     return gltf.scene;
   }
 
@@ -43,7 +49,7 @@ export class HttpAssetSource implements AssetSource {
    * middle of the first frame that shows it. Its numbers are kept as they are in the file.
    */
   async texture(url: string, flipped: boolean): Promise<Texture> {
-    const picture = await (await this.#file(url)).blob();
+    const picture = await download(this.address(url), (response) => response.blob());
     const texture = new Texture(
       await createImageBitmap(picture, {
         imageOrientation: flipped ? 'flipY' : 'none',
@@ -56,13 +62,7 @@ export class HttpAssetSource implements AssetSource {
     return texture;
   }
 
-  async binary(url: string): Promise<ArrayBuffer> {
-    return (await this.#file(url)).arrayBuffer();
-  }
-
-  async #file(url: string): Promise<Response> {
-    const response = await fetch(this.address(url));
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-    return response;
+  binary(url: string): Promise<ArrayBuffer> {
+    return download(this.address(url), (response) => response.arrayBuffer());
   }
 }

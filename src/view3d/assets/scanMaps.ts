@@ -1,3 +1,4 @@
+import { again } from '../gfx/again';
 import { FILM, FILM_FILES } from '../gfx/filmLook';
 import { createSolidTexture } from '../gfx/materials/PaletteMaterial';
 import { NatureMaps, type NaturePart } from '../gfx/realistic/NatureMaps';
@@ -55,8 +56,7 @@ function filmScan(name: keyof typeof FILM_MEANS): ScanMaps {
   );
   filmScans.set(name, maps);
   for (const part of SCAN_PARTS) {
-    new TextureLoader()
-      .loadAsync(`${FILM_FILES}${name}${FILM_ENDS[part]}.webp`)
+    again(() => new TextureLoader().loadAsync(`${FILM_FILES}${name}${FILM_ENDS[part]}.webp`))
       .then((map) => {
         configureTiledTexture(map, part !== 'color');
         maps.set(part, map);

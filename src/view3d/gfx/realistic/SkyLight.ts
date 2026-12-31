@@ -9,10 +9,11 @@ import {
   type Node,
   RGBAFormat,
 } from 'three/webgpu';
+import { again } from '../again';
 
 /** The photographed forest light (CC0; assets-src/scans/scans.json). */
 export async function loadSky(url: string): Promise<DataTexture> {
-  const picture = await new HDRLoader().loadAsync(url);
+  const picture = await again(() => new HDRLoader().loadAsync(url));
   picture.mapping = EquirectangularReflectionMapping;
   return picture;
 }

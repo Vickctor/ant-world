@@ -6,6 +6,7 @@ import { closeFilmLook, openInFilmLook } from '../../support/filmLook';
 describe('groundScan in the film look', () => {
   beforeEach(openInFilmLook);
   afterEach(() => {
+    vi.doUnmock('@view3d/gfx/again');
     vi.restoreAllMocks();
     closeFilmLook();
   });
@@ -13,6 +14,8 @@ describe('groundScan in the film look', () => {
   async function scanWith(load: (url: string) => Promise<unknown>) {
     const { TextureLoader } = await import('@view3d/gfx/three');
     vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(load as never);
+    // One try is enough here: how it tries again has its own test.
+    vi.doMock('@view3d/gfx/again', () => ({ again: (once: () => unknown) => once() }));
     const { groundScan } = await import('@view3d/assets/scanMaps');
     return groundScan({} as AssetLoader, 'soil').maps;
   }
