@@ -27,11 +27,12 @@ interface Options {
   readonly in?: boolean;
   readonly night?: boolean;
   readonly guarded?: boolean;
+  readonly workers?: number;
 }
 
 function setup(options: Options = {}) {
   const difficulty = new DifficultyPolicy(DIFFICULTIES[options.mode ?? 'normal']);
-  const colony = testColony(1, 1, 200);
+  const colony = testColony(1, 1, options.workers ?? 200);
   const walker = colony.population.agents.find(({ caste }) => caste === 'worker');
   if (!walker) throw new Error('no worker');
   const spot = { x: 0, z: 0 };
@@ -104,6 +105,20 @@ describe('BirdSystem (MV-02)', () => {
       const run = setup(options);
       run.live(DAY0, DAY0 + 3 * MS_PER_DAY, 5 * MS_PER_MINUTE);
       expect(run.told('BirdStruck')).toEqual([]);
+    }
+  });
+
+  it('spares a small colony, and does not frighten it with a warning (MV-06)', () => {
+    const { minWorkers } = BIRD_BALANCE.hungry;
+    for (const [workers, spared] of [
+      [minWorkers - 1, true],
+      [minWorkers, false],
+    ] as const) {
+      const run = setup({ workers });
+      expect(run.state.colony?.workers).toBe(workers);
+      expect(run.system.threatens(run.state)).toBe(!spared);
+      run.live(DAY0, DAY0 + 6 * MS_PER_DAY, 5 * MS_PER_MINUTE);
+      expect(run.told('BirdStruck').length === 0).toBe(spared);
     }
   });
 

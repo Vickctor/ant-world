@@ -101,9 +101,14 @@ export class BirdSystem implements SimSystem {
     else this.#peck(context, birds, visit, k);
   }
 
-  /** Whether a hungry bird would find any ants: in rain or cold nobody is out to be warned. */
+  /**
+   * Whether a hungry bird would take any ants: in rain or cold nobody is out to be warned, and it
+   * spares a small colony.
+   */
   threatens(state: SimState): boolean {
-    return !this.#parts.shelter.skyKeepsIn(state);
+    const { shelter, balance } = this.#parts;
+    if ((state.colony?.workers ?? 0) < balance.hungry.minWorkers) return false;
+    return !shelter.skyKeepsIn(state);
   }
 
   /** Whether garden time `at` came within the step. */
@@ -161,11 +166,13 @@ export class BirdSystem implements SimSystem {
   /** The ants it takes this visit; fewer from a colony that senses a hunter coming (M5-04b). */
   #most({ colony }: SimState, { id }: BirdVisit): number {
     const { seed, balance, difficulty } = this.#parts;
-    const { appetite, atMostShare } = balance.hungry;
+    const { appetite, atMostShare, minWorkers } = balance.hungry;
+    const workers = colony?.workers ?? 0;
+    if (workers < minWorkers) return 0;
     const [least, greatest] = appetite;
     const wants = least + drawRng(APPETITE_SALT, seed, id >>> 0).int(greatest - least + 1);
     const wary = colony?.projects.skills.caught ?? 1;
-    const share = Math.floor((colony?.workers ?? 0) * atMostShare * difficulty.huntToll);
+    const share = Math.floor(workers * atMostShare * difficulty.huntToll);
     return Math.min(Math.round(wants * difficulty.huntToll * wary), share);
   }
 

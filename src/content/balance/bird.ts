@@ -54,6 +54,8 @@ export const BIRD_BALANCE = {
     appetite: [5, 10],
     /** …but never more than this share of the workers: a small colony loses fewer. */
     atMostShare: 0.05,
+    /** …and none from one of fewer workers than this: each of them is missed for days. */
+    minWorkers: 40,
     /** In time nobody watches a peck finds an ant with this chance, up to so many a visit. */
     away: { chance: 0.05, atMost: 1 },
     /** Where nobody dies, a frightened ant stays in the nest this long. */
