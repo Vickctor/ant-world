@@ -61,9 +61,11 @@ export class GrassParting {
   readonly #gust = uniform(0);
   readonly #gustS = uniform(0);
   #empty = true;
+  #field: PartingField | null = null;
 
   /** Sends up this frame's field; nothing while the camera is far. */
   show(field: PartingField): void {
+    this.#field = field;
     this.#near.value = field.near;
     this.#low.value = field.low;
     this.#among.value = field.among ? 1 : 0;
@@ -81,6 +83,12 @@ export class GrassParting {
       changed = true;
     }
     if (changed) this.#texture.needsUpdate = true;
+  }
+
+  /** How bare something that crawls there has made (x, z), 0 … 1; 0 from afar (MV-03). */
+  at(x: number, z: number): number {
+    const field = this.#field;
+    return field && field.near > 0 ? field.at(x, z) : 0;
   }
 
   /** `blade`: a blade's vertex from its tuft's foot (mm), as high as the grass is drawn now. */

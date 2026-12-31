@@ -98,10 +98,10 @@ function plated(t: number, edge: number): Vec3 {
   return edge > 0.82 ? PLATE_EDGE : PLATE;
 }
 
-/** A pill woodlouse, about 9 mm long. */
-export function woodlouseShape(): BufferGeometry {
+/** A pill woodlouse, about 9 mm long; `level`: how finely its back is cut up (`sphere`). */
+export function woodlouseShape(level = 6): BufferGeometry {
   const mesh = new CritterMesh();
-  const { points, triangles } = sphere(6);
+  const { points, triangles } = sphere(level);
   const back = points.map((v, k) => {
     if (k % 3 === 0) return v * 4.6;
     return k % 3 === 1 ? 0.7 + Math.max(0, v) * 2.1 : v * 2.4;

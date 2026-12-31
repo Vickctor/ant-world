@@ -1,5 +1,8 @@
 import type { BirdInfo } from '@application/birdInfo';
-import type { SightingController } from '@application/controllers/SightingController';
+import type {
+  SightingController,
+  SmallLifeFinder,
+} from '@application/controllers/SightingController';
 import { BIRD_BALANCE } from '@content/balance/bird';
 import type { PeckAim } from '@domain/bird/BirdSystem';
 import type { BirdAct } from '@domain/bird/BirdVisit';
@@ -59,6 +62,7 @@ export class BirdLayer {
   readonly #heightAt: (x: number, z: number) => number;
   readonly #trunks: readonly { readonly x: number; readonly z: number }[];
   readonly #parting: GrassParting;
+  readonly #smallLife: SmallLifeFinder;
   readonly #pose: BirdPose = standingPose();
   readonly #place = new Vector3();
   #sources: BirdSources | null = null;
@@ -71,12 +75,13 @@ export class BirdLayer {
 
   constructor(
     ground: GardenGround,
-    forest: Pick<ForestLayer, 'parting' | 'shaded'>,
+    forest: Pick<ForestLayer, 'parting' | 'shaded' | 'critters'>,
     blob: boolean,
   ) {
     this.#heightAt = (x, z) => ground.heightAt(x, z);
     this.#trunks = ground.forest?.trunks ?? [];
     this.#parting = forest.parting;
+    this.#smallLife = (kind) => forest.critters.find(kind);
     this.#view = new BirdView(forest.shaded(BARE), blob);
     this.#scraps = new LitterScraps(this.#heightAt);
     this.#feather = new FeatherView(forest.shaded(BARE));
@@ -88,6 +93,7 @@ export class BirdLayer {
   sync(sources: BirdSources | null): void {
     this.#sources = sources;
     if (!sources) return;
+    sources.sighting.smallLife ??= this.#smallLife;
     // A visit once begun is shown to its end.
     if (!this.#info || this.#ms(sources) >= this.#info.visit.lengthMs) {
       this.#begin(sources.info());

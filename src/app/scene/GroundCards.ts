@@ -37,7 +37,8 @@ export class GroundCards {
     const stalk = free && plants ? scene.pickPlant(ndcX, ndcY) : -1;
     const piece = point && food && stalk < 0 ? food.at(x, z) : -1;
     const plant = stalk >= 0 || piece >= 0 ? stalk : this.#rosette(point);
-    const thing = free && things && piece < 0 && plant < 0 ? scene.pickThing(ndcX, ndcY) : null;
+    const none = free && things && piece < 0 && plant < 0;
+    const thing = none ? scene.pickThing(ndcX, ndcY, true) : null;
     this.#show(piece >= 0 ? [x, z] : null, plant, thing);
   }
 

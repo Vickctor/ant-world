@@ -4,6 +4,7 @@ export const TOUCH_KINDS = [
   // The loose ones, which she picks up.
   ...(['pebble', 'crumb', 'chip', 'husk', 'petal', 'flake', 'drop'] as const),
   ...(['springtail', 'woodlouse', 'mite', 'ladybird', 'snail', 'butterfly'] as const),
+  ...(['bumblebee', 'bee', 'earthworm', 'millipede', 'bushCricket'] as const),
   'nestmate',
 ] as const;
 export type TouchKind = (typeof TOUCH_KINDS)[number];

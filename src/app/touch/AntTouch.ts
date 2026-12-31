@@ -7,6 +7,7 @@ import type { CrumbView } from '@view3d/garden/CrumbView';
 import { Group, Vector3 } from '@view3d/gfx/three';
 import type { AntEyeRig } from '@view3d/scene/AntEyeRig';
 import type { EyeGesture } from '@view3d/scene/EyeGesture';
+import type { CritterKind } from '../scene/forest/life/critterKinds';
 import type { ForestLife } from '../scene/forest/life/ForestLife';
 import type { AntSense } from './AntSense';
 import { Crawlers } from './Crawlers';
@@ -211,7 +212,8 @@ export class AntTouch {
       this.#crawlers.startle(crawler, at.x, at.z);
       return crawler.kind;
     }
-    return this.#parts.critters.touch(x, y, z);
+    const critter = this.#parts.critters.touch(x, y, z);
+    return critter && touchOf(critter);
   }
 
   /** Picks up the loose thing before her; a drop bursts and is drunk. */
@@ -251,5 +253,21 @@ export class AntTouch {
       drift[2] = this.#ahead.z * 2 + (Math.random() - 0.5) * 16;
       this.#sparks.spawn(spark, ...this.#mouth, Math.random() * 0.05, drift);
     }
+  }
+}
+
+/** What her antennae make of a small animal of the forest; null for one that is never down here. */
+function touchOf(kind: CritterKind): TouchKind | null {
+  switch (kind) {
+    case 'woodlice':
+      return 'woodlouse';
+    case 'springtails':
+      return 'springtail';
+    case 'dragonfly':
+    case 'midges':
+    case 'firefly':
+      return null;
+    default:
+      return kind;
   }
 }

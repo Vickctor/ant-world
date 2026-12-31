@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**166 lépés kész a 179-ből, 13 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**167 lépés kész a 179-ből, 12 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
 | [M8 Építkezés](#m8--építkezés) | 23 | 1 | az M8-17 (hangya-mód tableten) az MV után |
-| [MV Eleven erdő](#mv--eleven-erdő) | 2 | 4 | **most ez következik** ([ADR-0167](adr/0167-eleven-erdo.md)) |
+| [MV Eleven erdő](#mv--eleven-erdő) | 3 | 3 | **most ez következik** ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
@@ -1141,10 +1141,10 @@ Legyen mit nézni és mitől tartani: állandó mozgás, nagy állatok és új v
 - [x] **MV-02 Kismadár II: zsákmány és veszély** · `mv-02-bird-danger` ([ADR-0171](adr/0171-az-ehes-madar.md), 77-es séma)
   - Magot és rovart eszik, néha hangyát. A látogatás többnyire ártalmatlan; a veszélyes ritka, előjellel, normál módban legfeljebb 5–10 hangyával. Riadó, fedett út és őrség segít. A pók elbújik előle. Elejtett falatot és tollat hagy maga után. Gyerekmódban csak magot eszik.
   - Kipróbálás: veszélyes madarat hívsz, riadót fújsz, és utána a hangyák hazahordják, amit elejtett.
-- [ ] **MV-03 Apró élet és mozgó környezet** · `mv-03-small-life`
+- [x] **MV-03 Apró élet és mozgó környezet** · `mv-03-small-life` ([ADR-0174](adr/0174-apro-elet-az-erdoben.md))
   - Repülők: poszméh és méh a virágokon, szitakötő a tócsánál, szúnyograj naplementében, szentjánosbogár nyári éjjel, több lepke.
   - Talajlakók: földigiliszta eső után, ászkák és ezerlábú a korhadt fánál, ugróvillások az avarban, elugró szöcske; kitérnek a hangyák és a kattintás elől.
-  - Környezet: egyenként lehulló levél és makk, a leveleken gördülő és lecseppenő víz, ringó pókfonál, bolyhos magok a szélben, felhőárnyék; az évszakhoz és az időjáráshoz igazodva.
+  - Környezet: egyenként lehulló levél és makk, a virágokról lecseppenő víz, ringó pókfonál, bolyhos magok a szélben, felhőárnyék; az évszakhoz és az időjáráshoz igazodva.
   - Kipróbálás: végignézel egy nyári napot gyorsítva, majd eső után gilisztát keresel.
 - [ ] **MV-04 Hangyaleső és katica** · `mv-04-antlion-ladybird`
   - Hangyaleső: homoktölcsérek a száraz, laza talajban. A belecsúszó hangyát homokkal dobálja; van, aki kimászik. A tölcsér a térképre kerül, ha látták; elkerülő jelöléssel vagy úttal megkerülhető, eső után újra kell építenie.

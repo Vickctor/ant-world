@@ -9,6 +9,11 @@ export type SightingKind = 'robin';
 /** Called with the way to it from the middle of the view: right and down, 1 at the view's edge. */
 export type EdgeListener = (right: number, down: number, visible: boolean) => void;
 
+/** Finds one of the small animals of `kind` that is about now, or null (MV-03). */
+export type SmallLifeFinder = (
+  kind: string,
+) => { readonly x: number; readonly z: number; readonly nearMm: number } | null;
+
 /** How near the camera goes to it at least (mm). */
 const NEAR_MM = 320;
 
@@ -26,6 +31,8 @@ export class SightingController extends Controller {
   #x = 0;
   #z = 0;
   #edge: EdgeListener | null = null;
+  /** The scene's, for the debug panel. */
+  smallLife: SmallLifeFinder | null = null;
 
   constructor(camera: Pick<CameraController, 'lookAt'>) {
     super();
@@ -68,6 +75,13 @@ export class SightingController extends Controller {
   /** The player wants to see it. */
   look(): void {
     if (this.#kind) this.#camera.lookAt(this.#x, this.#z, NEAR_MM);
+  }
+
+  /** Takes the camera to a small animal of `kind`; false with none about now (MV-03). */
+  lookForSmall(kind: string): boolean {
+    const spot = this.smallLife?.(kind) ?? null;
+    if (spot) this.#camera.lookAt(spot.x, spot.z, spot.nearMm);
+    return spot !== null;
   }
 
   /** It makes a sound. */

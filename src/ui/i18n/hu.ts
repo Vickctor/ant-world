@@ -1235,6 +1235,8 @@ export const hu = {
     webButton: 'Pókháló most',
     birdButton: 'Vörösbegy most',
     hungryBirdButton: 'Éhes vörösbegy',
+    smallLife: 'Kisállatok (odaviszi a kamerát)',
+    smallLifeNone: 'Most nincs itt: más évszak, napszak vagy időjárás kell hozzá.',
     wildsButton: 'Átjárók megtalálása',
     day: 'Napszak',
     dayNow: 'Most',

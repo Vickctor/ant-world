@@ -54,10 +54,11 @@ export class GardenPicks {
     return this.#p.garden.pickGround(this.#p.root.camera, ndcX, ndcY, point) ? point : null;
   }
 
-  thing(ndcX: number, ndcY: number): ThingKind | null {
+  /** `meant`: the player clicked, and does not only point. */
+  thing(ndcX: number, ndcY: number, meant: boolean): ThingKind | null {
     if (!this.#inSight || this.pinned(ndcX, ndcY)) return null;
     const ground = this.ground(ndcX, ndcY, true);
-    return this.#p.garden.pickThing(this.#p.root.camera, ndcX, ndcY, ground);
+    return this.#p.garden.pickThing(this.#p.root.camera, ndcX, ndcY, ground, meant);
   }
 
   plant(ndcX: number, ndcY: number): number {

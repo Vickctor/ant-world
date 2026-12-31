@@ -1,4 +1,4 @@
-import { sin, smoothstep, texture, uniform, vec2 } from 'three/tsl';
+import { max, sin, smoothstep, texture, uniform, vec2 } from 'three/tsl';
 import {
   DataTexture,
   LinearFilter,
@@ -18,6 +18,10 @@ const LEAVES_MM = 1_300;
 const TWIGS_MM = 470;
 /** How far the shadows of the leaves sway (mm). */
 const SWAY_MM = 16;
+/** The clouds' shadows (MV-03): their size (mm), their drift (mm/s), how dark they are. */
+const CLOUDS_MM = 5_600;
+const DRIFT = [34, 21] as const;
+const CLOUD_DARK = 0.42;
 
 /** A crown over the ground: its middle and its reach (mm). */
 export interface Crown {
@@ -38,6 +42,7 @@ export class CanopyShade {
   readonly #shade: number;
   readonly #time = uniform(0);
   readonly #strength = uniform(0);
+  readonly #clouds = uniform(0);
 
   /** Crowns over a ground of `2 × halfMm`; `shade`: how much light the leaves take, 0 … 1. */
   constructor(halfMm: number, crowns: readonly Crown[], shade: number) {
@@ -53,8 +58,12 @@ export class CanopyShade {
     return { over: (colour, x, z) => veil.over(colour.mul(this.light(x, z)), x, z) };
   }
 
-  /** Seconds the leaves have swayed; `strength` 0 … 1: how sharp the sun's shadows are now. */
-  set(seconds: number, strength: number): void {
+  /**
+   * Seconds the leaves have swayed; `strength` 0 … 1: how sharp the sun's shadows are now;
+   * `clouds` 0 … 1: how much of them goes by under the sun.
+   */
+  set(seconds: number, strength: number, clouds = 0): void {
+    this.#clouds.value = clouds;
     this.#time.value = seconds;
     this.#strength.value = strength;
   }
@@ -73,7 +82,12 @@ export class CanopyShade {
     const leaves = texture(this.#leaves, at.add(sway).div(LEAVES_MM)).r;
     const twigs = texture(this.#leaves, at.sub(sway.mul(1.4)).div(TWIGS_MM)).r;
     const dark = smoothstep(0.44, 0.58, leaves.mul(0.6).add(twigs.mul(0.4)));
-    return dark.mul(cover).mul(this.#strength).mul(this.#shade).oneMinus();
+    const over = at.sub(vec2(...DRIFT).mul(t)).div(CLOUDS_MM);
+    const cloud = smoothstep(0.47, 0.62, texture(this.#leaves, over).r)
+      .mul(this.#clouds)
+      .mul(CLOUD_DARK);
+    const crown = dark.mul(cover).mul(this.#shade);
+    return max(crown, cloud).mul(this.#strength).oneMinus();
   }
 }
 

@@ -8,18 +8,20 @@ import type { ThingSpots } from './thingSpots';
 
 const RADIUS = 2;
 
+type PickedLife = Pick<ForestLife, 'cylinders' | 'kindAt' | 'startleAt'>;
+
 /**
  * The forest thing under the pointer (M5-02e): the still things as they stand in this season, and
  * the small animals where they are now (M7-04).
  */
 export class ThingPicker {
   readonly #spots: ThingSpots;
-  readonly #life: Pick<ForestLife, 'cylinders' | 'kindAt'>;
+  readonly #life: PickedLife;
   /** The things', then the animals'. */
   readonly #cylinders: Float64Array;
   readonly #picker: UprightPicker;
 
-  constructor(spots: ThingSpots, life: Pick<ForestLife, 'cylinders' | 'kindAt'>) {
+  constructor(spots: ThingSpots, life: PickedLife) {
     this.#spots = spots;
     this.#life = life;
     this.#cylinders = new Float64Array(spots.cylinders.length + life.cylinders.length);
@@ -36,16 +38,22 @@ export class ThingPicker {
     }
   }
 
-  /** The thing under (ndcX, ndcY), or null; `ground`: the ground point there, if any. */
+  /**
+   * The thing under (ndcX, ndcY), or null; `ground`: the ground point there, if any; `meant`: the
+   * player clicked on it, and an animal minds that (MV-03).
+   */
   pick(
     camera: Camera,
     ndcX: number,
     ndcY: number,
     ground: ArrayLike<number> | null,
+    meant = false,
   ): ThingKind | null {
     const { cylinders, kinds } = this.#spots;
     this.#cylinders.set(this.#life.cylinders, cylinders.length);
     const at = this.#picker.pick(camera, ndcX, ndcY, ground);
-    return kinds[at] ?? this.#life.kindAt(at - kinds.length);
+    const kind = kinds[at] ?? this.#life.kindAt(at - kinds.length);
+    if (meant) this.#life.startleAt(at - kinds.length);
+    return kind;
   }
 }
