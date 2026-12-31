@@ -1,3 +1,4 @@
+import { download } from '../gfx/again';
 import { FILM, FILM_FILES } from '../gfx/filmLook';
 import { BufferAttribute, BufferGeometry } from '../gfx/three';
 import type { SurfaceLook } from '../shapes/SurfaceMesh';
@@ -27,8 +28,7 @@ export const sculpted = (): boolean => file !== null;
 
 async function fetched(url: string): Promise<ArrayBuffer | null> {
   try {
-    const answer = await fetch(url);
-    return answer.ok ? await answer.arrayBuffer() : null;
+    return await download(url, (response) => response.arrayBuffer());
   } catch {
     return null;
   }
