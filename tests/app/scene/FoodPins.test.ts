@@ -104,7 +104,7 @@ describe('GardenPicks (M8-18)', () => {
   const all = (p: GardenPicks) => [
     p.prey(0, 0, false),
     [...(p.ground(0, 0, false) ?? [])],
-    p.thing(0, 0),
+    p.thing(0, 0, false),
     p.plant(0, 0),
     p.flag(0, 0),
   ];

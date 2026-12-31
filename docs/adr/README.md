@@ -176,6 +176,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0171](0171-az-ehes-madar.md) | Az éhes madár a hangyákra vadászik: előjel, csípés közbeni célzás, távolléti pár, 77-es séma | Elfogadva |
 | [0172](0172-cukorboseg.md) | A fölös cukor több petét és gyorsabb fejlesztést ad; a tele cukorkamra jó hír | Elfogadva |
 | [0173](0173-filmes-kinezet.md) | Filmes kinézet a `?look=film` kapcsolóval, közel azonos terhelésen | Elfogadva |
+| [0174](0174-apro-elet-az-erdoben.md) | Apró élet és mozgó környezet csak a nézetben: tíz új állat, hulló és sodródó dolgok, felhőárnyék | Elfogadva |
 
 ## Sablon
 

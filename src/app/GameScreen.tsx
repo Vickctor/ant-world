@@ -91,20 +91,28 @@ export function GameScreen(props: GameScreenProps) {
           )
         }
       />
-      {game.debug && (
-        <Suspense fallback={null}>
-          <DebugPanel
-            controller={game.debug.controller}
-            view={game.debug.presenter}
-            losses={game.debug.losses}
-            away={game.debug.away}
-            onNewColony={props.onDebugColony}
-            frameCost={props.frameCost}
-            antEye={props.antEye}
-          />
-        </Suspense>
-      )}
+      <DebugSide {...props} />
     </>
+  );
+}
+
+/** The debug panel, with `?debug` only. */
+function DebugSide({ game, onDebugColony, frameCost, antEye }: GameScreenProps) {
+  if (!game.debug) return null;
+  const { controller, presenter, losses, away } = game.debug;
+  return (
+    <Suspense fallback={null}>
+      <DebugPanel
+        controller={controller}
+        view={presenter}
+        losses={losses}
+        away={away}
+        onNewColony={onDebugColony}
+        frameCost={frameCost}
+        antEye={antEye}
+        sighting={game.sighting}
+      />
+    </Suspense>
   );
 }
 

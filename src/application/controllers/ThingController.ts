@@ -29,6 +29,17 @@ export const THING_KINDS = [
   'butterfly',
   'ladybird',
   'snail',
+  // …and those of MV-03.
+  'bumblebee',
+  'bee',
+  'dragonfly',
+  'midges',
+  'firefly',
+  'earthworm',
+  'woodlice',
+  'millipede',
+  'springtails',
+  'bushCricket',
   /** The bird on the clearing (MV-01). */
   'robin',
   /** What it left there (MV-02). */

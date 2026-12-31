@@ -1,4 +1,4 @@
-import { CRITTERS } from '@app/scene/forest/life/critterWays';
+import { CRITTERS } from '@app/scene/forest/life/critterKinds';
 import { thingSpots } from '@app/scene/forest/thingSpots';
 import { THING_KINDS } from '@application/controllers/ThingController';
 import { FOREST } from '@content/blueprints/forest';

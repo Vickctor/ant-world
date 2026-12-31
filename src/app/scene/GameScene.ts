@@ -186,8 +186,8 @@ export class GameScene {
   }
 
   /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a snail; null where there is none. */
-  pickThing(ndcX: number, ndcY: number): ThingKind | null {
-    return this.#picks.thing(ndcX, ndcY);
+  pickThing(ndcX: number, ndcY: number, meant = false): ThingKind | null {
+    return this.#picks.thing(ndcX, ndcY, meant);
   }
 
   /** The garden plant whose stalk (or the aphid barn on it) is at (ndcX, ndcY), or −1. */

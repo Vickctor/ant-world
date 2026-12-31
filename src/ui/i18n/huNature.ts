@@ -178,6 +178,86 @@ export const HU_NATURE = {
       long: 'Az éti csiga az év 5–6 hónapját téli álomban tölti. Ilyenkor mészfedővel zárja le a háza bejáratát.',
       source: 'Nicolai és Ansart 2017, Conservation Physiology',
     },
+    bumblebee: {
+      name: 'Földi poszméh',
+      short:
+        'Nagy, bundás méhféle. Hűvösben és borúban is jár a virágokra, amikor a legtöbb rovar még pihen. A hangyák nem bántják.',
+      kid: 'Bundás, kövér poszméh. Zúgva repül virágról virágra.',
+      long: 'Egyes virágok csak rázásra engedik ki a virágport. A poszméh ezért megmarkolja őket, és a repülőizmaival rezegteti. Ezt tanulás nélkül is tudja, de gyakorlással egyre jobban csinálja.',
+      source: 'Morgan és mtsai 2016, Journal of Insect Behavior',
+    },
+    bee: {
+      name: 'Házi méh',
+      short:
+        'Napsütésben nektárt és virágport gyűjt, és közben beporozza a virágokat. A közeli kaptárból vagy egy odvas fából jár ide.',
+      kid: 'Szorgos méhecske. Édes nektárt gyűjt, abból lesz a méz.',
+      long: 'A méh tánccal mondja el a társainak, merre van a virágos hely. Radarral követték az így útnak indított méheket: a tánc szerinti irányba repültek, és közben a szelet is kiegyenlítették.',
+      source: 'Riley és mtsai 2005, Nature',
+    },
+    dragonfly: {
+      name: 'Szitakötő',
+      short:
+        'A tócsa fölött lebeg, majd hirtelen odébb cikázik: apró repülő rovarokra vadászik. A földön járó hangyát békén hagyja.',
+      kid: 'Négyszárnyú, gyors repülő. A víz fölött szúnyogokra vadászik.',
+      long: 'Nem a zsákmánya után repül, hanem oda, ahol az a következő pillanatban lesz: úgy kormányoz, hogy a préda képe ne mozduljon el a szemében.',
+      source: 'Olberg és mtsai 2000, Journal of Comparative Physiology A',
+    },
+    midges: {
+      name: 'Árvaszúnyograj',
+      short:
+        'Szürkületkor egy hely fölött táncoló apró szúnyogok. Nem csípnek. A hangyák csak a lehullottakat találják meg.',
+      kid: 'Pici szúnyogok táncolnak a levegőben. Ezek nem csípnek.',
+      long: 'A raj kívülről zűrzavarosnak látszik, mégis összefügg: a kutatók térben követték az egyes szúnyogokat, és kiderült, hogy a mozgásuk erősen hat egymásra, bár nem repülnek egy irányba.',
+      source: 'Attanasi és mtsai 2014, PLoS Computational Biology',
+    },
+    firefly: {
+      name: 'Szentjánosbogár',
+      short:
+        'Meleg nyáréjszakákon világít a fű fölött. A nőstény nem tud repülni, a fényével hívja a párját. A lárvája csigákra vadászik.',
+      kid: 'Világító bogár. A fényével keresi a párját a sötétben.',
+      long: 'A kis szentjánosbogárnál terepkísérlettel mutatták ki, hogy a párkeresésben a fény mellett az illat is szerepet kap: a két jelzés együtt működik.',
+      source: 'Zoological Journal of the Linnean Society, 2024',
+    },
+    earthworm: {
+      name: 'Földigiliszta',
+      short:
+        'Eső után a felszínre jön, és a nedves talajon mászik. A járatai lazítják és szellőztetik a földet, amelyben a hangyák is ásnak.',
+      kid: 'Hosszú, nyúlós giliszta. Eső után bújik ki a földből.',
+      long: 'Nem minden giliszta jön elő az esőben. Két faj összevetésekor az bújt ki, amelyik éjjel több oxigént fogyaszt, és ezért rosszabbul tűri, ha a járatát elönti a víz.',
+      source: 'Chuang és Chen 2008, Invertebrate Biology',
+    },
+    woodlice: {
+      name: 'Ászkák',
+      short:
+        'Korhadó fánál élnek, és elhalt növényeket esznek. Nem rovarok, hanem szárazföldi rákok. A páncéljuk megvédi őket a hangyáktól.',
+      kid: 'Kis páncélos állatok a korhadt fa mellett. A rákok rokonai.',
+      long: 'Azért bújnak össze, hogy ne száradjanak ki. Nagy csoportban egy-egy ászka kevesebb mint feleannyi vizet veszít, mint egyedül.',
+      source: 'Broly és mtsai 2014, Physiological Entomology',
+    },
+    millipede: {
+      name: 'Ezerlábú',
+      short:
+        'Nyirkos avarban és korhadt fánál él, elhalt leveleket eszik. Lassú, de rossz ízű, ezért a hangyák elkerülik.',
+      kid: 'Rengeteg lába van, de nem ezer. Korhadt leveleket eszik.',
+      long: 'Sok ezerlábú csípős szagú benzokinonokkal védekezik. A csuklyásmajmok ezért ezerlábúval dörzsölik be a bundájukat: a váladék távol tartja a szúnyogokat.',
+      source: 'Weldon és mtsai 2003, Naturwissenschaften',
+    },
+    springtails: {
+      name: 'Ugróvillások',
+      short:
+        'Két milliméteres állatkák a moha és az avar között. Gombákat és korhadékot esznek. A hangyák gyakran vadásznak rájuk.',
+      kid: 'Parányi állatkák. Ha megijednek, nagyot ugranak.',
+      long: 'A hasuk alá hajtott villa lök nagyot rajtuk. Egy gömb alakú fajnál az elrugaszkodás kevesebb mint két ezredmásodpercig tart, és másodpercenként egy méteres sebességet ad.',
+      source: 'Smith és Harrison 2024, Integrative Organismal Biology',
+    },
+    bushCricket: {
+      name: 'Szöcske',
+      short:
+        'Nyár végén és ősszel ül a fűben. Hosszú csápjával figyel, és ha valami közeledik, messzire ugrik.',
+      kid: 'Zöld szöcske hosszú csáppal. Hatalmasat tud ugrani.',
+      long: 'A sáskának ugrás előtt teljesen be kell hajlítania a hátsó lábát, hogy megfeszítse. A szöcskének erre nincs szüksége: a hosszú lába emelőként löki el.',
+      source: 'Burrows és Morris 2003, Journal of Experimental Biology',
+    },
     feather: {
       name: 'Elhullajtott toll',
       short: 'Egy vörösbegy hagyta itt. A hangyáknak nem táplálék, a szél hamar továbbviszi.',

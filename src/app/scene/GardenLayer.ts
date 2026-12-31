@@ -283,7 +283,7 @@ export class GardenLayer {
   /** The weather's rain, the morning's dew and the wet ground (M1-09, M1-12). */
   setClimate(weather: WeatherInfo | null, dew: number, moisture: MoistureInfo | null): void {
     this.#weather.setWeather(weather?.kind ?? null, pours(weather));
-    this.forest.setWeather(weather?.kind ?? null);
+    this.forest.setWeather(weather?.kind ?? null, moisture);
     this.#grass?.setDew(dew);
     this.forest.setDew(dew);
     if (moisture) this.#terrain.setMoisture(moisture.surface, moisture.version);
@@ -325,9 +325,10 @@ export class GardenLayer {
     ndcX: number,
     ndcY: number,
     ground: ArrayLike<number> | null,
+    meant: boolean,
   ): ThingKind | null {
     const left = this.#bird.hit(camera, ndcX, ndcY);
-    return left ?? this.forest.pickThing(camera, ndcX, ndcY, ground);
+    return left ?? this.forest.pickThing(camera, ndcX, ndcY, ground, meant);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */

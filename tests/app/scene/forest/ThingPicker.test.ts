@@ -16,9 +16,11 @@ camera.updateMatrixWorld();
 
 describe('ThingPicker (M7-04)', () => {
   const cylinders = new Float64Array(5);
+  const startled: number[] = [];
   const life = {
     cylinders,
     kindAt: (k: number) => (k === 0 && cylinders[2] ? 'snail' : null),
+    startleAt: (k: number) => startled.push(k),
   } as const;
   const picker = new ThingPicker(spots, life);
   const pick = () => picker.pick(camera, 0, 0, [0, 0]);
@@ -34,5 +36,8 @@ describe('ThingPicker (M7-04)', () => {
   it('finds the small animals where they are now', () => {
     cylinders.set([0, 60, 15, -2, 70]);
     expect(pick()).toBe('snail');
+    expect(startled).toEqual([]);
+    picker.pick(camera, 0, 0, [0, 0], true);
+    expect(startled).toEqual([0]);
   });
 });

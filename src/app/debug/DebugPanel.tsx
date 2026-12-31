@@ -1,5 +1,6 @@
 import type { AwayDebugController } from '@application/controllers/AwayDebugController';
 import type { DebugController } from '@application/controllers/DebugController';
+import type { SightingController } from '@application/controllers/SightingController';
 import type { AwayDebugViewModel } from '@application/presenters/AwayDebugPresenter';
 import type { DebugViewModel } from '@application/presenters/DebugPresenter';
 import type { LossesDebugViewModel } from '@application/presenters/LossesDebugPresenter';
@@ -22,6 +23,7 @@ import { LossesGroup } from './LossesGroup';
 import { PictureGroup } from './PictureGroup';
 import { SaveGroup } from './SaveGroup';
 import { SeasonGroup } from './SeasonGroup';
+import { SmallLifeGroup } from './SmallLifeGroup';
 import { ClocksGroup, PerformanceGroup, StateGroup } from './StateGroups';
 import { WinterGroup } from './WinterGroup';
 import { ClimateGroup, DayGroup } from './WorldGroups';
@@ -42,11 +44,13 @@ export interface DebugPanelProps {
   readonly frameCost?: () => FrameCost;
   /** The ant's-eye camera (M9-01). */
   readonly antEye?: () => AntEye | null;
+  /** The small animals (MV-03). */
+  readonly sighting?: SightingController;
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
 export function DebugPanel(props: DebugPanelProps) {
-  const { controller, view, losses, onNewColony, away, frameCost, antEye } = props;
+  const { controller, view, losses, onNewColony, away, frameCost, antEye, sighting } = props;
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
@@ -57,6 +61,7 @@ export function DebugPanel(props: DebugPanelProps) {
       <PerformanceGroup vm={vm} />
       {frameCost && <PictureGroup read={frameCost} />}
       {antEye && <AntEyeGroup eye={antEye} />}
+      {sighting && <SmallLifeGroup sighting={sighting} />}
       {vm.climate && (
         <ClimateGroup
           climate={vm.climate}
