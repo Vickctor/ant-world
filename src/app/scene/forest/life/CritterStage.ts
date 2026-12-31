@@ -3,6 +3,7 @@ import { GlowView } from '@view3d/garden/GlowView';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import { Group } from '@view3d/gfx/three';
 import { UPRIGHT_FLOATS } from '@view3d/picking/uprightPick';
+import type { Glimpses } from '../../watch/Glimpses';
 import type { Critter } from './Critter';
 import type { CritterPose } from './CritterPose';
 import { CRITTERS, type CritterKind, TRAITS } from './critterKinds';
@@ -79,6 +80,17 @@ export class CritterStage {
     this.cylinders.fill(0, this.#drawn.length * UPRIGHT_FLOATS);
     for (const kind of CRITTERS) this.#crowds[kind].flush();
     this.#glow.flush();
+  }
+
+  /** Those drawn now, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    const { cylinders } = this;
+    for (let k = 0; k < this.#drawn.length; k++) {
+      const one = this.#drawn[k];
+      if (!one || one.here <= 0.9) continue;
+      const o = k * UPRIGHT_FLOATS;
+      into.add(one.kind, cylinders[o] ?? 0, (cylinders[o + 3] ?? 0) + 4, cylinders[o + 1] ?? 0);
+    }
   }
 
   /** The animal at cylinder `k`, or null. */

@@ -8,6 +8,7 @@ import type { ShareKind } from '../labor/WorkKind';
 import type { NoteOption } from '../notes/NoteOption';
 import type { SteerStep } from '../player/PlayerAnt';
 import type { PreyKind } from '../prey/PreyBalance';
+import type { SightingId } from '../progress/Sighting';
 import type { UpgradeId } from '../projects/Upgrade';
 import type { RoamKind } from '../roam/RoamVisit';
 import type { SpellKind } from '../story/WinterSpell';
@@ -116,6 +117,10 @@ export type Command =
   | { readonly type: 'SeeAbsence' }
   /** The player looked at the field journal's stamps (M2-07): the new ones are not new any more. */
   | { readonly type: 'SeeStamps' }
+  /** The player has watched an animal or a scene of the forest (MV-06), as their view tells. */
+  | { readonly type: 'NoteSighting'; readonly id: SightingId }
+  /** The player read the page of the animals watched (MV-06). */
+  | { readonly type: 'SeeSightings' }
   /**
    * The player clicked ant `antId` (M2-07b): if it is doing an open observation of the field
    * journal now, the observation is made. Otherwise refused quietly.

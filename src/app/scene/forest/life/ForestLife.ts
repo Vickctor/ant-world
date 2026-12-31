@@ -2,6 +2,7 @@ import type { WeatherKind } from '@domain/climate/Weather';
 import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { Object3D } from '@view3d/gfx/three';
 import { summerUndergrowth, type UndergrowthState } from '@view3d/scene/undergrowthYear';
+import type { Glimpses } from '../../watch/Glimpses';
 import { type AirKind, glowAt, overAt } from './airWays';
 import { type Critter, calmDown, crittersAt, isOff, startle } from './Critter';
 import type { CritterPose } from './CritterPose';
@@ -150,6 +151,11 @@ export class ForestLife {
     this.#place(nearest, nearest.home.seed, false);
     const { way } = TRAITS[nearest.kind];
     return { x: this.#pose.x, z: this.#pose.z, nearMm: LOOK_MM[way] };
+  }
+
+  /** Those in the garden now, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    this.#stage.glimpse(into);
   }
 
   /** The player clicked on the one at cylinder `k`: it leaps, flies up or freezes. */

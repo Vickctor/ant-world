@@ -4,10 +4,12 @@ import type {
   SmallLifeFinder,
 } from '@application/controllers/SightingController';
 import { BIRD_BALANCE } from '@content/balance/bird';
+import { FOOD_WEB_BALANCE } from '@content/balance/sightings';
 import type { PeckAim } from '@domain/bird/BirdSystem';
-import type { BirdAct } from '@domain/bird/BirdVisit';
+import type { BirdAct, BirdVisit } from '@domain/bird/BirdVisit';
 import type { Feather } from '@domain/bird/BirdVisits';
 import type { GardenGround } from '@domain/world/GardenGround';
+import { copyHash } from '@view3d/assets/bakeCopies';
 import { BirdMoves } from '@view3d/bird/BirdMoves';
 import { type BirdPose, standingPose } from '@view3d/bird/BirdPose';
 import { BirdView } from '@view3d/bird/BirdView';
@@ -18,7 +20,10 @@ import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
 import { type Camera, Group, Vector3 } from '@view3d/gfx/three';
 import type { GuestSight } from '../animal/GuestMark';
+import { PreyShown } from '../foodweb/PreyShown';
+import { caterpillarShape } from '../foodweb/preyShapes';
 import type { ForestLayer } from '../forest/ForestLayer';
+import type { Glimpses } from '../watch/Glimpses';
 
 /** No veil: the crowns' shade alone. */
 const BARE: GroundVeil = { over: (colour) => colour };
@@ -42,6 +47,8 @@ const STALE_MS = 400;
 const GUST_FROM_MM = 190;
 /** The ant is in its beak between these shares of a peck. */
 const HELD = { from: HITS.first, to: 0.8 } as const;
+/** A caterpillar takes the rest of the peck to go down. */
+const MEAL_TO = 0.97;
 const { omenMs } = BIRD_BALANCE.hungry;
 
 /**
@@ -54,6 +61,10 @@ export class BirdLayer {
   readonly #view: BirdView;
   readonly #scraps: LitterScraps;
   readonly #feather: FeatherView;
+  readonly #caterpillar: PreyShown;
+  /** Caterpillars are about. */
+  readonly #mild: () => boolean;
+  readonly #tip = new Vector3();
   /** What the last peck asked about goes for, and which deed that is. */
   #aim: PeckAim | null = null;
   #aimedAct = -1;
@@ -84,7 +95,10 @@ export class BirdLayer {
     this.#scraps = new LitterScraps(this.#heightAt);
     this.#feather = new FeatherView(forest.shaded(BARE));
     this.object.name = 'BirdLayer';
+    this.#caterpillar = new PreyShown(caterpillarShape(), forest.shaded(BARE));
+    this.#mild = () => forest.critters.mild;
     this.object.add(this.#view.object, this.#scraps.mesh, this.#feather.mesh);
+    this.object.add(this.#caterpillar.object);
   }
 
   /** A few times a second, in both views: whether a bird is there. */
@@ -118,6 +132,7 @@ export class BirdLayer {
     else this.#act(this.#moves, sources, ms);
     this.#view.show(pose, this.#heightAt(pose.x, pose.z));
     if (ms >= 0 && this.#holds(this.#moves, ms)) this.#view.holdAnt(pose.yaw, ms / 1_000);
+    this.#eat(this.#moves, info.visit, ms);
     this.#happen(sources.sighting, ms);
     this.#scraps.update(ms);
     this.#stir(ms / 1_000);
@@ -145,6 +160,33 @@ export class BirdLayer {
     return share >= HELD.from && share < HELD.to;
   }
 
+  /** A calm one brings up a caterpillar now and then (MV-06). */
+  #eat(moves: BirdMoves, { hungry, seed }: BirdVisit, ms: number): void {
+    const act = ms < 0 ? null : moves.actAt(ms);
+    const share = act ? shareOf(act, ms) : 0;
+    const has =
+      act?.deed === 'peck' &&
+      !hungry &&
+      !this.#aim &&
+      this.#mild() &&
+      copyHash(seed % 9_973, moves.actIndex) < FOOD_WEB_BALANCE.robinShare;
+    if (!has || share < HELD.from || share > MEAL_TO) {
+      this.#caterpillar.hide();
+      return;
+    }
+    const { x, y, z } = this.#view.beak(this.#tip);
+    const size = 1 - 0.6 * Math.max(0, (share - HELD.to) / (MEAL_TO - HELD.to));
+    this.#caterpillar.lay(x, y - 1.5, z, this.#pose.yaw + 0.3 * Math.sin(ms / 45), size, ms / 70);
+  }
+
+  /** The bird and its meal, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    const { shown } = this;
+    if (!shown) return;
+    into.add('robin', shown.x, shown.y + 40, shown.z);
+    if (this.#caterpillar.visible) into.add('robinMeal', shown.x, shown.y + 40, shown.z);
+  }
+
   #layFeather(feather: Feather | null): void {
     if (!feather) this.#feather.hide();
     else {
@@ -168,6 +210,7 @@ export class BirdLayer {
     this.#view.dispose();
     this.#scraps.dispose();
     this.#feather.dispose();
+    this.#caterpillar.dispose();
   }
 
   #ms({ simMs }: BirdSources): number {
@@ -191,6 +234,7 @@ export class BirdLayer {
   /** No bird: nothing of it is left. */
   #rest(): void {
     this.#view.hide();
+    this.#caterpillar.hide();
     this.#scraps.clear();
     this.#parting.still();
   }

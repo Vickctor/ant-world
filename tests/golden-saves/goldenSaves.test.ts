@@ -411,7 +411,9 @@ function progressOf(expected: Expected): unknown {
   // Before schema 35 (MS-22a) it had no missions.
   const missions = { slots: [], recent: [], done: 0, seen: 0, swappedAt: null, points: 0 };
   const observations = { slots: [], made: [], seen: 0, swapDay: null };
-  const all = { observations, missions, ...progress } as { missions: object };
+  // Before schema 80 (MV-06) no animal had been watched.
+  const sightings = { made: [], seen: 0 };
+  const all = { observations, sightings, missions, ...progress } as { missions: object };
   // Before schema 66 (M10-07) it had no great missions.
   return { year: null, ...all, missions: { chain: [], chainSeen: 0, ...all.missions } };
 }

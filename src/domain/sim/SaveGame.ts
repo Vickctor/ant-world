@@ -29,6 +29,7 @@ import type { SavedShift } from '../notes/TemporaryDirectives';
 import type { SavedPrey } from '../prey/PreyHerd';
 import type { SavedStamps } from '../progress/MilestoneTracker';
 import type { SavedObservations } from '../progress/ObservationLog';
+import type { SavedSightings } from '../progress/SightingLog';
 import type { SavedProjects } from '../projects/ColonyProjects';
 import type { SoilMaterialId } from '../soil/SoilMaterial';
 import type { SquadData } from '../squad/Squad';
@@ -57,7 +58,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 79;
+export const SAVE_SCHEMA_VERSION = 80;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -91,6 +92,8 @@ export interface SavedProgress {
   readonly stamps: SavedStamps;
   /** The field journal's observations (schema 18). */
   readonly observations: SavedObservations;
+  /** The animals and scenes watched (schema 80, MV-06). */
+  readonly sightings: SavedSightings;
   /** The short missions and the upgrade points (schema 35, MS-22a). */
   readonly missions: SavedMissions;
   /** The colony's years (schema 68, M10-10). */

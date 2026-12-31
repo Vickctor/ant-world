@@ -64,6 +64,11 @@ export class LadybirdGuest {
     return this.object.visible ? this.object.position : null;
   }
 
+  /** It is in the air. */
+  get flies(): boolean {
+    return this.#flight !== null;
+  }
+
   /** A few times a second: who is on which plant. */
   sync(info: LadybirdInfo | null, aphids: AphidsInfo | null): void {
     if (info && info.id !== this.#id) {

@@ -5,11 +5,14 @@ import type { GroundVeil } from '@view3d/gfx/GardenVeil';
 import type { Camera, Vector3 } from '@view3d/gfx/three';
 import { Group } from '@view3d/gfx/three';
 import { smoothstep } from '@view3d/shapes/noise';
+import type { Glimpses } from '../watch/Glimpses';
 
 /** One that has been here longer than this is found sitting, not coming (garden ms). */
 const COMES_MS = 20_000;
 /** It turns to the ant before it strikes, and out of its way in and out (s). */
 const TURNS_S = 0.16;
+/** A strike and what follows is worth a look for so long (s). */
+const STRIKES_S = 1.6;
 /** At the far end of its way it slips under the leaves: over this share, so deep (mm). */
 const UNDER = { share: 0.12, mm: 60 } as const;
 /** Without a word of where the ant was: so far before it (mm). */
@@ -93,6 +96,22 @@ export class SitterGuest {
     else this.#travel(view, this.#way === 'in' ? 1 - on : on);
     this.#pose.s = s;
     this.#parts.moves.lay(view.rig, this.#pose);
+  }
+
+  /** Where it sits; null while it comes, goes, or is not there (MV-06). */
+  get seated(): Vector3 | null {
+    return this.#way === 'sits' ? this.shown : null;
+  }
+
+  /** It and its strike, for the journal (MV-06). */
+  glimpse(into: Glimpses): void {
+    const { shown } = this;
+    if (!shown) return;
+    const { kind } = this.#parts;
+    if (kind === 'antlion') return;
+    into.add(kind, shown.x, shown.y, shown.z);
+    const strikes = this.#s - this.#struckAt < STRIKES_S;
+    if (strikes) into.add(`${kind}Strike`, shown.x, shown.y, shown.z);
   }
 
   /** Whether it is under (ndcX, ndcY). */

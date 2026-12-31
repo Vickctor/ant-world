@@ -38,6 +38,7 @@ import type { PreyInfo } from './preyInfo';
 import type { ChronicleInfo } from './queries/chronicleAnswers';
 import type { GaugesInfo } from './queries/gaugeAnswers';
 import type { ColonyLifeInfo, StampsInfo } from './queries/journalAnswers';
+import type { SightingsInfo } from './queries/journalTaskAnswers';
 import type { MoistureInfo } from './queries/MoistureInfo';
 import type { MissionsInfo } from './queries/missionAnswers';
 import type { ObservationsInfo } from './queries/observationAnswers';
@@ -235,6 +236,7 @@ export type Query =
   | { readonly type: 'ColonyLife' }
   | { readonly type: 'Stamps' }
   | { readonly type: 'Observations' }
+  | { readonly type: 'Sightings' }
   | { readonly type: 'Missions' }
   /** The colony's year (M10-10). */
   | { readonly type: 'Year' }
@@ -327,6 +329,8 @@ export interface QueryResults {
   readonly Stamps: StampsInfo | null;
   /** The same object while nothing changed; null without a colony (M2-07b). */
   readonly Observations: ObservationsInfo | null;
+  /** The animals and scenes the player has watched (MV-06); null without a colony. */
+  readonly Sightings: SightingsInfo | null;
   /** The same object while nothing changed; null without a colony (MS-22a). */
   readonly Missions: MissionsInfo | null;
   readonly Year: YearInfo | null;

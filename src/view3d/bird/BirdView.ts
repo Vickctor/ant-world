@@ -59,6 +59,11 @@ export class BirdView {
     this.#morsel.hold(this.rig.beakTip(this.#edge), yaw, s);
   }
 
+  /** The tip of its beak now, into `out`. */
+  beak(out: Vector3): Vector3 {
+    return this.rig.beakTip(out);
+  }
+
   hide(): void {
     this.object.visible = false;
   }

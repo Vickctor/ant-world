@@ -15,6 +15,7 @@ import { FeastSection } from './screens/FeastSection';
 import { ForestNotice } from './screens/ForestNotice';
 import { GroundsNews } from './screens/GroundsSection';
 import { GrowthNews } from './screens/GrowthCard';
+import { SightingNotice } from './screens/journal/sightings/SightingNotice';
 import { ReturnDecisions } from './screens/ReturnDecisions';
 import { SeasonNotice } from './screens/SeasonNotice';
 import { SoftwareDrawingNotice } from './screens/SoftwareDrawingNotice';
@@ -88,6 +89,12 @@ function Notices(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) | 
               notice={journal.stampNotice}
               onOpen={() => props.ui.openBook('stamps')}
               onDismiss={journal.onDismissStampNotice}
+            />
+          )}
+          {journal && (
+            <SightingNotice
+              sightings={journal.sightings}
+              onOpen={() => props.ui.openBook('sightings')}
             />
           )}
           {journal?.seasonNews && (

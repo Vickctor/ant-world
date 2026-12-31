@@ -11,6 +11,7 @@ import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
 import type { PreyHerd } from '../prey/PreyHerd';
 import type { MilestoneTracker } from '../progress/MilestoneTracker';
 import type { ObservationLog } from '../progress/ObservationLog';
+import type { SightingLog } from '../progress/SightingLog';
 import type { Squads } from '../squad/Squads';
 import type { Story } from '../story/Story';
 import type { DayCycle } from '../time/DayCycle';
@@ -125,6 +126,11 @@ export class Simulation {
 
   get observations(): ObservationLog | null {
     return this.#state.observations;
+  }
+
+  /** The animals and scenes the player has watched, for queries (MV-06). */
+  get sightings(): SightingLog | null {
+    return this.#state.sightings;
   }
 
   /** A decision note's shift, for queries (M2-06b). */

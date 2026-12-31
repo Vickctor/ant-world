@@ -33,7 +33,7 @@ import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { DirectivesAnswers } from './queries/directivesAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
-import { JournalTaskAnswers } from './queries/journalTaskAnswers';
+import { type JournalQuery, JournalTaskAnswers } from './queries/journalTaskAnswers';
 import { laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import { MoistureAnswers, type MoistureParts } from './queries/moistureAnswers';
@@ -257,8 +257,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Moisture':
         return this.#outdoorInfo(query.type);
       case 'Observations':
+      case 'Sightings':
       case 'Missions':
-        return this.#tasks.info(query.type, sim);
       case 'Stamps':
       case 'Year':
       case 'Absence':
@@ -270,9 +270,10 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     }
   }
 
-  #journalInfo(
-    type: 'Stamps' | 'Year' | 'Absence' | 'Chronicle' | 'Gauges',
-  ): QueryResults[typeof type] {
+  #journalInfo(type: JournalQuery): QueryResults[JournalQuery] {
+    if (type === 'Observations' || type === 'Sightings' || type === 'Missions') {
+      return this.#tasks.info(type, this.#simulation);
+    }
     const { chronicle, progress, year, colony, config } = this.#simulation;
     if (type === 'Stamps') return progress ? this.#stamps.info(progress) : null;
     if (type === 'Year') return yearInfo(year, colony, config.difficulty);

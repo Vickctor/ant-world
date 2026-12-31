@@ -14,6 +14,8 @@ export interface BeastDebug {
   readonly lookAt: (x: number, z: number, nearMm: number) => void;
   /** Takes the camera to the animal that has a mark now (MV-05). */
   readonly lookAtGuest: () => void;
+  /** …and to the web, if there is one (MV-06). */
+  readonly lookAtWeb: () => void;
 }
 
 /** The forest's beasts (MV-04): one comes now, and the camera goes to it. */
@@ -62,6 +64,9 @@ export function BeastGroup(props: {
       <Choice label={t('debug.beastsLook')}>
         <button type="button" data-testid="debug-show-guest" onClick={() => beasts.lookAtGuest()}>
           {t('debug.beastsGuest')}
+        </button>
+        <button type="button" data-testid="debug-show-web" onClick={() => beasts.lookAtWeb()}>
+          {t('debug.beastsWeb')}
         </button>
         {info?.ambushes.map(({ id, kind, x, z }) => (
           <button

@@ -4,6 +4,7 @@ import { OPEN_SEAL } from '../entrance/EntranceSeal';
 import { NO_GUARD } from '../guard/Guards';
 import { NO_MISSIONS } from '../missions/MissionLog';
 import { NO_OBSERVATIONS } from '../progress/ObservationLog';
+import { NO_SIGHTINGS } from '../progress/SightingLog';
 import type { VoxelGrid } from '../soil/VoxelGrid';
 import type { SavedColony, SavedVoxelGrid, SaveGame } from './SaveGame';
 import type { SimState } from './SimState';
@@ -46,14 +47,19 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
     },
     directives: saveDirectives(state),
     chronicle: state.chronicle.data(),
-    progress: state.progress
-      ? {
-          stamps: state.progress.data(),
-          observations: state.observations?.data() ?? NO_OBSERVATIONS,
-          missions: state.missions?.data() ?? NO_MISSIONS,
-          year: state.year?.data ?? null,
-        }
-      : null,
+    progress: saveProgress(state),
+  };
+}
+
+/** The journal: the stamps, the observations, the animals watched, the missions and the years. */
+function saveProgress(state: SimState): SaveGame['progress'] {
+  if (!state.progress) return null;
+  return {
+    stamps: state.progress.data(),
+    observations: state.observations?.data() ?? NO_OBSERVATIONS,
+    sightings: state.sightings?.data() ?? NO_SIGHTINGS,
+    missions: state.missions?.data() ?? NO_MISSIONS,
+    year: state.year?.data ?? null,
   };
 }
 

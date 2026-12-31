@@ -70,7 +70,7 @@ function setup(phase: GamePhase, withColony = false) {
       season: null,
       chronicle: new Chronicle(),
       progress: null,
-      observations: null,
+      ...{ observations: null, sightings: null },
       missions: null,
       year: null,
     },

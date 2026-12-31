@@ -77,7 +77,7 @@ export const LIZARD_STONES = { leastMm: 14, withinMm: 300 } as const;
 export const ROAM_BALANCE = {
   hedgehog: {
     slotMs: 60 * MS_PER_MINUTE,
-    chance: 0.14,
+    chance: 0.35,
     hoursMin: [21 * 60, 5 * 60],
     yearDays: [85, 315],
     fromMm: 2_000,
@@ -87,12 +87,12 @@ export const ROAM_BALANCE = {
     mmPerS: 95,
     searchMs: [6_000, 10_000],
     sitMs: [1_500, 3_000],
-    leaves: { kind: 'insect', chance: 0.5, share: 0.5 },
+    leaves: { kind: 'insect', chance: 0.2, share: 0.5 },
     scares: { nearMm: 130, forMs: 4 * MS_PER_MINUTE },
   },
   squirrel: {
     slotMs: 60 * MS_PER_MINUTE,
-    chance: 0.2,
+    chance: 0.36,
     hoursMin: [7 * 60, 17 * 60],
     yearDays: [244, 334],
     fromMm: 2_000,
@@ -102,7 +102,7 @@ export const ROAM_BALANCE = {
     mmPerS: 420,
     searchMs: [4_000, 6_500],
     sitMs: [3_500, 6_000],
-    leaves: { kind: 'acorn', chance: 0.45, share: 1 },
+    leaves: { kind: 'acorn', chance: 0.25, share: 1 },
     scares: { nearMm: 130, forMs: 4 * MS_PER_MINUTE },
   },
 } as const;

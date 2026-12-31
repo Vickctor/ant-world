@@ -186,6 +186,7 @@ export class SpikeWorld {
         nest: this.grid,
         ...{ colony: null, food: null, aphids: null, labor: null, shares: null },
         ...{ temporary: null, squads: null, trails: null, prey: null, sight: null },
+        sightings: null,
         ...{ marks: null, grounds: null },
         digging: null,
         mound: null,

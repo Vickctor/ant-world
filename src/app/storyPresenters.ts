@@ -4,6 +4,7 @@ import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { GroundsPresenter } from '@application/presenters/GroundsPresenter';
 import { GrowthPresenter } from '@application/presenters/GrowthPresenter';
 import { ReturnPresenter } from '@application/presenters/ReturnPresenter';
+import { SightingsPresenter } from '@application/presenters/SightingsPresenter';
 import { StormPresenter } from '@application/presenters/StormPresenter';
 import { WebPresenter } from '@application/presenters/WebPresenter';
 import { WildsPresenter } from '@application/presenters/WildsPresenter';
@@ -13,6 +14,7 @@ import { GROUNDS_LOOK } from '@content/balance/grounds';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { LADYBIRD_BALANCE } from '@content/balance/ladybird';
 import { RETURN_BALANCE } from '@content/balance/returns';
+import { SIGHTING_BALANCE } from '@content/balance/sightings';
 import { STORY_BALANCE } from '@content/balance/story';
 import { WEB_BALANCE } from '@content/balance/web';
 
@@ -23,6 +25,8 @@ export interface StoryPresenters {
   readonly web: WebPresenter;
   /** Those that lie in wait, and the ladybird (MV-04). */
   readonly beasts: BeastPresenter;
+  /** The journal's page of the animals watched (MV-06). */
+  readonly sightings: SightingsPresenter;
   readonly wilds: WildsPresenter;
   /** The foraging grounds (MJ-01). */
   readonly grounds: GroundsPresenter;
@@ -59,6 +63,7 @@ export function storyPresenters(
     feast: new FeastPresenter(port, rules, quiet),
     web: new WebPresenter(port, web, quiet),
     beasts: new BeastPresenter(port, beasts, quiet),
+    sightings: new SightingsPresenter(port, SIGHTING_BALANCE.noteMs, quiet),
     wilds: new WildsPresenter(port, toldMs),
     grounds: new GroundsPresenter(port, GROUNDS_LOOK),
     growth: new GrowthPresenter(port),

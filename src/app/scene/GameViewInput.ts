@@ -44,6 +44,7 @@ import type { FeedbackFeed } from './FeedbackFeed';
 import type { GroundCardControllers } from './GroundCards';
 import type { PreySources } from './sceneSources';
 import type { Surfaces } from './surfacesInTime';
+import type { SightingBook } from './watch/SightingWatcher';
 
 /** What the 3D view reads and steers (`gameView`): the port's answers and the controllers. */
 export interface GameViewInput {
@@ -79,6 +80,8 @@ export interface GameViewInput {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The journal's page of the animals watched (MV-06). */
+  readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The colony's waste (M1-10): the midden shows it. */

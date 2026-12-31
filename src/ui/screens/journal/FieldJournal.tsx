@@ -22,10 +22,19 @@ import { ObservationsTab } from './ObservationsTab';
 import { QueenTab } from './QueenTab';
 import { StampsTab } from './StampsTab';
 import { StatsTab } from './StatsTab';
+import { type SightingsSource, SightingsTab } from './sightings/SightingsTab';
 import { YearTab } from './YearTab';
 
 export type JournalTab =
-  'stamps' | 'missions' | 'year' | 'observations' | 'chronicle' | 'queen' | 'stats' | 'away';
+  | 'stamps'
+  | 'missions'
+  | 'year'
+  | 'observations'
+  | 'sightings'
+  | 'chronicle'
+  | 'queen'
+  | 'stats'
+  | 'away';
 
 /** Whether the journal is open, and at which page. */
 export interface BookState {
@@ -48,6 +57,8 @@ export interface FieldJournalProps {
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;
   readonly onSwapObservation: (slot: number) => void;
+  /** The page of the animals and scenes watched (MV-06). */
+  readonly sightings: SightingsSource;
   /** The chronicle page (M2-07c), and opening an ant's card from it. */
   readonly chronicle: ViewModelSource<ChronicleViewModel>;
   readonly onShowAnt: (antId: number) => void;
@@ -76,6 +87,7 @@ export function FieldJournal(props: FieldJournalProps) {
     stamps: useViewModel(props.stamps).unseen > 0,
     missions: useViewModel(props.missions).unseen > 0,
     observations: useViewModel(props.observations).unseen > 0,
+    sightings: useViewModel(props.sightings).unseen > 0,
     year: (useViewModel(props.year).year?.unseen ?? 0) > 0,
   };
   useReadOnLeave(unread, book, onBook, onReadSummary);
@@ -93,6 +105,7 @@ export function FieldJournal(props: FieldJournalProps) {
           <TabButton tab="missions" current={tab} onPick={pick} news={news.missions} />
           <TabButton tab="year" current={tab} onPick={pick} news={news.year} />
           <TabButton tab="observations" current={tab} onPick={pick} news={news.observations} />
+          <TabButton tab="sightings" current={tab} onPick={pick} news={news.sightings} />
           <TabButton tab="chronicle" current={tab} onPick={pick} />
           <TabButton tab="queen" current={tab} onPick={pick} />
           <TabButton tab="stats" current={tab} onPick={pick} />
@@ -141,6 +154,7 @@ function JournalPage(props: {
           onSwap={p.onSwapObservation}
         />
       )}
+      {tab === 'sightings' && <SightingsTab sightings={p.sightings} />}
       {tab === 'chronicle' && <ChronicleTab chronicle={p.chronicle} onShowAnt={p.onShowAnt} />}
       {tab === 'queen' && <QueenTab queen={p.queen} onPanel={p.onQueenPanel} />}
       {tab === 'stats' && <StatsTab stats={p.stats} />}
