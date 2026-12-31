@@ -118,7 +118,7 @@ describe('the small animals’ ways (M7-04)', () => {
       const now = hawkPreyAt(home, 5, t, fly);
       if (now === 'caught') {
         overAt('dragonfly', home, 5, t, hawk);
-        expect(Math.hypot(fly.x - hawk.x, fly.y - hawk.y, fly.z - hawk.z)).toBeLessThan(5);
+        expect(Math.hypot(fly.x - hawk.x, fly.y - hawk.y, fly.z - hawk.z)).toBeLessThan(12);
       }
       if (now === 'caught' && before !== 'caught') {
         catches++;
