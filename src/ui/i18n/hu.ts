@@ -1,5 +1,6 @@
 import { HU_ALARM } from './huAlarm';
 import { HU_ANT_MODE } from './huAntMode';
+import { HU_BEASTS } from './huBeasts';
 import { HU_CHAIN } from './huChain';
 import { HU_CHAMBERS } from './huChambers';
 import { HU_CHRONICLE } from './huChronicle';
@@ -441,6 +442,7 @@ export const hu = {
       spider: '{who} a pók áldozata lett.',
       wild: '{who} egy veszélyes erdőrészben veszett oda.',
       bird: '{who} egy madár csőrébe került.',
+      antlion: '{who} egy hangyaleső tölcsérébe csúszott.',
       flood: '{who} vízbe fulladt.',
       farewell: '{who} elbúcsúzott, és kisétált az erdőből.',
     },
@@ -525,6 +527,7 @@ export const hu = {
       spider: '{caste}, {lived}. Elkapta egy pók ({ago}).',
       wild: '{caste}, {lived}. Egy veszélyes erdőrészben veszett oda ({ago}).',
       bird: '{caste}, {lived}. Felcsípte egy madár ({ago}).',
+      antlion: '{caste}, {lived}. Egy hangyaleső tölcsérébe csúszott ({ago}).',
       flood: '{caste}, {lived}. Vízbe fulladt ({ago}).',
       farewell: '{caste}, {lived}. Elbúcsúzott, és kisétált az erdőből ({ago}).',
     },
@@ -802,6 +805,7 @@ export const hu = {
         spider: '{count} pók áldozataként',
         wild: '{count} egy veszélyes erdőrészben',
         bird: '{count} madár csőrében',
+        antlion: '{count} hangyaleső tölcsérében',
         flood: '{count} vízbe fulladva',
       },
       farewell: '{count} hangya elbúcsúzott, és kisétált az erdőből.',
@@ -877,6 +881,7 @@ export const hu = {
         spider: 'elkapta egy pók',
         wild: 'veszélyes erdőrészben veszett oda',
         bird: 'felcsípte egy madár',
+        antlion: 'hangyaleső tölcsérébe csúszott',
         flood: 'vízbe fulladt',
         farewell: 'elbúcsúzott',
       },
@@ -917,6 +922,7 @@ export const hu = {
   storm: HU_STORM,
   feast: HU_FEAST,
   web: HU_WEB,
+  beasts: HU_BEASTS,
   wilds: HU_WILDS,
   losses: HU_LOSSES,
   rescue: HU_RESCUE,
@@ -1235,6 +1241,11 @@ export const hu = {
     webButton: 'Pókháló most',
     birdButton: 'Vörösbegy most',
     hungryBirdButton: 'Éhes vörösbegy',
+    beasts: 'Erdei állatok és a hangyák',
+    beastsTries: 'Lesben állók',
+    beastsCaught: '{tries} hangya ért oda, {caught} maradt ott',
+    beastsCall: 'Jöjjön most',
+    beastsLook: 'Kamera hozzá',
     smallLife: 'Kisállatok (odaviszi a kamerát)',
     smallLifeNone: 'Most nincs itt: más évszak, napszak vagy időjárás kell hozzá.',
     wildsButton: 'Átjárók megtalálása',

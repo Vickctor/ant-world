@@ -20,6 +20,7 @@ import type { WebInfo } from '@application/webInfo';
 import type { WildInfo } from '@application/wildsInfo';
 import type { WorksInfo } from '@application/worksInfo';
 import type { Zone } from '@domain/world/Zone';
+import type { BeastSources } from './beast/BeastLayer';
 import type { BirdSources } from './bird/BirdLayer';
 import type { FeedbackFeed } from './FeedbackFeed';
 import type { SquadsShown } from './GardenLayer';
@@ -39,6 +40,8 @@ export interface ClimateSources {
   readonly web?: (() => WebInfo | null) | undefined;
   /** The bird on the clearing (MV-01). */
   readonly bird?: BirdSources | undefined;
+  /** Those that lie in wait for the ants, and the ladybird (MV-04). */
+  readonly beasts?: BeastSources | undefined;
   /** The forest's special areas (M7-07). */
   readonly wilds?: (() => readonly WildInfo[]) | undefined;
   /** The rampart and the depots (M8-03). */

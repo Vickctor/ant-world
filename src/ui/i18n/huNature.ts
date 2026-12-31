@@ -165,7 +165,7 @@ export const HU_NATURE = {
     ladybird: {
       name: 'Katicabogár',
       short:
-        'Hétpettyes katicabogár. Levéltetvekre vadászik, ezért a tetveket őrző hangyák elkergetik. Ez itt csak a virágok körül sétál.',
+        'Hétpettyes katicabogár. Levéltetvekre vadászik, ezért a tetveket őrző hangyák elkergetik. Van, amelyik csak a virágok körül sétál, más egyenesen a tetvekre száll.',
       kid: 'Piros katicabogár hét pettyel. Levéltetveket eszik, ezért a hangyák nem szeretik a közelben.',
       long: 'Ha megijesztik, a lába ízületeiből keserű, sárga folyadékot ereszt ki. A benne lévő méreg, a kokcinellin elveszi a támadók étvágyát.',
       source: 'Holloway és mtsai 1991, Chemoecology',
@@ -264,6 +264,14 @@ export const HU_NATURE = {
       kid: 'Egy kismadár elhagyott tolla. Nagyon könnyű, elfújja a szél.',
       long: 'A narancssárga tollak üzenetet hordoznak: egy kísérletben a hím vörösbegy a területére kitett tollcsomót is megtámadta, mintha betolakodó lenne.',
       source: 'Lack 1943, The Life of the Robin',
+    },
+    antlion: {
+      name: 'Hangyaleső',
+      short:
+        'Homoktölcsér, az alján egy szárnyas rovar lárvája lapul. Aki a peremén megcsúszik, azt homokkal dobálja, amíg le nem gurul az állkapcsa közé. Eső után újra kell ásnia.',
+      kid: 'Homoktölcsér, az alján egy éhes lárva bújik el. A hangyáknak jobb kikerülni!',
+      long: 'A homokdobálás kis lavinákat indít a tölcsér falán, és a lecsúszó homok a zsákmányt is lejjebb sodorja. A finom szemű, száraz homok a legjobb a csapdához.',
+      source: 'Devetak és mtsai 2020, Journal of Experimental Biology',
     },
     robin: {
       name: 'Vörösbegy',

@@ -175,8 +175,14 @@ function seasoned(
   return veil ? veil.over(seasonal, positionWorld.x, positionWorld.z) : seasonal;
 }
 
-/** Where a vertex is: what the wind sways, low leaves under an ant's feet, and the big trunks' tops rise high over an ant's eye. */
+/** Where a vertex is: `standing`, sunk where an antlion dug its pit (MV-04). */
 function placed(options: NatureOptions, card: Num): Vec3 | null {
+  const at = standing(options, card);
+  return options.parting ? options.parting.overPits(at ?? positionLocal) : at;
+}
+
+/** What the wind sways, low leaves under an ant's feet, and the big trunks' tops rise high over an ant's eye. */
+function standing(options: NatureOptions, card: Num): Vec3 | null {
   const { wood = false, leaves, undergrowth, parting } = options;
   const moves = leaves ?? undergrowth;
   if (moves) return moves.swaying();

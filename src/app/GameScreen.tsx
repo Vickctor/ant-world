@@ -111,6 +111,10 @@ function DebugSide({ game, onDebugColony, frameCost, antEye }: GameScreenProps) 
         frameCost={frameCost}
         antEye={antEye}
         sighting={game.sighting}
+        beasts={{
+          read: () => game.port.query({ type: 'Beasts' }),
+          lookAt: (x, z, nearMm) => game.minimap.camera.lookAt(x, z, nearMm),
+        }}
       />
     </Suspense>
   );
@@ -221,6 +225,7 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     storm: game.journal.storm,
     feast: game.journal.feast,
     web: game.journal.web,
+    beasts: game.journal.beasts,
     wilds: game.journal.wilds,
     grounds: game.journal.grounds,
     growth: game.journal.growth,

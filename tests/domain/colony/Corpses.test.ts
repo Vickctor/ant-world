@@ -39,6 +39,7 @@ describe('Corpses', () => {
       'flood',
       'wild',
       'bird',
+      'antlion',
     ]);
   });
 

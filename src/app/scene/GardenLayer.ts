@@ -12,8 +12,6 @@ import type {
 } from '@application/SimulationPort';
 import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import type { WeatherInfo } from '@application/weatherInfo';
-import type { WebInfo } from '@application/webInfo';
-import type { WildInfo } from '@application/wildsInfo';
 import type { WorksInfo } from '@application/worksInfo';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { SIGHT_BALANCE } from '@content/balance/sight';
@@ -38,8 +36,6 @@ import type { ViewportPx } from '@view3d/garden/SquadFlags';
 import { type TerrainMesh, TerrainView } from '@view3d/garden/TerrainView';
 import { buildTerrainMesh, buildTerrainSkirt, rewriteTerrain } from '@view3d/garden/terrainMesh';
 import { pours, WeatherView } from '@view3d/garden/WeatherView';
-import { WebView } from '@view3d/garden/WebView';
-import { WildView } from '@view3d/garden/WildView';
 import { fromAbove } from '@view3d/gfx/fromAbove';
 import { GardenVeil } from '@view3d/gfx/GardenVeil';
 import type { GrassParting } from '@view3d/gfx/GrassParting';
@@ -52,10 +48,10 @@ import { GroundPicker } from '@view3d/picking/GroundPicker';
 import type { Rgb } from '@view3d/scene/daylight';
 import { ForestHorizon } from '@view3d/scene/ForestHorizon';
 import type { ViewFocus } from '@view3d/scene/ViewFocus';
-import { BirdLayer, type BirdSources } from './bird/BirdLayer';
 import { crumbGround } from './crumbGround';
 import { entrancePlug } from './entrancePlug';
 import { ForestLayer } from './forest/ForestLayer';
+import { GardenGuests, type GuestSources } from './GardenGuests';
 import { GardenSigns } from './GardenSigns';
 import { gardenDecor } from './gardenDecor';
 import { buildLawn } from './lawn';
@@ -84,7 +80,7 @@ export interface SquadsShown {
 }
 
 /** What the garden shows of the model, asked for a few times a second. */
-export interface GardenSources {
+export interface GardenSources extends GuestSources {
   readonly food: () => FoodInfo | null;
   readonly aphids: () => AphidsInfo | null;
   readonly marks: () => MarksInfo | null;
@@ -96,12 +92,6 @@ export interface GardenSources {
   readonly trails: () => TrailsInfo | null;
   /** How lately ants walked the ground (MS-04): the veil follows it. */
   readonly sight?: () => SightInfo | null;
-  /** The web across the ants' way (M7-06). */
-  readonly web?: (() => WebInfo | null) | undefined;
-  /** The bird on the clearing (MV-01). */
-  readonly bird?: BirdSources | undefined;
-  /** The forest's special areas (M7-07). */
-  readonly wilds?: (() => readonly WildInfo[]) | undefined;
   readonly works?: (() => WorksInfo | null) | undefined;
   /** The colony's waste (M1-10): the midden's pile follows it. */
   readonly waste: () => WasteInfo | null;
@@ -131,10 +121,8 @@ export class GardenLayer {
   readonly #barn = new BarnView();
   readonly #signs: GardenSigns;
   readonly #midden: MiddenView;
-  readonly #web: WebView;
-  readonly #wilds: WildView;
   readonly #plug: SoilPlug;
-  readonly #bird: BirdLayer;
+  readonly #guests: GardenGuests;
   readonly #picker: GroundPicker;
   readonly #horizon: ForestHorizon;
   #grass: GrassField | null;
@@ -191,9 +179,7 @@ export class GardenLayer {
     this.#aphids = new AphidView(loader);
     this.#signs = new GardenSigns(heightAt, ground.blueprint.entrance);
     this.#plug = entrancePlug(ground);
-    this.#web = new WebView(heightAt);
-    this.#wilds = new WildView(heightAt);
-    this.#bird = new BirdLayer(ground, forest, options.shadowMapSize === 0);
+    this.#guests = new GardenGuests(ground, forest, this.#veil, options.shadowMapSize === 0);
     this.#midden = new MiddenView(loader, heightAt, {
       ...blueprint.midden,
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
@@ -240,9 +226,7 @@ export class GardenLayer {
     this.#barn.sync(aphids?.barn ?? null);
     this.#signs.sync(sources);
     this.#midden.sync(sources.waste());
-    this.#web.sync(sources.web?.() ?? null);
-    this.#wilds.sync(sources.wilds?.() ?? []);
-    this.#bird.sync(sources.bird ?? null);
+    this.#guests.sync(sources, aphids);
     this.#plug.set(sources.entrance?.()?.filled ?? 0);
   }
 
@@ -308,10 +292,10 @@ export class GardenLayer {
     fromAbove.value = this.atEye ? 0 : 1;
     this.#weather.update(dt);
     this.crumbs?.update(camera.position);
-    this.forest.update(dt, camera, focus, calm, this.#bird.shown);
+    this.forest.update(dt, camera, focus, calm, this.#guests.seen);
     this.#grass?.setTime(this.forest.windSeconds);
     this.#grass?.update(camera);
-    this.#bird.update(camera, calm, this.atEye);
+    this.#guests.update(dt, camera, calm, this.atEye);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
@@ -327,8 +311,8 @@ export class GardenLayer {
     ground: ArrayLike<number> | null,
     meant: boolean,
   ): ThingKind | null {
-    const left = this.#bird.hit(camera, ndcX, ndcY);
-    return left ?? this.forest.pickThing(camera, ndcX, ndcY, ground, meant);
+    const guest = this.#guests.hit(camera, ndcX, ndcY);
+    return guest ?? this.forest.pickThing(camera, ndcX, ndcY, ground, meant);
   }
 
   /** The slot of the squad whose flag is at (ndcX, ndcY), or null (MS-05b). */
@@ -356,9 +340,7 @@ export class GardenLayer {
     this.#barn.dispose();
     this.#signs.dispose();
     this.#midden.dispose();
-    this.#web.dispose();
-    this.#wilds.dispose();
-    this.#bird.dispose();
+    this.#guests.dispose();
     this.#plug.dispose();
     this.#weather.dispose();
     this.#horizon.dispose();
@@ -383,9 +365,7 @@ export class GardenLayer {
       this.#barn.object,
       this.#signs.object,
       this.#midden.object,
-      this.#web.object,
-      this.#wilds.object,
-      this.#bird.object,
+      this.#guests.object,
       this.#plug.object,
       this.#mound.pellets.object,
       this.#horizon.object,

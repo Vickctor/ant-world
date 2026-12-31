@@ -87,6 +87,34 @@ export class ChronicleRecorder implements EventTap, EventSink {
         watch.departed++;
         if (event.familiar) this.#farewell(state, event.antId, event.cause, event.favourite);
         return;
+      default:
+        this.#guest(state, event);
+    }
+  }
+
+  /** What the forest's beasts did. */
+  #guest(state: SimState, event: DomainEvent): void {
+    switch (event.type) {
+      case 'AphidsEaten':
+      case 'AphidEggsLaid':
+      case 'LadybirdLeft':
+        this.#aphidsLost(state, event);
+        return;
+      case 'SpiderLeft':
+      case 'AmbushGone':
+      case 'WebGone':
+      case 'BirdLeft':
+        this.#spider(state, event);
+        return;
+      default:
+        this.#garden(state, event);
+    }
+  }
+
+  /** What happened in the garden, and the seasons. */
+  #garden(state: SimState, event: DomainEvent): void {
+    const watch = state.chronicle.watch;
+    switch (event.type) {
       case 'WeatherChanged':
       case 'CloudburstOver':
         this.#sky(state, event);
@@ -100,15 +128,6 @@ export class ChronicleRecorder implements EventTap, EventSink {
         return;
       case 'HuntEnded':
         this.#hunt(state, event);
-        return;
-      case 'AphidsEaten':
-      case 'AphidEggsLaid':
-        this.#aphidsLost(state, event);
-        return;
-      case 'SpiderLeft':
-      case 'WebGone':
-      case 'BirdLeft':
-        this.#spider(state, event);
         return;
       case 'WildFound':
       case 'WildOpened':
@@ -131,12 +150,22 @@ export class ChronicleRecorder implements EventTap, EventSink {
     this.#scribe.write(state, 'bounty', { param: kind, count: Math.round(takenMg) });
   }
 
-  #spider(state: SimState, event: DomainEventOf<'SpiderLeft' | 'WebGone' | 'BirdLeft'>): void {
-    if (event.type === 'BirdLeft') {
+  #spider(
+    state: SimState,
+    event: DomainEventOf<'SpiderLeft' | 'WebGone' | 'BirdLeft' | 'AmbushGone'>,
+  ): void {
+    if (event.type === 'AmbushGone') this.#ambush(state, event);
+    else if (event.type === 'BirdLeft') {
       // One that went away hungry is no story.
       if (event.caught > 0) this.#scribe.write(state, 'bird', { count: event.caught });
     } else if (event.type === 'WebGone') this.#scribe.write(state, 'web', webStory(event));
     else this.#scribe.write(state, 'spider', spiderStory(event));
+  }
+
+  /** One that lay in wait went away (MV-04). */
+  #ambush(state: SimState, { kind, caught, known, killed }: DomainEventOf<'AmbushGone'>): void {
+    const param = caught === 0 ? 'none' : killed ? 'caught' : 'scared';
+    if (known) this.#scribe.write(state, kind, { param, count: caught });
   }
 
   /** A special area found or opened, or the first ant of the day lost in one (M7-07). */
@@ -161,8 +190,16 @@ export class ChronicleRecorder implements EventTap, EventSink {
   }
 
   /** Aphids of a plant the colony tends: many eaten, or the last dead in the cold (M5-03b). */
-  #aphidsLost(state: SimState, event: DomainEventOf<'AphidsEaten' | 'AphidEggsLaid'>): void {
-    if (event.type === 'AphidsEaten') {
+  #aphidsLost(
+    state: SimState,
+    event: DomainEventOf<'AphidsEaten' | 'AphidEggsLaid' | 'LadybirdLeft'>,
+  ): void {
+    if (event.type === 'LadybirdLeft') {
+      if (event.driven) this.#scribe.writeOnce(state, 'ladybirdDriven');
+      else if (event.eaten >= this.#losses.aphids) {
+        this.#scribe.writeOnce(state, 'aphidsEaten', { count: event.eaten });
+      }
+    } else if (event.type === 'AphidsEaten') {
       if (event.count < this.#losses.aphids) return;
       this.#scribe.writeOnce(state, 'aphidsEaten', { count: event.count });
     } else if (state.aphids?.byPlant(event.plant)?.known) {

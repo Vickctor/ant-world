@@ -1,4 +1,5 @@
 import { SEASON_BALANCE } from '@content/balance/seasons';
+import type { AmbushKind } from '@domain/ambush/Ambush';
 import type { WeatherKind } from '@domain/climate/Weather';
 import type { BroodStage } from '@domain/colony/Brood';
 import type { PreyKind } from '@domain/prey/PreyBalance';
@@ -187,6 +188,16 @@ export class DebugController {
   /** A bird comes to the clearing now (MV-01), a hungry one after the ants if asked (MV-02). */
   callBird(hungry = false): void {
     this.#port.send({ type: 'DebugCallBird', hungry });
+  }
+
+  /** One that lies in wait for the ants comes now (MV-04). */
+  callAmbush(kind: AmbushKind): void {
+    this.#port.send({ type: 'DebugCallAmbush', kind });
+  }
+
+  /** A ladybird flies to the aphids now (MV-04). */
+  callLadybird(): void {
+    this.#port.send({ type: 'DebugCallLadybird' });
   }
 
   /** Holds the garden's weather (M1-09); `null` lets it go its own way again. */

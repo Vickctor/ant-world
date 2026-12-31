@@ -38,8 +38,8 @@ export class BeakMorsel {
   }
 }
 
-/** The three balls as one shape. */
-function antShape(): BufferGeometry {
+/** The three balls as one shape: an ant seen from afar, facing +z. */
+export function antShape(): BufferGeometry {
   const ball = new SphereGeometry(1, 8, 6).toNonIndexed();
   const round = ball.getAttribute('position');
   const [position, normal] = [new Float32Array(round.count * 9), new Float32Array(round.count * 9)];

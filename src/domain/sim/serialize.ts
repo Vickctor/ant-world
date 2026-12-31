@@ -58,13 +58,16 @@ export function serialize(state: SimState, scheduler: SystemScheduler, pendingMs
 }
 
 /** The weather, the storyteller, the web spider, the birds, the special areas and the soil's moisture. */
-function skyWorld({ weather, story, webs, wilds, birds, works, moisture }: SimState) {
+function skyWorld(state: SimState) {
+  const { weather, story, webs, wilds, birds, ambushes, ladybirds, works, moisture } = state;
   return {
     weather: weather ? weather.save() : null,
     story: story ? story.data() : null,
     webs: webs ? webs.data() : null,
     wilds: wilds ? wilds.data() : null,
     birds: birds ? birds.data() : null,
+    ambushes: ambushes ? ambushes.data() : null,
+    ladybirds: ladybirds ? ladybirds.data() : null,
     works: works ? works.data() : null,
     moisture: moisture ? moisture.save() : null,
   };

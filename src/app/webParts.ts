@@ -14,21 +14,26 @@ import { REGION_NEST, REGION_PLANT, REGION_SURFACE } from '@domain/world/Region'
 import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
 
+/** The ways the ants walk most: the web spider (M7-06) and the antlion (MV-04) go by them. */
+export function antWays(work: ColonyWork): WebRoutes {
+  const cellTo = (region: number): number =>
+    work.paths.portalBetween(REGION_SURFACE, region)?.here.cell ?? -1;
+  return new WebRoutes({
+    paths: work.paths,
+    surface: work.surface,
+    entranceCell: cellTo(REGION_NEST),
+    plantCells: work.plants.map((_, k) => cellTo(REGION_PLANT + k)),
+  });
+}
+
 /** The web spider across the ants' ways (M7-06), by this game's mode. */
 export function webSystem(world: RestoredWorld, work: ColonyWork, days: GardenDays): WebSystem {
   const { difficulty, ground, state } = world;
-  const cellTo = (region: number): number =>
-    work.paths.portalBetween(REGION_SURFACE, region)?.here.cell ?? -1;
   return new WebSystem({
     seed: state.config.seed,
     days,
     seasons: state.season ?? ALWAYS_SUMMER,
-    routes: new WebRoutes({
-      paths: work.paths,
-      surface: work.surface,
-      entranceCell: cellTo(REGION_NEST),
-      plantCells: work.plants.map((_, k) => cellTo(REGION_PLANT + k)),
-    }),
+    routes: antWays(work),
     bite: new SpiderBite(difficulty, SPIDER_BALANCE.scaredMs),
     shelter: new Shelter(
       WEATHER_BALANCE.shelter,

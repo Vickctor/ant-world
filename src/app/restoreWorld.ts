@@ -18,6 +18,7 @@ import { MISSION_BALANCE } from '@content/missions/missionBook';
 import { OBSERVATION_BALANCE } from '@content/observations/observationBook';
 import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import { LASIUS_NIGER } from '@content/species/lasiusNiger';
+import { AmbushWatch } from '@domain/ambush/Ambush';
 import { BirdWatch } from '@domain/bird/BirdWatch';
 import type { ChamberWarmth } from '@domain/climate/ChamberWarmth';
 import { MoistureRules, moistureLayout } from '@domain/climate/MoistureRules';
@@ -34,6 +35,7 @@ import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
 import { WorkShares } from '@domain/labor/WorkShares';
+import { LadybirdWatch } from '@domain/ladybird/LadybirdWatch';
 import { MissionLog, NO_MISSIONS } from '@domain/missions/MissionLog';
 import { NestDigging, NO_DIGGING } from '@domain/nest/NestDigging';
 import { type NestStart, startBlueprint } from '@domain/nest/NestStart';
@@ -301,6 +303,8 @@ function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
     story: loaded.story ?? new Story(),
     ...{ webs: loaded.webs ?? new WebWatch(), wilds: loaded.wilds ?? new Wilds() },
     birds: loaded.birds ?? new BirdWatch(),
+    ambushes: loaded.ambushes ?? new AmbushWatch(),
+    ladybirds: loaded.ladybirds ?? new LadybirdWatch(),
     moisture:
       loaded.moisture && moistureRules.fits(loaded.moisture)
         ? loaded.moisture
@@ -377,7 +381,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
       story: null,
       webs: null,
       wilds: null,
-      birds: null,
+      ...{ birds: null, ambushes: null, ladybirds: null },
       works: null,
       moisture: null,
       day: null,

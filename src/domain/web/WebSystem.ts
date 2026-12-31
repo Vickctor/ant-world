@@ -10,6 +10,7 @@ import { NPC_PERIOD_MS } from '../sim/timing';
 import type { SpiderBite } from '../spider/SpiderBite';
 import type { GardenDays } from '../spider/SpiderSystem';
 import { AntsAt } from '../squad/AntsAt';
+import { clearOrders } from '../squad/clearOrders';
 import { isWeak } from '../story/storyDraws';
 import type { SeasonOf } from '../time/Season';
 import type { WebBalance } from './WebBalance';
@@ -162,18 +163,5 @@ export class WebSystem implements SimSystem {
     const workers = state.colony?.population.workers() ?? [];
     const roll = drawRng(PREY_SALT, seed, web.id * 16 + web.caught).float();
     return workers[Math.floor(roll * workers.length)] ?? null;
-  }
-}
-
-/** The squads sent to the web are done, and the mark right on it has nothing to lead round. */
-function clearOrders({ squads, marks }: SimState, { x, z }: SavedWeb, events: EventSink): void {
-  for (const squad of [...(squads?.list ?? [])]) {
-    const { order, slot, loads } = squad;
-    if (order.prey !== null || order.item !== null || order.x !== x || order.z !== z) continue;
-    events.emit({ type: 'SquadEnded', slot, reason: 'done', loads });
-    squads?.end(squad);
-  }
-  for (const mark of [...(marks?.marks ?? [])]) {
-    if (mark.kind === 'avoid' && mark.x === x && mark.z === z) marks?.remove(mark.id);
   }
 }

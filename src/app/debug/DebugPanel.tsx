@@ -15,6 +15,7 @@ import type { AntEye } from '../scene/AntEye';
 import type { FrameCost } from '../scene/GamePicture';
 import { AntEyeGroup } from './AntEyeGroup';
 import { AwayGroup } from './AwayGroup';
+import { type BeastDebug, BeastGroup } from './BeastGroup';
 import { BroodGroup } from './BroodGroup';
 import { ColonyGroup, LaborGroup } from './ColonyGroups';
 import styles from './DebugPanel.module.css';
@@ -46,11 +47,14 @@ export interface DebugPanelProps {
   readonly antEye?: () => AntEye | null;
   /** The small animals (MV-03). */
   readonly sighting?: SightingController;
+  /** The beasts the ants have to do with (MV-04). */
+  readonly beasts?: BeastDebug;
 }
 
 /** The `/?debug` panel: time controls, clocks, performance and state. */
 export function DebugPanel(props: DebugPanelProps) {
-  const { controller, view, losses, onNewColony, away, frameCost, antEye, sighting } = props;
+  const { controller, view, losses, onNewColony, away, frameCost, antEye, sighting, beasts } =
+    props;
   const vm = useViewModel(view);
   return (
     <aside className={styles.panel} data-testid="debug-panel" aria-label={t('debug.title')}>
@@ -62,6 +66,7 @@ export function DebugPanel(props: DebugPanelProps) {
       {frameCost && <PictureGroup read={frameCost} />}
       {antEye && <AntEyeGroup eye={antEye} />}
       {sighting && <SmallLifeGroup sighting={sighting} />}
+      {beasts && <BeastGroup beasts={beasts} controller={controller} />}
       {vm.climate && (
         <ClimateGroup
           climate={vm.climate}

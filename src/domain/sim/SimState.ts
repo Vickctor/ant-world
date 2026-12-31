@@ -1,3 +1,4 @@
+import type { AmbushWatch } from '../ambush/Ambush';
 import type { BirdWatch } from '../bird/BirdWatch';
 import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
@@ -6,6 +7,7 @@ import type { RngStreams } from '../core/RngStreams';
 import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
+import type { LadybirdWatch } from '../ladybird/LadybirdWatch';
 import type { MissionLog } from '../missions/MissionLog';
 import type { NestDigging } from '../nest/NestDigging';
 import type { TemporaryDirectives } from '../notes/TemporaryDirectives';
@@ -92,6 +94,9 @@ export interface SimState {
   readonly wilds: Wilds | null;
   /** The birds' visits (MV-02); null without a garden. */
   readonly birds: BirdWatch | null;
+  /** Those that lie in wait for the ants, and the grown ladybirds (MV-04); null without a garden. */
+  readonly ambushes: AmbushWatch | null;
+  readonly ladybirds: LadybirdWatch | null;
   /** The earthworks in the garden (M8-03): the rampart, the depots; null without a colony. */
   readonly works: Earthworks | null;
   /** The soil's moisture, ground and nest (M1-09); null where there is no garden. */

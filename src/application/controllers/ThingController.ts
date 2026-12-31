@@ -44,6 +44,8 @@ export const THING_KINDS = [
   'robin',
   /** What it left there (MV-02). */
   'feather',
+  /** The larva in its pit (MV-04). */
+  'antlion',
 ] as const;
 export type ThingKind = (typeof THING_KINDS)[number];
 

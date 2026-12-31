@@ -15,6 +15,10 @@ export const HU_LOSSES = {
     text: 'A törpepók ragadós végű szálakat feszít a földhöz: aki nekimegy, azt a szál felrántja. A parti törpepók zsákmányának nagy része hangya, ezért a járt utak mellé telepszik.',
     source: 'British Arachnological Society: Cryptachaea riparia',
   },
+  antlion: {
+    text: 'A homok épp olyan meredeken áll a tölcsér falában, hogy a hangya súlya alatt megcsússzon. A lárva a feje egy rántásával homokot dob rá, és az visszasodorja. Kísérletben a csapdaállkapcsú hangyák több mint fele mégis kimenekült a tölcsérből.',
+    source: 'Larabee és Suarez (2015), PLOS ONE 10: e0124871',
+  },
   rottenLog: {
     text: 'A százlábú a kéreg alatt lapul, és tapintással találja meg a zsákmányát; aki egyedül téved elé, azt elkapja. A barna százlábú apró gerinctelenekre vadászik, és épp a korhadó fa alatt él.',
     source: 'Wikipedia: Lithobius forficatus; Nature 156 (1945)',

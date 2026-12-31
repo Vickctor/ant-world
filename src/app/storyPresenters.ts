@@ -1,3 +1,4 @@
+import { BeastPresenter } from '@application/presenters/BeastPresenter';
 import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { GroundsPresenter } from '@application/presenters/GroundsPresenter';
@@ -10,6 +11,7 @@ import type { SimulationPort } from '@application/SimulationPort';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { GROUNDS_LOOK } from '@content/balance/grounds';
 import { HUD_BALANCE } from '@content/balance/hud';
+import { LADYBIRD_BALANCE } from '@content/balance/ladybird';
 import { RETURN_BALANCE } from '@content/balance/returns';
 import { STORY_BALANCE } from '@content/balance/story';
 import { WEB_BALANCE } from '@content/balance/web';
@@ -19,6 +21,8 @@ export interface StoryPresenters {
   readonly storm: StormPresenter;
   readonly feast: FeastPresenter;
   readonly web: WebPresenter;
+  /** Those that lie in wait, and the ladybird (MV-04). */
+  readonly beasts: BeastPresenter;
   readonly wilds: WildsPresenter;
   /** The foraging grounds (MJ-01). */
   readonly grounds: GroundsPresenter;
@@ -48,10 +52,13 @@ export function storyPresenters(
     ...{ mostSquads: squads.most, squadAnts: squads.startCount },
     ...{ fewest: WEB_BALANCE.tear.strength, nearMm: WEB_BALANCE.tear.nearMm },
   };
+  const { strength: fewest, nearMm } = LADYBIRD_BALANCE.driven;
+  const beasts = { ...web, fewest, nearMm };
   return {
     storm: new StormPresenter(port, toldMs, quiet),
     feast: new FeastPresenter(port, rules, quiet),
     web: new WebPresenter(port, web, quiet),
+    beasts: new BeastPresenter(port, beasts, quiet),
     wilds: new WildsPresenter(port, toldMs),
     grounds: new GroundsPresenter(port, GROUNDS_LOOK),
     growth: new GrowthPresenter(port),
