@@ -13,6 +13,7 @@
   width: 100%;
   max-width: 34rem;
   padding: var(--space-4) var(--space-6) var(--space-6);
+  color: var(--ink);
   background: linear-gradient(var(--paper), var(--paper-deep));
   border: 1px solid var(--paper-edge);
   border-radius: var(--radius-card);

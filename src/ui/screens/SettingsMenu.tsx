@@ -18,6 +18,8 @@ export interface SettingsMenuProps {
   readonly controller: SettingsController;
   /** Loads the page again, so a new quality takes effect. */
   readonly onReload: () => void;
+  /** Starts the guided introduction again (M11-01). */
+  readonly onGuide?: (() => void) | undefined;
   /** What goes with a report of a problem (ADR-0156); without it none can be written. */
   readonly feedback?: (() => FeedbackFacts) | undefined;
   /** Opens the new-game dialog (M2-03); without it no new colony can be started from here. */
@@ -69,7 +71,7 @@ export function SettingsMenu(props: SettingsMenuProps) {
 function SettingsRows(
   props: SettingsMenuProps & { readonly vm: SettingsViewModel; readonly onLeave: () => void },
 ) {
-  const { vm, controller, onReload, onNewColony, saves, feedback, onLeave } = props;
+  const { vm, controller, onReload, onNewColony, saves, feedback, onLeave, onGuide } = props;
   return (
     <div className={styles.page}>
       {vm.followDay !== null && (
@@ -95,23 +97,17 @@ function SettingsRows(
         hint={t('settings.calmMotionHint')}
         testId="settings-calm-motion"
       />
+      {onGuide && (
+        <GuideRow
+          onStart={() => {
+            onLeave();
+            onGuide();
+          }}
+        />
+      )}
       <CrewUnitRow vm={vm} controller={controller} />
       <SoundRows vm={vm} controller={controller} />
-      <Quality vm={vm} controller={controller} onReload={onReload} />
-      <ToggleRow
-        checked={vm.sparing}
-        onChange={(on) => controller.setSparing(on)}
-        label={t('settings.sparing')}
-        hint={t('settings.sparingHint')}
-        testId="settings-sparing"
-      />
-      <ToggleRow
-        checked={vm.halfRate}
-        onChange={(on) => controller.setHalfRate(on)}
-        label={t('settings.halfRate')}
-        hint={t('settings.halfRateHint')}
-        testId="settings-half-rate"
-      />
+      <PictureRows vm={vm} controller={controller} onReload={onReload} />
       <ColonyRow
         vm={vm}
         onNewColony={
@@ -133,6 +129,30 @@ function SettingsRows(
       )}
       {feedback && <FeedbackRow facts={feedback} />}
     </div>
+  );
+}
+
+/** What the picture costs the machine: its quality and its frames. */
+function PictureRows(props: Parameters<typeof Quality>[0]) {
+  const { vm, controller, onReload } = props;
+  return (
+    <>
+      <Quality vm={vm} controller={controller} onReload={onReload} />
+      <ToggleRow
+        checked={vm.sparing}
+        onChange={(on) => controller.setSparing(on)}
+        label={t('settings.sparing')}
+        hint={t('settings.sparingHint')}
+        testId="settings-sparing"
+      />
+      <ToggleRow
+        checked={vm.halfRate}
+        onChange={(on) => controller.setHalfRate(on)}
+        label={t('settings.halfRate')}
+        hint={t('settings.halfRateHint')}
+        testId="settings-half-rate"
+      />
+    </>
   );
 }
 
@@ -158,6 +178,19 @@ function ToggleRow(props: {
         {props.label}
       </label>
       <p className={styles.hint}>{props.hint}</p>
+    </div>
+  );
+}
+
+/** The guided introduction from its beginning (M11-01). */
+function GuideRow({ onStart }: { readonly onStart: () => void }) {
+  return (
+    <div className={styles.row}>
+      <h3 className={styles.heading}>{t('guide.settings')}</h3>
+      <p className={styles.hint}>{t('guide.settingsHint')}</p>
+      <button type="button" className={styles.tier} onClick={onStart} data-testid="settings-guide">
+        {t('guide.settingsStart')}
+      </button>
     </div>
   );
 }

@@ -135,7 +135,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #mound: MoundAnswers | null;
   readonly #chambers: ChamberAnswers | null;
   /** Told of every command sent (M2-04: the save that follows the player's commands). */
-  readonly #sent = new Set<() => void>();
+  readonly #sent = new Set<(command: Command) => void>();
 
   constructor(simulation: Simulation, events: EventBus, parts: LocalPortParts = {}) {
     this.#simulation = simulation;
@@ -182,11 +182,11 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#simulation.enqueue(command);
     // Steering the ant (M9-02) is no order to save the game after: it comes all the time.
     if (command.type === 'SteerAnt') return;
-    for (const listener of this.#sent) listener();
+    for (const listener of this.#sent) listener(command);
   }
 
   /** Calls `listener` after every command sent; returns how to stop. */
-  onSend(listener: () => void): Unsubscribe {
+  onSend(listener: (command: Command) => void): Unsubscribe {
     this.#sent.add(listener);
     return () => {
       this.#sent.delete(listener);

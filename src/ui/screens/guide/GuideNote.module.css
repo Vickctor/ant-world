@@ -1,0 +1,173 @@
+/* The guided introduction's note (M11-01): a leaf of the journal, top left over the scene. */
+.note {
+  position: relative;
+  width: 316px;
+  padding: 14px 18px 14px;
+  color: var(--ink);
+  background: linear-gradient(var(--paper), var(--paper-deep));
+  border-radius: 16px 14px 18px 13px;
+  box-shadow: var(--paper-frame);
+  pointer-events: auto;
+}
+
+.close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.close:hover {
+  color: var(--ink);
+}
+
+.number {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 16px;
+  color: var(--leaf);
+}
+
+.title {
+  margin: 1px 24px 4px 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 24px;
+}
+
+.text {
+  margin: 0;
+  font-size: 16px;
+  line-height: 20px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 10px;
+}
+
+.done {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--done-green);
+}
+
+.back,
+.skip,
+.next {
+  min-height: 30px;
+  padding: 4px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  border-radius: 10px 9px 11px 9px;
+  cursor: pointer;
+}
+
+.back,
+.skip {
+  color: var(--ink-soft);
+  background: none;
+  border: 1px solid var(--paper-line);
+}
+
+.back:hover,
+.skip:hover {
+  color: var(--ink);
+  border-color: var(--ink-soft);
+}
+
+.skip,
+.next {
+  margin-left: auto;
+}
+
+.next {
+  color: var(--cream);
+  background: var(--done-green);
+  border: 1px solid var(--done-green);
+}
+
+.next:hover {
+  background: var(--leaf);
+}
+
+/*
+ * What the open note asks for shines on the screen; `data-guide` is on the document. The test
+ * ids are the controls' only lasting names.
+ */
+:global([data-guide="seeNest"] [data-testid="view-to-slice"]),
+:global([data-guide="seeForest"] [data-testid="view-to-garden"]),
+:global([data-guide="openQueen"] [data-testid="queen-panel-toggle"]),
+:global([data-guide="gather"] [data-testid="mark-tool-gather"]),
+:global([data-guide="assign"] [data-testid="work-panel"]),
+:global([data-guide="openWork"] [data-testid="colony-panel-open"]),
+:global([data-guide="openMeter"] [data-testid="hud-need-sugar"]),
+:global([data-guide="dig"] [data-testid="view-to-slice"][aria-pressed="false"]),
+:global([data-guide="dig"] [data-testid="cmd-dig-store"]),
+:global([data-guide="changeSpeed"] [data-testid="speed-control"]),
+:global([data-guide="openUpgrades"] [data-testid="upgrades-sheet"]),
+:global([data-guide="openJournal"] [data-testid="journal-open"]) {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+  animation: shine var(--guide-shine, 1.6s) ease-in-out infinite;
+}
+
+@keyframes shine {
+  50% {
+    outline-color: rgb(255 197 107 / 0.35);
+  }
+}
+
+:global(html[data-motion="calm"]) {
+  --guide-shine: 0s;
+}
+
+/* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
+@media (max-height: 860px) {
+  .note {
+    width: 288px;
+    padding: 10px 14px 11px;
+  }
+
+  .title {
+    font-size: 18px;
+    line-height: 21px;
+  }
+
+  .text {
+    font-size: 15px;
+    line-height: 18px;
+  }
+
+  .actions {
+    margin-top: 8px;
+  }
+}
+
+/* A touch screen (M8-16): a finger needs more room. */
+@media (pointer: coarse) {
+  .close {
+    width: 40px;
+    height: 40px;
+    top: 2px;
+    right: 2px;
+  }
+
+  .back,
+  .skip,
+  .next {
+    min-height: 40px;
+  }
+}

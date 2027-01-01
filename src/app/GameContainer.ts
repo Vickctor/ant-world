@@ -36,6 +36,7 @@ import { SurfaceRaise } from '@domain/world/SurfaceRaise';
 import { type AntModeParts, assembleAntMode } from './assembleAntMode';
 import { assembleAudio } from './assembleAudio';
 import { assembleCatchUp } from './assembleCatchUp';
+import { assembleGuide, type GuideParts } from './assembleGuide';
 import { assembleMinimap, type MinimapParts } from './assembleMinimap';
 import { assembleDebug, assemblePresenters, type Presenters } from './assemblePresenters';
 import { assembleSaves, type SavesTools } from './assembleSaves';
@@ -111,6 +112,8 @@ export class GameContainer {
   readonly departures: DeparturesPresenter;
   /** The journal's pages: the latest absence's summary, a colony's closing page (M2-06). */
   readonly journal: Presenters['journal'];
+  /** The guided introduction (M11-01). */
+  readonly guide: GuideParts;
   readonly debug: DebugTools | null;
   /** The catch-up of an absence (M2-05): the loop's gap policy, and its journal. */
   readonly catchUp: ReturnType<typeof assembleCatchUp>;
@@ -154,6 +157,7 @@ export class GameContainer {
     const presenters = assemblePresenters(port, this.views, platform, this.catchUp.gaps);
     this.speed = assembleSpeed(port, this.loop, presenters);
     this.antMode = assembleAntMode(port, presenters, this.speed);
+    this.guide = assembleGuide(port, presenters, this.loop);
     this.savesPage = savesPage(this.saves, platform, resume, presenters.scheduler);
     this.catchUpPresenter = presenters.catchUp;
     this.#presenters = presenters.scheduler;
@@ -170,8 +174,7 @@ export class GameContainer {
     [this.trails, this.guards] = [presenters.trails, presenters.guards];
     this.upgrades = presenters.upgrades;
     [this.settings, this.settingsPresenter] = [presenters.settings, presenters.settingsPresenter];
-    this.departures = presenters.departures;
-    this.journal = presenters.journal;
+    [this.departures, this.journal] = [presenters.departures, presenters.journal];
     this.sighting = new SightingController(this.minimap.camera);
     assembleAudio(port, platform, presenters, this, world.state.config.seed);
     this.debug = options.debug
