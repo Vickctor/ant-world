@@ -1,0 +1,77 @@
+/* Over the tree (M8-27): what can be begun now, and where the points come from. */
+.now {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr));
+  gap: 12px;
+  margin: 0 0 14px;
+}
+
+.part {
+  padding: 10px 16px 12px;
+  background: rgb(154 133 88 / 0.14);
+  border-radius: 20px 17px 21px 18px;
+}
+
+.heading {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.note {
+  margin: 0;
+  font-size: 15px;
+}
+
+.chips,
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sources {
+  gap: 3px 18px;
+  font-size: 14px;
+  line-height: 19px;
+}
+
+.gain {
+  color: var(--done-green);
+}
+
+.pick {
+  min-height: 34px;
+  padding: 2px 12px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  background: #fffaf0;
+  border: 2px solid var(--done-green);
+  border-radius: 16px 14px 17px 15px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: var(--paper-deep);
+}
+
+.pick:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.price {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+@media (pointer: coarse) {
+  .pick {
+    min-height: 42px;
+  }
+}

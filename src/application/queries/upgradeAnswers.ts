@@ -1,3 +1,4 @@
+import { UPGRADE_BALANCE } from '@content/balance/upgrades';
 import type { Colony } from '@domain/colony/Colony';
 import type { MaterialAmounts, RarePrice } from '@domain/colony/Treasury';
 import type { GrowthBalance } from '@domain/growth/GrowthLevels';
@@ -66,6 +67,8 @@ export interface UpgradesInfo {
   readonly surplusProteinMg: number;
   /** The upgrade points not spent yet (M5-04). */
   readonly points: number;
+  /** How many more observations until the next point one of them gives. */
+  readonly observationsLeft: number;
   /** The rare materials in the treasury (mg; M5-05b). */
   readonly materials: MaterialAmounts;
   /** The colony's workers and the season now, for what the gates still miss. */
@@ -94,18 +97,22 @@ export class UpgradeAnswers {
     return this.#levels && growthInfo(colony, sim, this.#levels);
   }
 
-  info(colony: Colony, facts: GateFacts, points: number): UpgradesInfo {
+  /** `observed`: how many observations the player has made. */
+  info(colony: Colony, facts: GateFacts, points: number, observed = 0): UpgradesInfo {
     const projects = colony.projects;
     const sugar = round(this.#ledger.surplusMg(colony, 'sugar'));
     const protein = round(this.#ledger.surplusMg(colony, 'protein'));
     const materials = colony.treasury.toData();
-    const key = `${rareKey(materials)}|${sugar}|${protein}|${points}|${facts.workers}|${facts.season}|${keyOf(projects, facts)}`;
+    const every = UPGRADE_BALANCE.pointsFrom.observationsPerPoint;
+    const observationsLeft = every - (observed % every);
+    const key = `${observationsLeft}|${rareKey(materials)}|${sugar}|${protein}|${points}|${facts.workers}|${facts.season}|${keyOf(projects, facts)}`;
     if (this.#info && key === this.#key) return this.#info;
     this.#key = key;
     this.#info = {
       surplusSugarMg: sugar,
       surplusProteinMg: protein,
       points,
+      observationsLeft,
       materials,
       workers: facts.workers,
       season: facts.season,

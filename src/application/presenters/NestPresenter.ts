@@ -63,7 +63,7 @@ export class NestPresenter extends Presenter<NestViewModel> {
       available: true,
       count: info.chambers.length,
       gauges,
-      groups: nestGroups(info),
+      groups: nestGroups(info, gauges),
       marks,
       advice: nestAdvice(gauges, marks),
       plenty: info.plenty,

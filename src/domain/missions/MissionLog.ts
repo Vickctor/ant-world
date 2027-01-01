@@ -8,7 +8,10 @@ export interface MissionSlot {
   readonly id: MissionId | null;
   /** How far it is: counted things, up to its goal. */
   readonly count: number;
-  /** Since when the state it asks for has lasted (garden ms), or null. */
+  /**
+   * Since when the state it asks for has lasted (garden ms), the minutes counted before a break
+   * among them; null while it does not hold.
+   */
   readonly since: number | null;
   /** The garden time from which an empty place gets a new mission. */
   readonly fromMs: number;

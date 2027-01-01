@@ -71,15 +71,18 @@ export class PinMarks {
     for (const mesh of this.#meshes) mesh.count = 0;
   }
 
-  /** The mark of thing `id`, drawn at `at` (world mm), in the shape of index `shape`. */
-  add(id: number, at: Vector3, shape = 0): void {
+  /**
+   * The mark of thing `id`, drawn at `at` (world mm), in the shape of index `shape`; `least`: how
+   * much of it stays however near the camera comes.
+   */
+  add(id: number, at: Vector3, shape = 0, least = 0): void {
     const camera = this.#camera;
     const mesh = this.#meshes[shape];
     if (!camera || !mesh || this.#count >= this.#capacity) return;
     const depth = -this.#ndc.copy(at).applyMatrix4(camera.matrixWorldInverse).z;
     if (depth <= camera.near) return;
     const mmPerPx = (2 * depth) / ((camera.projectionMatrix.elements[5] ?? 1) * this.#heightPx);
-    const share = markShare(THING_MM / mmPerPx);
+    const share = Math.max(least, markShare(THING_MM / mmPerPx));
     if (share <= 0) return;
     this.#ndc.applyMatrix4(camera.projectionMatrix);
     const n = this.#count++;

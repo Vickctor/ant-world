@@ -35,6 +35,7 @@ const INFO: UpgradesInfo = {
   surplusSugarMg: 3.5,
   surplusProteinMg: 0.4,
   points: 1,
+  observationsLeft: 5,
   materials: { resin: 0, needles: 0, violetSeed: 0, chitin: 0 },
   workers: 20,
   season: 'summer',
@@ -97,6 +98,25 @@ describe('UpgradesPresenter', () => {
     const nodes = presenter.getSnapshot().columns.flatMap((column) => column.nodes);
     const paid = Object.fromEntries(nodes.map((node) => [node.id, node.affordable]));
     expect(paid).toMatchObject({ larvaFeast: false, queenCare: true, strongRecruit: true });
+  });
+
+  it('says an upgrade can be begun only when nothing is missing (M8-27)', () => {
+    const rare = [{ kind: 'resin', mg: 12 }] as const;
+    const presenter = new UpgradesPresenter(
+      port({
+        ...INFO,
+        building: null,
+        items: [
+          upgrade('larvaFeast', {}),
+          upgrade('strongRecruit', { branch: 'workers', next: { ...PRICE, points: 2 } }),
+          upgrade('strongJaws', { branch: 'body', next: { ...PRICE, rare } }),
+          upgrade('queenCare', { parent: 'larvaFeast', state: 'locked', gateOpen: false }),
+        ],
+      }),
+    );
+    presenter.refresh();
+    const nodes = presenter.getSnapshot().columns.flatMap((column) => column.nodes);
+    expect(nodes.filter((node) => node.startable).map((node) => node.id)).toEqual(['larvaFeast']);
   });
 
   it('stays away without a colony, and begins a level with a command', () => {

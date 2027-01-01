@@ -1,6 +1,6 @@
 import type { ChamberSigns as SignPlaces } from '@application/ChamberSigns';
 import type { NestViewModel } from '@application/presenters/NestPresenter';
-import type { NestChamber } from '@application/presenters/nestOverview';
+import { isStored, type NestChamber } from '@application/presenters/nestOverview';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ScreenAnchor } from '@application/ScreenAnchor';
 import { useEffect, useRef } from 'react';
@@ -61,9 +61,11 @@ function Sign(props: { chamber: NestChamber; anchor: ScreenAnchor; open: boolean
         {chamber.queen && <CommandGlyph icon="queen" size={14} />}
         {chamber.gauges.length > 0 && (
           <span className={styles.gauges}>
-            {chamber.gauges.map(({ kind, percent, state }) => (
+            {chamber.gauges.map(({ kind, used, percent, state }) => (
               <span key={kind} className={styles.gauge} data-gauge={kind} data-state={state}>
-                {t('nest.percent', { percent: formatInteger(percent) })}
+                {isStored(kind)
+                  ? t('nest.storedMg', { mg: formatInteger(used) })
+                  : t('nest.percent', { percent: formatInteger(percent) })}
               </span>
             ))}
           </span>

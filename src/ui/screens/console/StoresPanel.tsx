@@ -132,12 +132,11 @@ function Meter(props: {
         <span className={styles.level}>
           {t('units.percent', { value: formatInteger(need.level) })}
         </span>
-        <span
-          className={styles.mg}
-          data-testid={need.storeMg !== null ? `hud-need-${need.kind}-mg` : undefined}
-        >
-          {need.storeMg !== null && t('hud.storeMg', { mg: formatInteger(need.storeMg) })}
-        </span>
+        {need.storeMg !== null && (
+          <span className={styles.mg} data-testid={`hud-need-${need.kind}-mg`}>
+            {t('hud.storeMg', { mg: formatInteger(need.storeMg) })}
+          </span>
+        )}
         <span className={styles.left}>{needLeft(need)}</span>
       </span>
       <meter

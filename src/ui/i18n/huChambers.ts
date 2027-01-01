@@ -46,6 +46,8 @@ export const HU_CHAMBERS = {
   sugar: 'Cukor',
   protein: 'Fehérje',
   mg: '{used} / {room} mg',
+  stored: '{used} mg, még {left} mg fér el',
+  storedFull: '{used} mg, tele',
   // The treasury (M5-05a): "Kincskamrák: 26 / 113 mg", then each material.
   treasuryRoom: 'Kincskamrák',
   materialMg: '{mg} mg',

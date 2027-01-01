@@ -1117,6 +1117,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-25 Cukorbőség** · `m8-25-sugar-plenty` ([ADR-0172](adr/0172-cukorboseg.md))
   - A fölös cukor hasznot hajt: több pete, gyorsabb fejlesztés. A tele cukorkamra zöld, és csak valódi helyhiánynál jön új kamra javaslata.
   - Kipróbálás: `/?debug&nest=ready&ants=150`, majd a „Fészek” lap és a készletkamra kártyája.
+- [x] **M8-27 Egyértelmű panelek** · `m8-27-clear-panels` ([ADR-0179](adr/0179-egyertelmu-panelek.md))
+  - Az ételnek egy százaléka van, a fészekben mg áll; csak a valóban elkezdhető fejlesztés „Elkezdhető”; az őrhely is számít a két csoportos küldetésbe; a farkaspók körül piros gyűrű van.
+  - Kipróbálás: két őrhelyet jelölsz, és nézed a küldetést; megnyitod a „Fejlesztések” oldalt, majd a jobb felső „Bezárás” gombbal kilépsz.
 - [ ] **M8-25b Kamránként cukor vagy fehérje** · `m8-25b-store-contents`
   - A készletkamra kártyáján beállítható: cukor, fehérje vagy vegyes. Új mentési séma, ezért az MV-02 után.
   - Kipróbálás: két készletkamra közül az egyiket fehérjére állítod, és nézed, mi kerül bele.

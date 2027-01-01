@@ -1,11 +1,11 @@
 import type { AntMapNest } from '@application/antMap';
 import type { NestViewModel } from '@application/presenters/NestPresenter';
-import type {
-  NestAdvice,
-  NestChamber,
-  NestGauge,
-  NestGroup,
-  NestMark,
+import {
+  isStored,
+  type NestAdvice,
+  type NestGauge,
+  type NestGroup,
+  type NestMark,
 } from '@application/presenters/nestOverview';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import { useEscape } from '../../hooks/useEscape';
@@ -15,6 +15,7 @@ import { t } from '../../i18n/t';
 import sheet from '../buildings/BuildingsSheet.module.css';
 import { CommandGlyph } from '../console/CommandGlyph';
 import { CHAMBER_ICONS } from './chamberIcons';
+import { heldIn } from './heldText';
 import { NestMap } from './NestMap';
 import styles from './NestPanel.module.css';
 
@@ -69,11 +70,7 @@ export function NestPanel(props: NestPanelProps) {
           {t('nest.signs')}
         </label>
         <h3 className={`${sheet.heading} ${styles.roomHeading}`}>{t('nest.room')}</h3>
-        <ul className={styles.gauges}>
-          {nest.gauges.map((gauge) => (
-            <Gauge key={gauge.kind} gauge={gauge} />
-          ))}
-        </ul>
+        <Room gauges={nest.gauges} />
         <Advice advice={nest.advice} />
         {nest.plenty && (
           <p className={styles.plenty} data-testid="nest-plenty">
@@ -95,13 +92,51 @@ export function NestPanel(props: NestPanelProps) {
   );
 }
 
+/** The ants' and the young's room as bars, then the stores in plain mg (M8-27). */
+function Room({ gauges }: { gauges: readonly NestGauge[] }) {
+  return (
+    <>
+      <ul className={styles.gauges}>
+        {gauges
+          .filter(({ kind }) => !isStored(kind))
+          .map((gauge) => (
+            <Gauge key={gauge.kind} gauge={gauge} />
+          ))}
+      </ul>
+      <h3 className={`${sheet.heading} ${styles.roomHeading}`} title={t('nest.storesHint')}>
+        {t('nest.stores')}
+      </h3>
+      <ul className={styles.gauges} title={t('nest.storesHint')}>
+        {gauges
+          .filter(({ kind }) => isStored(kind))
+          .map((gauge) => (
+            <Stored key={gauge.kind} gauge={gauge} />
+          ))}
+      </ul>
+    </>
+  );
+}
+
+/** How much of a food there is, and how much more fits: no bar, the console has the one. */
+function Stored({ gauge: { kind, used, room, state } }: { gauge: NestGauge }) {
+  const left = Math.max(0, room - used);
+  return (
+    <li className={styles.stored} data-state={state} data-testid={`nest-gauge-${kind}`}>
+      <span>{t(`nest.gauge.${kind}`)}</span>
+      <strong>{t('nest.storedMg', { mg: formatInteger(used) })}</strong>
+      <span className={styles.room}>
+        {left === 0 ? t('nest.noRoom') : t('nest.left', { mg: formatInteger(left) })}
+      </span>
+    </li>
+  );
+}
+
 function Gauge({ gauge: { kind, used, room, percent, state } }: { gauge: NestGauge }) {
   const numbers = { used: formatInteger(used), room: formatInteger(room) };
-  const counted = kind === 'ants' || kind === 'young';
   return (
     <li className={styles.gauge} data-state={state} data-testid={`nest-gauge-${kind}`}>
       <span>{t(`nest.gauge.${kind}`)}</span>
-      <span className={styles.used}>{t(counted ? 'nest.used' : 'nest.usedMg', numbers)}</span>
+      <span className={styles.used}>{t('nest.used', numbers)}</span>
       <strong>{t('nest.percent', { percent: formatInteger(percent) })}</strong>
       <span className={styles.bar} aria-hidden="true">
         <span style={{ width: `${Math.min(100, percent)}%` }} />
@@ -172,17 +207,4 @@ function Group(props: { group: NestGroup; opened: number | null; onShow: (id: nu
       </ul>
     </section>
   );
-}
-
-/** What a chamber holds: "12%", "cukor 98%, fehérje 71%", or that it is empty. */
-function heldIn({ gauges }: NestChamber): string {
-  if (gauges.length === 0) return t('nest.resting');
-  if (gauges.every(({ used }) => used === 0)) return t('nest.empty');
-  const percentOf = ({ percent }: NestGauge) =>
-    t('nest.percent', { percent: formatInteger(percent) });
-  const [only] = gauges;
-  if (gauges.length === 1 && only) return percentOf(only);
-  return gauges
-    .map((gauge) => `${t(`nest.gauge.${gauge.kind}`).toLowerCase()} ${percentOf(gauge)}`)
-    .join(', ');
 }

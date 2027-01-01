@@ -25,7 +25,7 @@ export type MissionId = (typeof MISSION_IDS)[number];
 
 /**
  * What moves a mission on. The first four are counted from the model's events; `squadsOut` and
- * `guard` are states that must last for `goal` garden minutes on end.
+ * `guard` are states that must last for `goal` garden minutes in all: a break only stops the time.
  */
 export type MissionTask =
   /** Insects killed by the ants: of kind `prey`, or any; `clean`: without losing an ant. */
@@ -40,6 +40,7 @@ export type MissionTask =
    * was driven off), not by luck.
    */
   | { readonly by: 'spider'; readonly end: 'driven' | 'empty' }
+  /** So many squads and manned guard posts the player marked are out at once. */
   | { readonly by: 'squadsOut'; readonly squads: number }
   /** A squad or a marked post guards a place; `aphids`: one with the colony's aphids. */
   | { readonly by: 'guard'; readonly aphids: boolean };
@@ -54,7 +55,7 @@ export interface MissionDefinition {
   readonly id: MissionId;
   readonly kind: MissionKind;
   readonly task: MissionTask;
-  /** How many, or how many garden minutes on end. */
+  /** How many, or how many garden minutes in all. */
   readonly goal: number;
   readonly needs: {
     /** The colony has at least this many workers. */

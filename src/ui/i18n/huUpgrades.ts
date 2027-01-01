@@ -13,7 +13,7 @@ export const HU_UPGRADES = {
   surplusHint:
     'A készletnek az a része, ami a kolónia kb. tíz napi szükségletén felül van. Fejlesztés csak ebből épülhet, a kolónia a maga élelmét nem költi el.',
   intro:
-    'Két fa: a kolóniáé és a hangyáké. Minden ág fentről lefelé nő. Egy fejlesztés a fölötte lévő első szintje után nyílik meg, ha a feltétele is teljesül. Egy szint ára fejlesztési pont, többlet és munka, a 3. szinté ritka anyag is a kincskamrából; egyszerre egy készül.',
+    'Minden ág fentről lefelé nyílik. Kattints egy kártyára: a jobb oldalon látod, mit tud, mennyibe kerül, és mi kell még hozzá.',
   /** The two trees' tabs (M5-04b). */
   trees: 'Fejlesztési fák',
   tree: {
@@ -48,10 +48,30 @@ export const HU_UPGRADES = {
   nextLevel: 'Ár, {level}. szint',
   state: {
     locked: 'Zárva',
+    passage: 'Átjáró és feromonút kell',
     open: 'Elkezdhető',
-    waiting: 'Előbb a mostani készül el',
+    waiting: 'Sorra vár',
     building: 'Készül: {percent}%',
     done: 'Kész',
+  },
+  /** What can be begun now, over the tree (M8-27). */
+  now: {
+    title: 'Most elkezdheted',
+    making: 'Most készül: {name}, {percent}%. Egyszerre egy fejlesztés készülhet.',
+    noPoints: 'Most egyikre sincs elég pontod. A legolcsóbb ára {count} pont.',
+    nothing: 'Most nincs elkezdhető fejlesztés. A kártyákon látod, melyikhez mi kell még.',
+  },
+  /** Where the points come from (M8-27). */
+  earn: {
+    title: 'Így szerzel fejlesztési pontot',
+    gain: '+{points}',
+    mission: 'Küldetés: {name} ({count}/{goal})',
+    noMission: 'Küldetés: most egyik nyitott küldetés sem ad pontot',
+    stamp: 'Új bélyeg a terepnaplóban',
+    observation: 'Megfigyelések: a következő pontig még {left}',
+    hunt: 'Elejtett rovar',
+    spider: 'Elűzött farkaspók',
+    web: 'Szétszedett pókháló',
   },
   missing: {
     title: 'Mi kell még hozzá',
@@ -76,6 +96,8 @@ export const HU_UPGRADES = {
   starving: 'Nincs többlet: a munka áll, amíg a készlet fel nem töltődik.',
   start: 'Elkezdjük',
   startLevel: 'A {level}. szintet kezdjük',
+  /** In the details, over the list of what is missing. */
+  short: 'Még hiányzik hozzá valami',
   close: 'Bezárás',
   more: 'Bővebben',
   less: 'Kevesebb',

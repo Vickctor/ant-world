@@ -1,5 +1,5 @@
 import type { UpgradeNode, UpgradesViewModel } from '@application/presenters/UpgradesPresenter';
-import { missingTexts, priceText } from '@ui/screens/upgrades/upgradeTexts';
+import { lookOf, missingTexts, priceText, stateText } from '@ui/screens/upgrades/upgradeTexts';
 import { describe, expect, it } from 'vitest';
 
 const next = {
@@ -28,5 +28,15 @@ describe('a third level’s price (M5-05b)', () => {
       'még 2,1 mg csillogó kitin a kincskamrába',
     ]);
     expect(missingTexts(item, holding(6, 4))).toEqual([]);
+  });
+
+  it('tells on the card what an open one is short of (M8-27)', () => {
+    const short = { ...item, affordable: false, startable: false } as UpgradeNode;
+    const model = { ...holding(6, 4), points: 3 };
+    expect(stateText(short, model)).toBe('Még 1 fejlesztési pont');
+    expect(lookOf(short)).toBe('short');
+    const ready = { ...item, startable: true } as UpgradeNode;
+    expect(stateText(ready, model)).toBe('Elkezdhető');
+    expect(lookOf(ready)).toBe('open');
   });
 });

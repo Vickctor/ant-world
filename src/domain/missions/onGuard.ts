@@ -27,6 +27,19 @@ export function onGuard(state: SimState, aphids: boolean, plants: Plants): boole
   return squads.guards !== null && postKept(state, squads.guards, aphids, plants);
 }
 
+/**
+ * How many groups the player keeps out now: the squads and the marked posts with a guard at them,
+ * but not the entrance's. Allocates nothing.
+ */
+export function groupsOut({ squads }: SimState): number {
+  if (!squads) return 0;
+  let out = squads.list.length;
+  for (const post of squads.guards?.posts ?? []) {
+    if (post.slot !== ENTRANCE_POST && post.watch.size > 0) out++;
+  }
+  return out;
+}
+
 function postKept(state: SimState, guards: Guards, aphids: boolean, plants: Plants): boolean {
   for (const post of guards.posts) {
     if (post.slot === ENTRANCE_POST || post.watch.size === 0) continue;

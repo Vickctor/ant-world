@@ -64,6 +64,17 @@ describe('PinMarks', () => {
     marks.dispose();
   });
 
+  it('stays whole from near where it must not be missed: the spider’s (M8-27)', () => {
+    const marks = insectPins(4);
+    const near = cameraAt(80);
+    marks.begin(near, HEIGHT_PX);
+    marks.add(9, new Vector3(), 1, 1);
+    marks.end();
+    const head = headOf(near);
+    expect(marks.pick(head.x, head.y)).toBe(9);
+    marks.dispose();
+  });
+
   it('is picked by its head, the nearer of two', () => {
     const marks = insectPins(4);
     const camera = cameraAt(FAR_MM);

@@ -48,6 +48,7 @@ describe('MissionsPresenter', () => {
       count: 1,
       goal: 2,
       reward: { give: 'food', food: 'bilberry' },
+      running: null,
     });
     expect(squad).toMatchObject({ kind: 'squad', open: null });
     expect(model()).toBe(model());

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import styles from './UpgradesPage.module.css';
-import { missingTexts, priceText, stateText } from './upgradeTexts';
+import { lookOf, missingTexts, priceText, stateText } from './upgradeTexts';
 
 export interface UpgradeDetailsProps {
   readonly item: UpgradeNode;
@@ -21,9 +21,8 @@ export function UpgradeDetails({ item, model, onStart, onClose }: UpgradeDetails
   const id = item.id;
   const missing = missingTexts(item, model);
   const nextLevel = item.level + 1;
-  const canStart = item.state === 'open' && missing.length === 0;
   return (
-    <aside className={styles.details} data-state={item.state} data-testid="upgrade-details">
+    <aside className={styles.details} data-state={lookOf(item)} data-testid="upgrade-details">
       <div className={styles.top}>
         <h3 className={styles.title}>{t(`upgrades.item.${id}.name`)}</h3>
         <button type="button" className={styles.link} onClick={onClose}>
@@ -36,7 +35,7 @@ export function UpgradeDetails({ item, model, onStart, onClose }: UpgradeDetails
           levels: formatInteger(item.levels),
         })}
         {' · '}
-        {stateText(item)}
+        {lookOf(item) === 'short' ? t('upgrades.short') : stateText(item, model)}
       </p>
       <p className={styles.short}>{t(`upgrades.item.${id}.short`)}</p>
       {more && (
@@ -57,7 +56,7 @@ export function UpgradeDetails({ item, model, onStart, onClose }: UpgradeDetails
         </p>
       )}
       <Missing texts={missing} />
-      {canStart && (
+      {item.startable && (
         <button
           type="button"
           className={styles.start}
