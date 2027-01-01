@@ -9,6 +9,9 @@ const REST = {
   sparing: true,
   halfRate: false,
   chamberSigns: false,
+  textSize: 'normal',
+  textLevel: 'auto',
+  captions: false,
   forestNewsRead: false,
   guide: null,
   guideSeen: false,
@@ -104,5 +107,26 @@ describe('LocalSettingsStore', () => {
     expect(from('{"quality":"low"}')).toBe('player');
     expect(from('{"quality":"medium","qualityFrom":"player"}')).toBe('player');
     expect(from('{"quality":"low","qualityFrom":"measured"}')).toBe('measured');
+  });
+
+  it('takes the device’s wish for less motion until the player says otherwise (M11-03)', () => {
+    const local = storage();
+    const store = new LocalSettingsStore(local, true);
+    expect(store.load().calmMotion).toBe(true);
+    store.save({ ...store.load(), calmMotion: false });
+    expect(new LocalSettingsStore(local, true).load().calmMotion).toBe(false);
+  });
+
+  it('keeps how the player reads and hears (M11-03), and drops what it does not know', () => {
+    const local = storage();
+    const store = new LocalSettingsStore(local);
+    const reading = { textSize: 'largest', textLevel: 'simple', captions: true } as const;
+    store.save({ ...store.load(), ...reading });
+    expect(new LocalSettingsStore(local).load()).toMatchObject(reading);
+    const odd = storage({ 'hangyavilag.settings': '{"textSize":"huge","textLevel":3}' });
+    expect(new LocalSettingsStore(odd).load()).toMatchObject({
+      textSize: 'normal',
+      textLevel: 'auto',
+    });
   });
 });

@@ -27,7 +27,7 @@
 .pageTitle {
   margin: 0 0 4px;
   font-family: var(--font-heading);
-  font-size: 28px;
+  font-size: calc(28px * var(--text-scale));
   font-weight: 800;
 }
 
@@ -46,7 +46,7 @@
 .back {
   margin-top: auto;
   height: 46px;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 700;
   color: var(--cream);
   background: transparent;
@@ -91,7 +91,7 @@
   height: 38px;
   padding: 0 20px;
   font: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
   color: var(--ink);
   background: #e5d9bb;
@@ -111,8 +111,8 @@
   min-width: 22px;
   margin-left: 8px;
   padding: 0 6px;
-  font-size: 14px;
-  line-height: 22px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(22px * var(--text-scale));
   color: #fff;
   background: var(--done-green);
   border-radius: 11px;
@@ -136,7 +136,7 @@
   padding-bottom: 4px;
   border-bottom: 2px solid #c9b88f;
   font-family: var(--font-heading);
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-weight: 800;
 }
 
@@ -213,9 +213,9 @@
 }
 
 .name {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
-  line-height: 19px;
+  line-height: calc(19px * var(--text-scale));
   overflow-wrap: break-word;
 }
 
@@ -224,8 +224,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  font-size: 13px;
-  line-height: 17px;
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(17px * var(--text-scale));
 }
 
 .stateWord {
@@ -293,14 +293,14 @@
 .title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 26px;
+  font-size: calc(26px * var(--text-scale));
   font-weight: 800;
-  line-height: 30px;
+  line-height: calc(30px * var(--text-scale));
 }
 
 .state {
   margin: 0;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 700;
   color: var(--gold);
 }
@@ -309,22 +309,22 @@
 .more,
 .source {
   margin: 0;
-  font-size: 17px;
-  line-height: 24px;
+  font-size: calc(17px * var(--text-scale));
+  line-height: calc(24px * var(--text-scale));
 }
 
 .source {
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   color: var(--cream-soft);
 }
 
 .cost {
   margin: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
 }
 
 .missing {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--gold);
 }
 
@@ -343,7 +343,7 @@
   border: none;
   background: none;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -353,7 +353,7 @@
   height: 54px;
   margin-top: 8px;
   font: inherit;
-  font-size: 19px;
+  font-size: calc(19px * var(--text-scale));
   font-weight: 800;
   color: #fff;
   background: #c0432d;

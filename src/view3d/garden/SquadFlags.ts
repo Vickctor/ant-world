@@ -18,7 +18,12 @@ const POLE_RADIUS_MM = 0.9;
 const POLE_COLOR = 0x6b4a2b;
 const PENNANT = { top: 45, bottom: 25, length: 26 } as const;
 /** The cloth's folds. */
-const FOLDS = { pieces: 14, waves: 1.6, deepMm: 3 } as const;
+const FOLDS = { pieces: 24, waves: 1.6, deepMm: 3 } as const;
+/**
+ * The stripes across the cloth, as many as the squad's slot (M11-03): each this many of its
+ * pieces wide and apart, from the pole on.
+ */
+const STRIPE = { first: 2, wide: 3, every: 6, color: new Color(0xfff6e0) } as const;
 /** A click this near the flag on the screen means it (px). */
 const REACH_PX = 14;
 /**
@@ -53,7 +58,8 @@ export interface ViewportPx {
 }
 
 /**
- * A flag where each of the player's squads was sent (MS-05b, ADR-0064), in the squad's colour, and
+ * A flag where each of the player's squads was sent (MS-05b, ADR-0064), in the squad's colour and
+ * with as many stripes as its slot, and
  * where a guard post is (MS-10).
  * Drawn over the grass, so it always shows; a click on it picks the squad. Two draws each.
  */
@@ -62,22 +68,23 @@ export class SquadFlags {
   readonly #heightAt: HeightAt;
   readonly #flags: readonly Group[];
   readonly #pole = pole();
-  readonly #pennant = pennant();
+  readonly #cloths: readonly BufferGeometry[];
   readonly #materials: readonly MeshBasicNodeMaterial[];
   readonly #a = new Vector3();
   readonly #b = new Vector3();
   #selected: number | null = null;
 
-  /** `colors`: a flag for each slot, from 1. */
-  constructor(heightAt: HeightAt, colors: readonly Color[]) {
+  /** `colors`: a flag for each slot, from 1; `striped`: with its slot in stripes. */
+  constructor(heightAt: HeightAt, colors: readonly Color[], striped = false) {
     this.#heightAt = heightAt;
     this.object.name = 'SquadFlags';
     const wood = material(new Color(POLE_COLOR));
-    const cloths = colors.map(material);
-    this.#materials = [wood, ...cloths];
-    this.#flags = cloths.map((cloth) => {
+    const cloth = material(new Color(1, 1, 1));
+    this.#materials = [wood, cloth];
+    this.#cloths = colors.map((color, k) => pennant(color, striped ? k + 1 : 0));
+    this.#flags = this.#cloths.map((pennant) => {
       const flag = new Group();
-      for (const mesh of [new Mesh(this.#pole, wood), new Mesh(this.#pennant, cloth)]) {
+      for (const mesh of [new Mesh(this.#pole, wood), new Mesh(pennant, cloth)]) {
         mesh.renderOrder = RENDER_ORDER;
         flag.add(mesh);
       }
@@ -151,7 +158,7 @@ export class SquadFlags {
 
   dispose(): void {
     this.#pole.dispose();
-    this.#pennant.dispose();
+    for (const cloth of this.#cloths) cloth.dispose();
     for (const made of this.#materials) made.dispose();
   }
 }
@@ -187,28 +194,44 @@ function pole(): BufferGeometry {
   return made;
 }
 
-/** A pointed cloth out from the pole's top, in folds the wind made: light and dark across it. */
-function pennant(): BufferGeometry {
-  const { top, bottom, length } = PENNANT;
+/**
+ * A pointed cloth of `color` out from the pole's top, with `stripes` across it, in folds the wind
+ * made: light and dark along it. Each piece has its own corners, so the stripes' edges are sharp.
+ */
+function pennant(color: Color, stripes: number): BufferGeometry {
   const points: number[] = [];
-  const lights: number[] = [];
+  const colors: number[] = [];
   const index: number[] = [];
-  for (let i = 0; i <= FOLDS.pieces; i++) {
-    const t = i / FOLDS.pieces;
-    const phase = t * FOLDS.waves * Math.PI * 2;
-    const half = ((top - bottom) / 2) * (1 - t);
-    const wave = Math.sin(phase) * FOLDS.deepMm * t;
-    for (const side of [1, -1]) {
-      points.push(length * t, (top + bottom) / 2 + side * half, wave);
-      lights.push(0.86 + 0.2 * Math.cos(phase) * Math.min(1, t * 3) + 0.05 * side);
+  for (let i = 0; i < FOLDS.pieces; i++) {
+    const { r, g, b } = striped(i, stripes) ? STRIPE.color : color;
+    for (const t of [i / FOLDS.pieces, (i + 1) / FOLDS.pieces]) {
+      for (const side of [1, -1]) {
+        const light = clothEdge(points, t, side);
+        colors.push(r * light, g * light, b * light);
+      }
     }
-    if (i > 0) index.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1);
+    index.push(4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 2, 4 * i + 1, 4 * i + 3);
   }
   const made = new BufferGeometry();
   made.setAttribute('position', new BufferAttribute(Float32Array.from(points), 3));
+  made.setAttribute('color', new BufferAttribute(Float32Array.from(colors), 3));
   made.setIndex(index);
-  shade(made, (k) => lights[k] ?? 1);
   return made;
+}
+
+/** Whether piece `i` of the cloth lies in one of its `stripes`. */
+function striped(i: number, stripes: number): boolean {
+  const from = i - STRIPE.first;
+  return from >= 0 && from < stripes * STRIPE.every && from % STRIPE.every < STRIPE.wide;
+}
+
+/** The cloth's upper or lower edge (`side` 1, −1) at share `t` of its length; how light it is. */
+function clothEdge(points: number[], t: number, side: number): number {
+  const { top, bottom, length } = PENNANT;
+  const phase = t * FOLDS.waves * Math.PI * 2;
+  const half = ((top - bottom) / 2) * (1 - t);
+  points.push(length * t, (top + bottom) / 2 + side * half, Math.sin(phase) * FOLDS.deepMm * t);
+  return 0.86 + 0.2 * Math.cos(phase) * Math.min(1, t * 3) + 0.05 * side;
 }
 
 /** Grey vertex colours: how light each vertex is, on top of the material's colour. */

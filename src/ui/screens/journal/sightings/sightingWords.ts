@@ -18,7 +18,7 @@ function isScene(id: Scene | Animal): id is Scene {
 }
 
 /** What the journal says of one: a scene's own words, an animal's from its card. */
-export function sightingWords(id: SightingId, kid: boolean): SightingWords {
+export function sightingWords(id: SightingId, simple: boolean): SightingWords {
   if (isScene(id)) {
     const own = `sightings.scene.${id}` as const;
     return {
@@ -28,7 +28,7 @@ export function sightingWords(id: SightingId, kid: boolean): SightingWords {
   }
   const card = `nature.things.${id}` as const;
   return {
-    ...{ name: t(`${card}.name`), text: t(kid ? `${card}.kid` : `${card}.short`) },
+    ...{ name: t(`${card}.name`), text: t(simple ? `${card}.kid` : `${card}.short`) },
     ...{ fact: t(`${card}.long`), source: t(`${card}.source`) },
   };
 }

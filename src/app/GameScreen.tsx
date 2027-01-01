@@ -239,6 +239,7 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     feast: game.journal.feast,
     web: game.journal.web,
     ...{ beasts: game.journal.beasts, sightings: game.journal.sightings },
+    captions: game.journal.captions,
     wilds: game.journal.wilds,
     grounds: game.journal.grounds,
     growth: game.journal.growth,

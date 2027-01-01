@@ -90,6 +90,7 @@
 
 .tiers {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-2);
   margin: var(--space-1) 0;
 }
@@ -208,7 +209,7 @@
 /* A touch screen (M8-16): a fingertip's room round the small cross. */
 @media (pointer: coarse) {
   .close {
-    font-size: 24px;
+    font-size: calc(24px * var(--text-scale));
   }
 
   .close::before {
@@ -216,4 +217,29 @@
     inset: -12px;
     content: "";
   }
+}
+
+.keysTitle {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keys {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-sm);
+}
+
+.key {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: var(--space-2);
+  padding: 1px 0;
+}
+
+.key dt {
+  font-weight: 700;
+}
+
+.key dd {
+  margin: 0;
 }

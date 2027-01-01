@@ -36,7 +36,7 @@
 
 .view {
   height: 43px;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
   color: var(--cream);
   background: var(--bark-mid);
@@ -83,7 +83,7 @@
 
   .view {
     height: 32px;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 }
 
@@ -112,7 +112,7 @@
 
   .view {
     height: 47px;
-    font-size: 15px;
+    font-size: calc(15px * var(--text-scale));
   }
 }
 
@@ -122,6 +122,6 @@
   }
 
   .view {
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 }

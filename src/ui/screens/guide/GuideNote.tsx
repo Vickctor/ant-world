@@ -58,7 +58,7 @@ function useGuideMark(task: GuideTask | null): void {
 
 function Note(props: { readonly model: GuideViewModel; readonly controller: GuideController }) {
   const { model, controller } = props;
-  const { note, number, count, task, done, kid } = model;
+  const { note, number, count, task, done, simple } = model;
   if (!note) return null;
   const last = number === count;
   const nextText = last ? 'guide.finish' : task && !done ? 'guide.skip' : 'guide.next';
@@ -86,7 +86,7 @@ function Note(props: { readonly model: GuideViewModel; readonly controller: Guid
       </p>
       <div aria-live="polite">
         <h2 className={styles.title}>{t(`guide.note.${note}.title`)}</h2>
-        <p className={styles.text}>{t(`guide.note.${note}.${kid ? 'simple' : 'full'}`)}</p>
+        <p className={styles.text}>{t(`guide.note.${note}.${simple ? 'simple' : 'full'}`)}</p>
       </div>
       <div className={styles.actions}>
         {number > 1 && (

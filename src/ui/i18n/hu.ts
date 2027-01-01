@@ -22,6 +22,7 @@ import { HU_OBSERVATIONS } from './huObservations';
 import { HU_PREY } from './huPrey';
 import { HU_CLOUD, HU_PROFILE, HU_START_PAGE } from './huProfile';
 import { HU_FAVOURITES, HU_QUEEN } from './huQueen';
+import { HU_CAPTIONS, HU_READING } from './huReading';
 import { HU_REASONS } from './huReasons';
 import { HU_RETURNS } from './huReturns';
 import { HU_RULES } from './huRules';
@@ -173,7 +174,7 @@ export const hu = {
       'Nyilakkal hangyánként osztasz be, csúszkával a kolónia százalékában. Mindkettő csak a szabad hangyákból vesz el. Ehhez a géphez tartozik.',
     calmMotion: 'Kevesebb mozgás',
     calmMotionHint:
-      'Elmaradnak az apró visszajelzések: a csillanó mézharmatcsepp, a villanás kikeléskor, a porfelhő, a felragyogó út és a bélyegnyomás. Ehhez a géphez tartozik.',
+      'Elmaradnak az apró visszajelzések, a hulló levelek, a növények ringása és a lapok mozgása. A közeli életlenséget és a fényudvarokat az egyszerű vagy az alacsony minőség veszi le. Ehhez a géphez tartozik.',
     sound: 'Hang',
     music: 'Zene',
     effects: 'Erdő és jelzések',
@@ -412,6 +413,8 @@ export const hu = {
   feedback: HU_FEEDBACK,
   guide: HU_GUIDE,
   install: HU_INSTALL,
+  reading: HU_READING,
+  captions: HU_CAPTIONS,
   touch: HU_TOUCH,
   softwareDrawing: {
     text: 'A böngésző most videokártya nélkül rajzol, ezért a játék lassú lehet. Kapcsold be a böngésző beállításaiban a hardveres (grafikus) gyorsítást, majd indítsd újra a böngészőt.',

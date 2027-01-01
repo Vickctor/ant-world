@@ -106,7 +106,7 @@
 
 .names {
   display: block;
-  font-family: var(--font-journal);
+  font-family: var(--font-ui);
   font-size: var(--text-xs);
   line-height: 1.35;
   text-align: left;

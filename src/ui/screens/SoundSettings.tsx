@@ -9,6 +9,7 @@ import styles from './SettingsMenu.module.css';
 /** The sound's rows on the settings page (M5-01): music and effects, each with a slider. */
 export function SoundRows(props: { vm: SettingsViewModel; controller: SettingsController }) {
   const { vm, controller } = props;
+  const captions = useId();
   return (
     <fieldset className={styles.row} data-testid="settings-sound">
       <legend className={styles.legend}>{t('settings.sound')}</legend>
@@ -25,6 +26,17 @@ export function SoundRows(props: { vm: SettingsViewModel; controller: SettingsCo
         testId="settings-effects"
       />
       <p className={styles.hint}>{t('settings.soundHint')}</p>
+      <label className={styles.toggle} htmlFor={captions}>
+        <input
+          id={captions}
+          type="checkbox"
+          checked={vm.captions}
+          onChange={(event) => controller.setReading({ captions: event.currentTarget.checked })}
+          data-testid="settings-captions"
+        />
+        {t('reading.captions')}
+      </label>
+      <p className={styles.hint}>{t('reading.captionsHint')}</p>
     </fieldset>
   );
 }

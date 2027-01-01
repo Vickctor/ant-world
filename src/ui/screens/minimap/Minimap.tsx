@@ -3,9 +3,10 @@ import type { ViewController } from '@application/controllers/ViewController';
 import type { MinimapViewModel } from '@application/presenters/MinimapPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
 import type { ViewViewModel } from '@application/presenters/ViewPresenter';
+import { useKey } from '@ui/hooks/useKey';
 import { useViewModel } from '@ui/hooks/useViewModel';
 import { t } from '@ui/i18n/t';
-import { type PointerEvent, useEffect, useRef } from 'react';
+import { type PointerEvent, useCallback, useEffect, useRef } from 'react';
 import { drawMinimap, minimapPoint } from './drawMinimap';
 import styles from './Minimap.module.css';
 
@@ -39,6 +40,11 @@ export function Minimap(props: MinimapProps) {
 
 function ViewButtons({ view, controller }: Pick<MinimapProps, 'view' | 'controller'>) {
   const { active, switching } = useViewModel(view);
+  const other = active === 'garden' ? 'slice' : 'garden';
+  const turn = useCallback(() => {
+    if (document.documentElement.dataset.antEye === undefined) controller.show(other);
+  }, [controller, other]);
+  useKey('v', active === null || switching ? null : turn);
   if (active === null) return <div className={styles.switch} />;
   return (
     <nav

@@ -16,9 +16,9 @@
 .name {
   margin: 0;
   overflow: hidden;
-  font-size: 25px;
+  font-size: calc(25px * var(--text-scale));
   font-weight: 800;
-  line-height: 30px;
+  line-height: calc(30px * var(--text-scale));
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -30,7 +30,7 @@
   gap: 6px;
   height: 34px;
   padding: 0 14px 0 10px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
   color: #fff;
   background: var(--danger);
@@ -45,12 +45,12 @@
 
 .workers {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--paper-ink-soft);
 }
 
 .workers strong {
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   color: var(--ink);
 }
 
@@ -86,15 +86,15 @@
 }
 
 .count {
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: 800;
-  line-height: 25px;
+  line-height: calc(25px * var(--text-scale));
 }
 
 .label {
   overflow: hidden;
-  font-size: 14px;
-  line-height: 17px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(17px * var(--text-scale));
   color: var(--paper-ink-soft);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -114,8 +114,8 @@
 
 .hint {
   margin: auto 0 0;
-  font-size: 14px;
-  line-height: 18px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
   color: var(--paper-ink-soft);
 }
 
@@ -125,13 +125,13 @@
   }
 
   .name {
-    font-size: 21px;
+    font-size: calc(21px * var(--text-scale));
   }
 
   .queen {
     height: 30px;
     padding: 0 9px;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 }
 
@@ -142,22 +142,22 @@
   }
 
   .name {
-    font-size: 20px;
-    line-height: 24px;
+    font-size: calc(20px * var(--text-scale));
+    line-height: calc(24px * var(--text-scale));
   }
 
   .queen {
     height: 27px;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 
   .workers {
-    font-size: 14px;
-    line-height: 18px;
+    font-size: calc(14px * var(--text-scale));
+    line-height: calc(18px * var(--text-scale));
   }
 
   .workers strong {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 
   .bar {
@@ -172,12 +172,12 @@
   }
 
   .count {
-    font-size: 18px;
-    line-height: 22px;
+    font-size: calc(18px * var(--text-scale));
+    line-height: calc(22px * var(--text-scale));
   }
 
   .hint {
-    line-height: 16px;
+    line-height: calc(16px * var(--text-scale));
   }
 }
 
@@ -186,6 +186,12 @@
   .queen {
     height: 40px;
     padding: 0 14px;
-    font-size: 15px;
+    font-size: calc(15px * var(--text-scale));
   }
+}
+
+/* The largest letters (M11-03): the place's name under its count, or it would be cut. */
+:global(html[data-text="largest"]) .place {
+  flex-direction: column;
+  align-items: flex-start;
 }

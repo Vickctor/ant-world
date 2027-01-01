@@ -4,7 +4,7 @@
   min-height: 40px;
   padding: 0 12px;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
   color: var(--ink);
   white-space: nowrap;
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

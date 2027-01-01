@@ -20,8 +20,14 @@ export const LOW_SCREEN = { maxHeightPx: 860, topPx: 44, bottomPx: 180 } as cons
  */
 export const TOUCH_SCREEN: ScreenFrame = { topPx: 50, bottomPx: 214 };
 
-/** The frame in a window `heightPx` high. */
-export function screenFrame(heightPx: number, touch = false): ScreenFrame {
-  if (touch) return TOUCH_SCREEN;
-  return heightPx <= LOW_SCREEN.maxHeightPx ? LOW_SCREEN : SCREEN_FRAME;
+/** How much bigger the letters, and the bars with them, are at each size the player can ask for. */
+export const TEXT_SCALE = { normal: 1, large: 1.15, largest: 1.3 } as const;
+
+/** The frame in a window `heightPx` high, with the letters `textScale` times their own size. */
+export function screenFrame(heightPx: number, touch = false, textScale = 1): ScreenFrame {
+  const low = heightPx <= LOW_SCREEN.maxHeightPx;
+  const frame = touch ? TOUCH_SCREEN : low ? LOW_SCREEN : SCREEN_FRAME;
+  if (textScale === 1) return frame;
+  const { topPx, bottomPx } = frame;
+  return { topPx: topPx * textScale, bottomPx: bottomPx * textScale };
 }

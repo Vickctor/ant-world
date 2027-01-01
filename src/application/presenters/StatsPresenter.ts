@@ -14,6 +14,7 @@ import {
   type StatsRange,
 } from './statsCharts';
 import { type ForecastFacts, forecastOf, trendOf } from './statsSentences';
+import type { Words } from './Words';
 
 export type { StatsChart, StatsRange };
 
@@ -28,10 +29,10 @@ export interface StatsViewModel {
   readonly today: boolean;
   readonly charts: readonly StatsChart[];
   /** Kid mode: the page's sentences are the short ones. */
-  readonly kid: boolean;
+  readonly simple: boolean;
 }
 
-const NONE: StatsViewModel = { range: 'week', days: [], today: false, charts: [], kid: false };
+const NONE: StatsViewModel = { range: 'week', days: [], today: false, charts: [], simple: false };
 
 /**
  * The field journal's statistics (M2-07e, ADR-0040, ADR-0045): the daily rows of the chronicle
@@ -40,12 +41,14 @@ const NONE: StatsViewModel = { range: 'week', days: [], today: false, charts: []
  */
 export class StatsPresenter extends Presenter<StatsViewModel> {
   readonly #port: SimulationPort;
+  readonly #words: Words;
   #range: StatsRange = 'week';
   #key = '';
 
-  constructor(port: SimulationPort) {
+  constructor(port: SimulationPort, words: Words) {
     super(NONE);
     this.#port = port;
+    this.#words = words;
   }
 
   /** The player picked another span. */
@@ -58,8 +61,8 @@ export class StatsPresenter extends Presenter<StatsViewModel> {
     const today = this.#today();
     if (!today) return { ...NONE, range: this.#range };
     const facts = this.#facts();
-    const kid = this.#port.query({ type: 'Game' }).difficulty === 'kid';
-    const key = `${this.#range}|${kid}|${JSON.stringify(today)}|${JSON.stringify(facts)}|${this.#port.query({ type: 'Chronicle' }).series.length}`;
+    const simple = this.#words.simpleWords;
+    const key = `${this.#range}|${simple}|${JSON.stringify(today)}|${JSON.stringify(facts)}|${this.#port.query({ type: 'Chronicle' }).series.length}`;
     if (key === this.#key) return previous;
     this.#key = key;
     const rows = this.#port.query({ type: 'Chronicle' }).series;
@@ -77,7 +80,7 @@ export class StatsPresenter extends Presenter<StatsViewModel> {
         trend: trendOf(id, points, STATS_BALANCE),
         forecast: forecastOf(id, points, facts, STATS_BALANCE),
       })),
-      kid,
+      simple,
     };
   }
 

@@ -68,7 +68,7 @@ function PlaceRow(props: {
           <Fragment key={place.id}>
             <Place
               place={place}
-              kid={vm.kid}
+              simple={vm.simple}
               wide={title === 'scenes'}
               fresh={fresh.has(place.id)}
               chosen={place.id === chosen}
@@ -86,7 +86,7 @@ function PlaceRow(props: {
 
 function Place(props: {
   readonly place: SightingPlace;
-  readonly kid: boolean;
+  readonly simple: boolean;
   readonly wide: boolean;
   readonly fresh: boolean;
   readonly chosen: boolean;
@@ -105,7 +105,7 @@ function Place(props: {
       data-seen={seen}
     >
       <SightingArt id={id} seen={seen} />
-      {seen ? sightingWords(id, props.kid).name : t('sightings.unknown')}
+      {seen ? sightingWords(id, props.simple).name : t('sightings.unknown')}
     </button>
   );
 }
@@ -142,7 +142,7 @@ function Detail(props: {
 }
 
 function Seen({ id, worldMs, vm }: { id: SightingId; worldMs: number; vm: SightingsViewModel }) {
-  const { name, text, fact, source } = sightingWords(id, vm.kid);
+  const { name, text, fact, source } = sightingWords(id, vm.simple);
   const day = formatInteger(dayCount(vm.sinceWorldMs ?? worldMs, worldMs));
   return (
     <>

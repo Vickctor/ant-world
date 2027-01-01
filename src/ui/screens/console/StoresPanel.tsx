@@ -9,7 +9,7 @@ import { GaugeBubble } from '../GaugeBubble';
 import { needHint, needLeft } from './needText';
 import styles from './StoresPanel.module.css';
 
-const NO_GAUGES: GaugesViewModel = { notes: [], news: null, kid: false };
+const NO_GAUGES: GaugesViewModel = { notes: [], news: null, risks: 'risks' };
 const NO_SOURCE: ViewModelSource<GaugesViewModel> = {
   subscribe: () => () => {},
   getSnapshot: () => NO_GAUGES,
@@ -52,7 +52,7 @@ export function StoresPanel(props: StoresPanelProps) {
           <GaugeBubble
             note={openNote}
             hint={needHint(openNeed)}
-            kid={explained.kid}
+            risks={explained.risks}
             onClose={props.onClose}
           />
         </div>

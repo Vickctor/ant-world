@@ -14,6 +14,9 @@ const SOUND = {
   sparing: true,
   halfRate: false,
   chamberSigns: false,
+  textSize: 'normal',
+  textLevel: 'auto',
+  captions: false,
   forestNewsRead: false,
   guide: null,
   guideSeen: false,
@@ -249,5 +252,15 @@ describe('SettingsController', () => {
         expect(store.saved).toEqual([]);
       }
     });
+  });
+
+  it('tells things simply in kid mode, unless the player chose otherwise (M11-03)', () => {
+    const controller = new SettingsController(port(null).fake, null);
+    expect(controller.simpleWords).toBe(true);
+    controller.setReading({ textLevel: 'full' });
+    expect(controller.simpleWords).toBe(false);
+    controller.setReading({ textLevel: 'simple', textSize: 'large' });
+    expect(controller.simpleWords).toBe(true);
+    expect(controller.textSize).toBe('large');
   });
 });

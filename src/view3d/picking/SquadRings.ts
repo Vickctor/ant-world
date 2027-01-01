@@ -1,8 +1,10 @@
 import type { CrowdPoseSink, RegionCrowd } from '../crowd/RegionCrowd';
-import { squadColor } from '../garden/squadColors';
+import { drawn, slotPattern } from '../garden/signPattern';
+import { SQUAD_COLORS, squadColor } from '../garden/squadColors';
 import {
   DoubleSide,
   DynamicDrawUsage,
+  Group,
   InstancedMesh,
   Matrix4,
   MeshBasicNodeMaterial,
@@ -27,39 +29,25 @@ export interface SquadMembersShown {
 }
 
 /**
- * A small ring under each ant of the player's squads, in the squad's colour (MS-05b, ADR-0064),
- * so they are told from the others. One draw call; follows the crowd drawn in this frame.
- * Allocates nothing per frame.
+ * A small ring under each ant of the player's squads, in the squad's colour and in as many arcs
+ * as its slot (MS-05b, ADR-0064, M11-03), so they are told from the others. One draw call for
+ * each squad there is; follows the crowd drawn in this frame. Allocates nothing per frame.
  */
 export class SquadRings implements CrowdPoseSink {
-  readonly object: InstancedMesh;
-  readonly #material = new MeshBasicNodeMaterial();
-  readonly #geometry = new RingGeometry(INNER_MM, OUTER_MM, SEGMENTS);
+  readonly object = new Group();
+  /** By slot − 1. */
+  readonly #rings: readonly InstancedMesh[];
   readonly #capacity: number;
   readonly #matrix = new Matrix4();
   readonly #at = new Vector3();
   readonly #size = new Vector3();
   #shown: SquadMembersShown = { slotOf: new Map(), selected: null };
-  #count = 0;
 
   constructor(capacity: number) {
     this.#capacity = capacity;
-    this.#geometry.rotateX(-Math.PI / 2);
-    this.#geometry.translate(0, LIFT_MM, 0);
-    this.#material.transparent = true;
-    this.#material.opacity = OPACITY;
-    this.#material.depthTest = false;
-    this.#material.depthWrite = false;
-    this.#material.side = DoubleSide;
-    this.#material.fog = false;
-    this.object = new InstancedMesh(this.#geometry, this.#material, capacity);
     this.object.name = 'SquadRings';
-    this.object.renderOrder = 9;
-    this.object.frustumCulled = false;
-    this.object.instanceMatrix.setUsage(DynamicDrawUsage);
-    // The colours' buffer is made before the material is compiled.
-    for (let n = 0; n < capacity; n++) this.object.setColorAt(n, squadColor(1));
-    this.object.count = 0;
+    this.#rings = SQUAD_COLORS.map((_, k) => ringOf(k + 1, capacity));
+    this.object.add(...this.#rings);
     this.object.visible = false;
   }
 
@@ -69,30 +57,60 @@ export class SquadRings implements CrowdPoseSink {
 
   /** Once per frame, after `crowds` (those in sight) are written. */
   update(crowds: readonly RegionCrowd[]): void {
-    this.#count = 0;
+    for (const ring of this.#rings) ring.count = 0;
     const { slotOf } = this.#shown;
     if (slotOf.size > 0) for (const crowd of crowds) crowd.posesOf(slotOf, this);
-    const { object } = this;
-    object.visible = this.#count > 0;
-    object.count = this.#count;
-    if (this.#count === 0) return;
-    object.instanceMatrix.needsUpdate = true;
-    if (object.instanceColor) object.instanceColor.needsUpdate = true;
+    this.object.visible = slotOf.size > 0;
+    for (const ring of this.#rings) {
+      ring.visible = ring.count > 0;
+      if (ring.visible) ring.instanceMatrix.needsUpdate = true;
+    }
   }
 
   pose(slot: number, position: Vector3, quaternion: Quaternion, scale: number): void {
-    if (this.#count >= this.#capacity) return;
+    const ring = this.#rings[(slot - 1) % this.#rings.length];
+    if (!ring || ring.count >= this.#capacity) return;
     const size = slot === this.#shown.selected ? scale * SELECTED_SCALE : scale;
     this.#at.copy(position);
     this.#matrix.compose(this.#at, quaternion, this.#size.setScalar(size));
-    this.object.setMatrixAt(this.#count, this.#matrix);
-    this.object.setColorAt(this.#count, squadColor(slot));
-    this.#count++;
+    ring.setMatrixAt(ring.count, this.#matrix);
+    ring.count++;
   }
 
   dispose(): void {
-    this.#geometry.dispose();
-    this.#material.dispose();
-    this.object.dispose();
+    for (const ring of this.#rings) {
+      ring.geometry.dispose();
+      (ring.material as MeshBasicNodeMaterial).dispose();
+      ring.dispose();
+    }
   }
+}
+
+function ringOf(slot: number, capacity: number): InstancedMesh {
+  const material = new MeshBasicNodeMaterial();
+  material.color = squadColor(slot);
+  material.transparent = true;
+  material.opacity = OPACITY;
+  material.depthTest = false;
+  material.depthWrite = false;
+  material.side = DoubleSide;
+  material.fog = false;
+  const ring = new InstancedMesh(arcs(slot), material, capacity);
+  ring.renderOrder = 9;
+  ring.frustumCulled = false;
+  ring.instanceMatrix.setUsage(DynamicDrawUsage);
+  ring.count = 0;
+  ring.visible = false;
+  return ring;
+}
+
+/** A flat ring in `slot` arcs: a whole one without the pieces between them. */
+function arcs(slot: number): RingGeometry {
+  const ring = new RingGeometry(INNER_MM, OUTER_MM, SEGMENTS);
+  const all = Array.from(ring.getIndex()?.array ?? []);
+  const pattern = slotPattern(slot);
+  ring.setIndex(all.filter((_, k) => drawn(pattern, Math.floor(k / 6), SEGMENTS)));
+  ring.rotateX(-Math.PI / 2);
+  ring.translate(0, LIFT_MM, 0);
+  return ring;
 }

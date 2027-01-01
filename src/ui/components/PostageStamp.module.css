@@ -114,7 +114,7 @@ button.empty:hover,
 }
 
 .goal {
-  font-size: 0.62rem;
+  font-size: 0.7rem;
   font-style: italic;
   line-height: 1.25;
   color: var(--ink-faint);

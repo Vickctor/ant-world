@@ -1,4 +1,4 @@
-import type { GaugeNote } from '@application/presenters/GaugesPresenter';
+import type { GaugeNote, GaugesViewModel } from '@application/presenters/GaugesPresenter';
 import { formatDate, formatHour } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './GaugeBubble.module.css';
@@ -7,7 +7,8 @@ export interface GaugeBubbleProps {
   readonly note: GaugeNote;
   /** What the meter's own hint says: its level, and how long the store lasts. */
   readonly hint: string;
-  readonly kid: boolean;
+  /** Which of the texts tells what the lack brings. */
+  readonly risks: GaugesViewModel['risks'];
   readonly onClose: () => void;
 }
 
@@ -16,7 +17,7 @@ export interface GaugeBubbleProps {
  * and since when, what moves it, what it may lead to, what may cause it, and what the player
  * can do. A fine gauge tells what moves it and how the player can act on it too (MS-01d).
  */
-export function GaugeBubble({ note, hint, kid, onClose }: GaugeBubbleProps) {
+export function GaugeBubble({ note, hint, risks, onClose }: GaugeBubbleProps) {
   const need = t(`hud.need.${note.kind}`);
   const since = note.longAgo ? formatDate(note.since) : formatHour(note.since);
   const fine = note.level === 'fine';
@@ -49,9 +50,7 @@ export function GaugeBubble({ note, hint, kid, onClose }: GaugeBubbleProps) {
       {!fine && (
         <>
           <h3 className={styles.heading}>{t('gauges.risk')}</h3>
-          <p className={styles.text}>
-            {t(kid ? `gauges.risksKid.${note.kind}` : `gauges.risks.${note.kind}`)}
-          </p>
+          <p className={styles.text}>{t(`gauges.${risks}.${note.kind}`)}</p>
           <h3 className={styles.heading}>{t('gauges.cause')}</h3>
           <ul className={styles.list} data-testid="gauge-causes">
             {note.causes.length === 0 && <li>{t('gauges.causes.none')}</li>}

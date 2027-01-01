@@ -20,6 +20,14 @@ export type QualitySource = (typeof QUALITY_SOURCES)[number];
 export const CREW_UNITS = ['count', 'percent'] as const;
 export type CrewUnit = (typeof CREW_UNITS)[number];
 
+/** How big the letters are (M11-03, ADR-0186); the page's own sizes times `TEXT_SCALE`. */
+export const TEXT_SIZES = ['normal', 'large', 'largest'] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+
+/** How the texts tell of things: by the colony's mode (simply in kid mode), or as the player chose. */
+export const TEXT_LEVELS = ['auto', 'simple', 'full'] as const;
+export type TextLevel = (typeof TEXT_LEVELS)[number];
+
 /** The open note of the guided introduction (M11-01): its track, and which of it, from 0. */
 export interface GuideProgress {
   readonly track: GuideTrack;
@@ -44,6 +52,10 @@ export interface DeviceSettings {
   readonly muted: boolean;
   /** Fewer moving things (M5-02): no sparkles, dust or stamp press. */
   readonly calmMotion: boolean;
+  readonly textSize: TextSize;
+  readonly textLevel: TextLevel;
+  /** A line on the screen for each of the danger and success sounds (M11-03). */
+  readonly captions: boolean;
   /** The picture spares the machine (ADR-0120): at most 60 frames a second, fewer in a pause. */
   readonly sparing: boolean;
   /** Half the frames, evenly: about 30 a second (ADR-0154). */
@@ -64,6 +76,9 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   crewUnit: 'count',
   ...AUDIO_BALANCE.volumes,
   calmMotion: false,
+  textSize: 'normal',
+  textLevel: 'auto',
+  captions: false,
   sparing: true,
   halfRate: false,
   chamberSigns: false,

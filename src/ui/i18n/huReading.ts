@@ -1,0 +1,67 @@
+/** Reading, hearing and the keyboard (M11-03, ADR-0186). */
+export const HU_READING = {
+  textSize: 'Betűméret',
+  textSizeName: { normal: 'szokásos', large: 'nagyobb', largest: 'legnagyobb' },
+  textLevel: 'Szövegek',
+  textLevelName: { auto: 'a mód szerint', simple: 'egyszerű', full: 'részletes' },
+  textLevelHint:
+    'Az egyszerű szövegek rövidebbek, kisebb gyerekeknek is érthetők. A mód szerint: gyerekmódban egyszerű, máskor részletes. Ehhez a géphez tartozik.',
+  captions: 'Felirat a hangokhoz',
+  captionsHint:
+    'A veszély és a siker hangja mellett egy sor is megjelenik arról, mi történt. Ehhez a géphez tartozik.',
+  keys: 'Billentyűk',
+  key: {
+    space: 'Szóköz',
+    speeds: '1, 2, 3',
+    camera: 'W, A, S, D vagy nyilak',
+    escape: 'Esc',
+    tab: 'Tab',
+  },
+  does: {
+    pause: 'szünet és folytatás',
+    speeds: 'sebesség',
+    camera: 'a nézet mozgatása',
+    view: 'erdő és fészek között vált',
+    upgrades: 'Fejlesztések',
+    buildings: 'Építmények',
+    nest: 'Fészek',
+    queen: 'Királynő',
+    journal: 'Terepnapló',
+    squad: 'új osztag',
+    trail: 'új út',
+    post: 'új őrhely',
+    home: 'mindenki haza',
+    seal: 'a bejárat lezárása',
+    brood: 'a fiókák mentése',
+    ride: 'beszállás a kijelölt hangyába',
+    escape: 'mégse, bezárás',
+    tab: 'a következő gombra lép',
+  },
+} as const;
+
+/** What is written for each of the sounds (`CUE_OF` in the application layer). */
+export const HU_CAPTIONS = {
+  label: 'Felirat a hangokhoz',
+  of: {
+    SpiderCame: 'Pók jár a fészek közelében.',
+    CloudburstComing: 'Felhőszakadás közeleg.',
+    WebSpun: 'Egy pók hálót szőtt az erdőben.',
+    AmbushFound: 'A hangyák egy leselkedő állatra bukkantak.',
+    SpiderStruck: 'A pók lecsapott egy hangyára.',
+    BirdComing: 'Madár közeledik.',
+    BirdStruck: 'A madár lecsapott egy hangyára.',
+    WildOpened: 'Megnyílt egy új erdőrész.',
+    WildStruck: 'Támadás érte a hangyákat egy erdőrészben.',
+    GuardsFought: 'Az őrség harcolt.',
+    HuntBegan: 'Elkezdődött a vadászat.',
+    BroodDrowned: 'A víz elérte a fiókákat.',
+    DigMarkDone: 'Elkészült egy ásás.',
+    ChamberTurned: 'Egy kamra új célt kapott.',
+    EntranceDug: 'Elkészült az új kijárat.',
+    ObservationMade: 'Megfigyelés került a naplóba.',
+    StampEarned: 'Új bélyeg a naplóban.',
+    FoodFound: 'Élelmet találtak a hangyák.',
+    FeastFallen: 'Nagy lakoma hullott az erdőbe.',
+    UpgradeDone: 'Elkészült egy fejlesztés.',
+  },
+} as const;

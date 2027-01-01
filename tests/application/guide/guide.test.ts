@@ -27,11 +27,16 @@ function start(answers: Record<string, unknown> = {}, seen = false) {
   };
   const eyes = { view: 'garden' as 'garden' | 'slice', picked: null as number | null, pace: 1 };
   const guide = new GuideController(store);
-  const presenter = new GuidePresenter(fakePort(world), guide, {
-    view: () => eyes.view,
-    picked: () => eyes.picked,
-    pace: () => eyes.pace,
-  });
+  const presenter = new GuidePresenter(
+    fakePort(world),
+    guide,
+    {
+      view: () => eyes.view,
+      picked: () => eyes.picked,
+      pace: () => eyes.pace,
+    },
+    { simpleWords: false },
+  );
   /** Turns to the note `id`. */
   const turnTo = (id: string) => {
     while (presenter.getSnapshot().note !== id) guide.next();

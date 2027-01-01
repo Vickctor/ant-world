@@ -1,7 +1,7 @@
 /* The guided introduction's note (M11-01): a leaf of the journal, top left over the scene. */
 .note {
   position: relative;
-  width: 316px;
+  width: calc(316px * var(--text-scale));
   padding: 14px 18px 14px;
   color: var(--ink);
   background: linear-gradient(var(--paper), var(--paper-deep));
@@ -17,7 +17,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   line-height: 1;
   color: var(--ink-soft);
   background: none;
@@ -31,24 +31,24 @@
 
 .number {
   margin: 0;
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: 700;
-  line-height: 16px;
+  line-height: calc(16px * var(--text-scale));
   color: var(--leaf);
 }
 
 .title {
   margin: 1px 24px 4px 0;
   font-family: var(--font-heading);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: 800;
-  line-height: 24px;
+  line-height: calc(24px * var(--text-scale));
 }
 
 .text {
   margin: 0;
-  font-size: 16px;
-  line-height: 20px;
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
 }
 
 .actions {
@@ -59,7 +59,7 @@
 }
 
 .done {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
   color: var(--done-green);
 }
@@ -69,7 +69,7 @@
 .next {
   min-height: 30px;
   padding: 4px 12px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   border-radius: 10px 9px 11px 9px;
   cursor: pointer;
@@ -137,18 +137,18 @@
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .note {
-    width: 288px;
+    width: calc(288px * var(--text-scale));
     padding: 10px 14px 11px;
   }
 
   .title {
-    font-size: 18px;
-    line-height: 21px;
+    font-size: calc(18px * var(--text-scale));
+    line-height: calc(21px * var(--text-scale));
   }
 
   .text {
-    font-size: 15px;
-    line-height: 18px;
+    font-size: calc(15px * var(--text-scale));
+    line-height: calc(18px * var(--text-scale));
   }
 
   .actions {

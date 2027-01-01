@@ -9,18 +9,18 @@ const MOVING = new Set<string>(['population', 'brood']);
 
 /**
  * A chart's sentence as text (M2-07e): the presenter gives codes and numbers, the words are
- * here; kid mode has its own, shorter ones.
+ * here; the simple words have their own, shorter ones.
  */
 export function statsSentence(
   chart: StatsChart['id'],
   sentence: Sentence,
   part: 'trend' | 'forecast',
-  kid: boolean,
+  simple: boolean,
 ): string {
-  const group = `stats.${part}${kid ? 'Kid' : ''}`;
+  const group = `stats.${part}${simple ? 'Kid' : ''}`;
   const key = part === 'trend' && MOVING.has(chart) ? `${chart}.${sentence.code}` : sentence.code;
   // The codes are the presenter's (statsSentences.ts); a test reads every one of them.
-  return t(`${group}.${key}` as MessageKey, paramsOf(sentence, kid));
+  return t(`${group}.${key}` as MessageKey, paramsOf(sentence, simple));
 }
 
 function numberText(name: string, value: number): string {
@@ -28,7 +28,7 @@ function numberText(name: string, value: number): string {
   return name === 'minutes' ? formatRoughDuration(value) : formatInteger(value);
 }
 
-function paramsOf(sentence: Sentence, kid: boolean): Record<string, string> {
+function paramsOf(sentence: Sentence, simple: boolean): Record<string, string> {
   const params: Record<string, string> = {};
   for (const [name, value] of Object.entries(sentence.n)) params[name] = numberText(name, value);
   // A time is a clock hour, or a rough span of minutes.
@@ -38,7 +38,7 @@ function paramsOf(sentence: Sentence, kid: boolean): Record<string, string> {
     params.store = t(`stats.stores.${what}`);
   }
   if (what === 'drought' || what === 'heat') {
-    params.kind = t(kid ? `stats.dryKindsKid.${what}` : `stats.dryKinds.${what}`);
+    params.kind = t(simple ? `stats.dryKindsKid.${what}` : `stats.dryKinds.${what}`);
   }
   return params;
 }

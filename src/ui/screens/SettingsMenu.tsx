@@ -11,6 +11,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import { FeedbackRow } from './FeedbackRow';
 import { InstallRow } from './InstallRow';
+import { KeysRow, ReadingRows } from './ReadingRows';
 import styles from './SettingsMenu.module.css';
 import { SoundRows } from './SoundSettings';
 import { SavesStatus } from './saves/SavesStatus';
@@ -109,6 +110,8 @@ function SettingsRows(
           }}
         />
       )}
+      <ReadingRows vm={vm} controller={controller} />
+      <KeysRow />
       <CrewUnitRow vm={vm} controller={controller} />
       <SoundRows vm={vm} controller={controller} />
       <PictureRows vm={vm} controller={controller} onReload={onReload} />

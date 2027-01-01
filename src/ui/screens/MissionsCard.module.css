@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  width: 256px;
+  width: calc(256px * var(--text-scale));
   padding: 11px 18px 15px;
   color: var(--cream);
   background: rgb(42 27 18 / 0.92);
@@ -14,9 +14,9 @@
 .title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 19px;
+  font-size: calc(19px * var(--text-scale));
   font-weight: 800;
-  line-height: 23px;
+  line-height: calc(23px * var(--text-scale));
 }
 
 .open {
@@ -54,8 +54,8 @@
   display: flex;
   justify-content: space-between;
   gap: 10px;
-  font-size: 16px;
-  line-height: 19px;
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(19px * var(--text-scale));
 }
 
 .line b {
@@ -85,8 +85,8 @@
 .season p {
   margin: 0;
   color: var(--cream);
-  font-size: 14px;
-  line-height: 18px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(18px * var(--text-scale));
 }
 
 .season h3 {
@@ -97,14 +97,14 @@
 @media (max-height: 860px) {
   .card {
     gap: 5px;
-    width: 232px;
+    width: calc(232px * var(--text-scale));
     padding: 7px 14px 10px;
     border-radius: 20px 17px 21px 16px;
   }
 
   .title {
-    font-size: 17px;
-    line-height: 20px;
+    font-size: calc(17px * var(--text-scale));
+    line-height: calc(20px * var(--text-scale));
   }
 
   .mission {
@@ -112,8 +112,8 @@
   }
 
   .line {
-    font-size: 14px;
-    line-height: 16px;
+    font-size: calc(14px * var(--text-scale));
+    line-height: calc(16px * var(--text-scale));
   }
 
   .bar,

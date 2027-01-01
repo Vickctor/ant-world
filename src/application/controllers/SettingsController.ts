@@ -5,6 +5,8 @@ import type {
   GuideProgress,
   QualityTier,
   SettingsStore,
+  TextLevel,
+  TextSize,
 } from '../ports/SettingsStore';
 import { DEFAULT_DEVICE_SETTINGS, QUALITY_TIERS } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
@@ -95,6 +97,31 @@ export class SettingsController {
     if (calmMotion === this.#settings.calmMotion) return;
     this.#settings = { ...this.#settings, calmMotion };
     this.#store?.save(this.#settings);
+  }
+
+  /** The letters' size, the texts' level and the sounds' captions (M11-03); on the device. */
+  get textSize(): TextSize {
+    return this.#settings.textSize;
+  }
+
+  get textLevel(): TextLevel {
+    return this.#settings.textLevel;
+  }
+
+  get captions(): boolean {
+    return this.#settings.captions;
+  }
+
+  setReading(change: Partial<Pick<DeviceSettings, 'textSize' | 'textLevel' | 'captions'>>): void {
+    this.#settings = { ...this.#settings, ...change };
+    this.#store?.save(this.#settings);
+  }
+
+  /** Whether things are told simply: the player's wish, or else the colony's kid mode. */
+  get simpleWords(): boolean {
+    const { textLevel } = this.#settings;
+    if (textLevel !== 'auto') return textLevel === 'simple';
+    return this.#port.query({ type: 'Game' }).difficulty === 'kid';
   }
 
   /** The picture spares the machine (ADR-0120); at once, kept on the device. */

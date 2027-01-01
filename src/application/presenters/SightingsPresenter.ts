@@ -3,6 +3,7 @@ import type { SightingsInfo } from '../queries/journalTaskAnswers';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 import type { NoticeQuiet } from './StampNoticePresenter';
+import type { Words } from './Words';
 
 /** One place of the journal's page: what is there to be seen, and when it was. */
 export interface SightingPlace {
@@ -20,7 +21,7 @@ export interface SightingsViewModel {
   readonly total: number;
   readonly unseen: number;
   /** The kid mode tells of them more simply. */
-  readonly kid: boolean;
+  readonly simple: boolean;
   /** The colony's first day (garden ms), for the days counted. */
   readonly sinceWorldMs: number | null;
   /** The quiet note on the latest one, for a while. */
@@ -31,7 +32,7 @@ export interface SightingsViewModel {
 
 const NONE: SightingsViewModel = {
   ...{ animals: [], scenes: [], made: 0, total: 0, unseen: 0, notice: null },
-  ...{ kid: false, sinceWorldMs: null, showMs: 0 },
+  ...{ simple: false, sinceWorldMs: null, showMs: 0 },
 };
 
 /**
@@ -41,6 +42,7 @@ const NONE: SightingsViewModel = {
  */
 export class SightingsPresenter extends Presenter<SightingsViewModel> {
   readonly #port: SimulationPort;
+  readonly #words: Words;
   readonly #noteMs: number;
   readonly #quiet: NoticeQuiet;
   /** Told the model already; it answers only at its next step. */
@@ -49,9 +51,10 @@ export class SightingsPresenter extends Presenter<SightingsViewModel> {
   #told: number;
   #notice: { readonly id: SightingId; readonly key: number; readonly at: number } | null = null;
 
-  constructor(port: SimulationPort, noteMs: number, quiet: NoticeQuiet) {
+  constructor(port: SimulationPort, noteMs: number, quiet: NoticeQuiet, words: Words) {
     super(NONE);
     this.#port = port;
+    this.#words = words;
     this.#noteMs = noteMs;
     this.#quiet = quiet;
     this.#told = port.query({ type: 'Sightings' })?.made.length ?? 0;
@@ -106,7 +109,7 @@ export class SightingsPresenter extends Presenter<SightingsViewModel> {
       made: info.made.length,
       total: WATCHED_ANIMALS.length + WATCHED_SCENES.length,
       unseen: info.unseen,
-      kid: this.#port.query({ type: 'Game' }).difficulty === 'kid',
+      simple: this.#words.simpleWords,
       sinceWorldMs: this.#port.query({ type: 'Stamps' })?.sinceWorldMs ?? null,
       notice,
       showMs: this.#noteMs,

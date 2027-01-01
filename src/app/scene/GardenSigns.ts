@@ -43,7 +43,7 @@ export class GardenSigns {
     entrance: { readonly x: number; readonly z: number },
   ) {
     this.#marks = new MarkerView(heightAt);
-    this.#flags = new SquadFlags(heightAt, SQUAD_COLORS);
+    this.#flags = new SquadFlags(heightAt, SQUAD_COLORS, true);
     this.#posts = new SquadFlags(heightAt, POST_COLORS);
     this.#plan = new SquadFlags(heightAt, PLAN_COLORS);
     this.#heightAt = heightAt;

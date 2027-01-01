@@ -1,6 +1,6 @@
 .count {
   font-family: var(--font-ui);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -27,7 +27,7 @@
   align-items: center;
   width: fit-content;
   margin-top: var(--space-1);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   cursor: pointer;
 }
 
@@ -84,7 +84,7 @@
   display: grid;
   grid-template-columns: 1fr max-content 3.2em;
   column-gap: var(--space-2);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .gauge strong {
@@ -99,7 +99,7 @@
   display: grid;
   grid-template-columns: 1fr max-content 10.5em;
   column-gap: var(--space-2);
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .room {
@@ -141,7 +141,7 @@
 
 .advice {
   margin: var(--space-2) 0 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
 }
 
@@ -152,7 +152,7 @@
 
 .plenty {
   margin: var(--space-1) 0 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--done-green);
 }
 
@@ -165,7 +165,7 @@
   gap: 6px;
   align-items: center;
   margin: 0 0 4px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
 }
 
@@ -181,7 +181,7 @@
   min-height: 30px;
   padding: 3px 10px;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--ink);
   text-align: left;
   background: transparent;
@@ -226,7 +226,7 @@
   }
 
   .gauge {
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     line-height: 1.25;
   }
 
@@ -236,7 +236,7 @@
 
   .advice {
     margin-top: var(--space-1);
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
     line-height: 1.25;
   }
 }

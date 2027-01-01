@@ -21,14 +21,14 @@
 }
 
 .ants {
-  font-size: 19px;
+  font-size: calc(19px * var(--text-scale));
   font-weight: 800;
-  line-height: 24px;
+  line-height: calc(24px * var(--text-scale));
 }
 
 .young {
   overflow: hidden;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   color: var(--cream-soft);
   text-overflow: ellipsis;
 }
@@ -49,7 +49,7 @@
   flex-direction: column;
   justify-content: center;
   gap: 3px;
-  height: 35px;
+  height: calc(35px * var(--text-scale));
 }
 
 .need[data-status="low"],
@@ -79,8 +79,8 @@
 .line {
   display: flex;
   align-items: center;
-  font-size: 15px;
-  line-height: 20px;
+  font-size: calc(15px * var(--text-scale));
+  line-height: calc(20px * var(--text-scale));
   white-space: nowrap;
 }
 
@@ -91,7 +91,7 @@
 }
 
 .name {
-  width: 88px;
+  width: calc(88px * var(--text-scale));
 }
 
 .dot {
@@ -104,8 +104,8 @@
 }
 
 .level {
-  width: 44px;
-  font-size: 17px;
+  width: calc(44px * var(--text-scale));
+  font-size: calc(17px * var(--text-scale));
   font-weight: 800;
   text-align: right;
   color: var(--gauge);
@@ -129,6 +129,11 @@
 .need[data-status="low"] .left,
 .need[data-status="critical"] .left {
   color: var(--gauge-low);
+}
+
+/* With the largest letters there is no room for it: it stands in the explanation (M11-03). */
+:global(html[data-text="largest"]) .mg {
+  display: none;
 }
 
 /* The meter as a thin bar under its row. */
@@ -181,21 +186,21 @@
   }
 
   .ants {
-    font-size: 17px;
-    line-height: 22px;
+    font-size: calc(17px * var(--text-scale));
+    line-height: calc(22px * var(--text-scale));
   }
 
   .need {
     gap: 1px;
-    height: 26px;
+    height: calc(26px * var(--text-scale));
   }
 
   .line {
-    line-height: 18px;
+    line-height: calc(18px * var(--text-scale));
   }
 
   .level {
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 
   .bar {
@@ -217,22 +222,22 @@
   }
 
   .ants {
-    font-size: 17px;
-    line-height: 22px;
+    font-size: calc(17px * var(--text-scale));
+    line-height: calc(22px * var(--text-scale));
   }
 
   .need {
     gap: 2px;
-    height: 31px;
+    height: calc(31px * var(--text-scale));
   }
 
   .line {
-    font-size: 15px;
-    line-height: 19px;
+    font-size: calc(15px * var(--text-scale));
+    line-height: calc(19px * var(--text-scale));
   }
 
   .name {
-    width: 86px;
+    width: calc(86px * var(--text-scale));
   }
 
   /* How long it lasts stays; how many milligrams it is stands in the explanation. */
@@ -255,16 +260,16 @@
   }
 
   .line {
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 
   .name {
-    width: 76px;
+    width: calc(76px * var(--text-scale));
   }
 
   .level {
-    width: 40px;
-    font-size: 15px;
+    width: calc(40px * var(--text-scale));
+    font-size: calc(15px * var(--text-scale));
   }
 
   .young {

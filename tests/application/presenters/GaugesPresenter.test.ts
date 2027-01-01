@@ -29,7 +29,7 @@ function world(info: GaugesInfo | null) {
 
 describe('GaugesPresenter', () => {
   it('shows nothing before the gauges were read', () => {
-    const presenter = new GaugesPresenter(fakePort(world(null)));
+    const presenter = new GaugesPresenter(fakePort(world(null)), { simpleWords: false });
     presenter.refresh();
     expect(presenter.getSnapshot()).toMatchObject({ notes: [], news: null });
   });
@@ -38,7 +38,7 @@ describe('GaugesPresenter', () => {
     const answers = world(
       gauges(2, { protein: ['trouble', 5_000, true], water: ['watch', 4_000, true] }),
     );
-    const presenter = new GaugesPresenter(fakePort(answers));
+    const presenter = new GaugesPresenter(fakePort(answers), { simpleWords: false });
     presenter.refresh();
     const model = presenter.getSnapshot();
     expect(model.notes.filter((n) => n.dot).map((n) => n.kind)).toEqual(['protein', 'water']);
@@ -59,7 +59,7 @@ describe('GaugesPresenter', () => {
     const answers = world(
       gauges(1, { sugar: ['urgent', 0, false], water: ['watch', 3_000, false] }),
     );
-    const presenter = new GaugesPresenter(fakePort(answers));
+    const presenter = new GaugesPresenter(fakePort(answers), { simpleWords: false });
     presenter.refresh();
     const first = presenter.getSnapshot();
     expect(first.news).toBeNull();

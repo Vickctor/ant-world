@@ -1,7 +1,7 @@
 /* The work split (ADR-0105): a row for each work, − and + on either side of the count. */
 .panel {
   flex: none;
-  width: 222px;
+  width: calc(222px * var(--text-scale));
   padding: 11px 14px 8px;
   color: var(--cream);
   background: var(--bark);
@@ -21,9 +21,9 @@
   align-items: baseline;
   gap: 6px;
   padding: 0;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 800;
-  line-height: 22px;
+  line-height: calc(22px * var(--text-scale));
   color: var(--cream);
   background: none;
   border: 0;
@@ -39,7 +39,7 @@
 }
 
 .free {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   color: var(--gold);
 }
@@ -53,8 +53,8 @@
 .row {
   display: flex;
   align-items: center;
-  height: 26px;
-  font-size: 15px;
+  height: calc(26px * var(--text-scale));
+  font-size: calc(15px * var(--text-scale));
 }
 
 .name {
@@ -66,11 +66,11 @@
 
 .step {
   width: 28px;
-  height: 24px;
+  height: calc(24px * var(--text-scale));
   padding: 0;
-  font-size: 18px;
+  font-size: calc(18px * var(--text-scale));
   font-weight: 800;
-  line-height: 22px;
+  line-height: calc(22px * var(--text-scale));
   color: var(--cream);
   background: var(--bark-button);
   border: 0;
@@ -89,7 +89,7 @@
 
 .count {
   width: 34px;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 800;
   text-align: center;
 }
@@ -97,7 +97,7 @@
 input.count {
   padding: 0;
   font: inherit;
-  font-size: 17px;
+  font-size: calc(17px * var(--text-scale));
   font-weight: 800;
   color: var(--cream);
   background: transparent;
@@ -127,7 +127,7 @@ input.count:focus {
 /* A narrower window (ADR-0105): room for the selection panel. */
 @media (max-width: 1500px) {
   .panel {
-    width: 204px;
+    width: calc(204px * var(--text-scale));
   }
 }
 
@@ -138,25 +138,25 @@ input.count:focus {
   }
 
   .title {
-    font-size: 16px;
-    line-height: 20px;
+    font-size: calc(16px * var(--text-scale));
+    line-height: calc(20px * var(--text-scale));
   }
 
   .row {
-    height: 18.5px;
-    font-size: 14px;
+    height: calc(18.5px * var(--text-scale));
+    font-size: calc(14px * var(--text-scale));
   }
 
   .step {
-    height: 17px;
-    font-size: 16px;
-    line-height: 15px;
+    height: calc(17px * var(--text-scale));
+    font-size: calc(16px * var(--text-scale));
+    line-height: calc(15px * var(--text-scale));
     border-radius: 6px;
   }
 
   .count,
   input.count {
-    font-size: 15px;
+    font-size: calc(15px * var(--text-scale));
   }
 }
 
@@ -191,13 +191,13 @@ input.count:focus {
     gap: 3px 2px;
     height: auto;
     padding: 5px 4px 4px;
-    font-size: 14px;
-    line-height: 18px;
+    font-size: calc(14px * var(--text-scale));
+    line-height: calc(18px * var(--text-scale));
   }
 
   .name {
     grid-column: 1 / -1;
-    font-size: 13px;
+    font-size: calc(13px * var(--text-scale));
     text-align: center;
   }
 
@@ -208,7 +208,7 @@ input.count:focus {
     width: 100%;
     height: 100%;
     padding: 0 10px;
-    font-size: 24px;
+    font-size: calc(24px * var(--text-scale));
     line-height: 1;
     text-align: left;
     border-radius: 14px 4px 4px 14px;
@@ -226,7 +226,7 @@ input.count:focus {
     z-index: 1;
     align-self: center;
     width: 100%;
-    font-size: 20px;
+    font-size: calc(20px * var(--text-scale));
     pointer-events: none;
   }
 
@@ -244,7 +244,7 @@ input.count:focus {
   .slider + .count {
     grid-column: 1 / -1;
     width: 100%;
-    font-size: 17px;
+    font-size: calc(17px * var(--text-scale));
   }
 
   .head {
@@ -261,12 +261,12 @@ input.count:focus {
     align-items: flex-end;
     justify-content: center;
     padding: 0;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
   }
 
   .free {
     flex: 1;
-    font-size: 16px;
+    font-size: calc(16px * var(--text-scale));
     text-align: center;
   }
 }
@@ -282,7 +282,7 @@ input.count:focus {
   }
 
   .name {
-    font-size: 12px;
+    font-size: calc(12px * var(--text-scale));
     letter-spacing: -0.02em;
   }
 }

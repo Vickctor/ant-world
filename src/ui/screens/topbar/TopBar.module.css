@@ -27,12 +27,12 @@
 
 .name {
   font-family: var(--font-heading);
-  font-size: 25px;
+  font-size: calc(25px * var(--text-scale));
   font-weight: 800;
 }
 
 .day {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   color: var(--cream-soft);
 }
 
@@ -47,16 +47,16 @@
 .now {
   display: flex;
   flex-direction: column;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 700;
-  line-height: 18px;
+  line-height: calc(18px * var(--text-scale));
 }
 
 /* The nest's temperature under the air's (M4-02). */
 .nest {
-  font-size: 13px;
+  font-size: calc(13px * var(--text-scale));
   font-weight: 500;
-  line-height: 15px;
+  line-height: calc(15px * var(--text-scale));
   color: var(--cream-soft);
 }
 
@@ -72,8 +72,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  font-size: 14px;
-  line-height: 16px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(16px * var(--text-scale));
   color: var(--cream-soft);
 }
 
@@ -140,21 +140,21 @@
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .name {
-    font-size: 21px;
+    font-size: calc(21px * var(--text-scale));
   }
 
   .now {
-    font-size: 15px;
-    line-height: 16px;
+    font-size: calc(15px * var(--text-scale));
+    line-height: calc(16px * var(--text-scale));
   }
 
   .nest {
-    line-height: 13px;
+    line-height: calc(13px * var(--text-scale));
   }
 
   .hour {
-    font-size: 13px;
-    line-height: 13px;
+    font-size: calc(13px * var(--text-scale));
+    line-height: calc(13px * var(--text-scale));
   }
 }
 

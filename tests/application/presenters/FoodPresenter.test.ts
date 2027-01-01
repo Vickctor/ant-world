@@ -18,15 +18,19 @@ const fly = (changes: Partial<FoodItemDetail> = {}): FoodItemDetail => ({
   ...changes,
 });
 
-function setup(item: FoodItemDetail | null, difficulty = 'normal') {
+function setup(item: FoodItemDetail | null, simpleWords = false) {
   const answers: Record<string, unknown> = {
     Food: { version: 1, items: [{ id: 7, kind: 'insect', x: 50, z: 50, left: 0.81 }] },
     FoodItem: item,
-    Game: { difficulty },
+    Game: { difficulty: 'normal' },
   };
   const port = fakePort(answers);
   const controller = new FoodController(port, 12);
-  return { answers, controller, presenter: new FoodPresenter(port, controller) };
+  return {
+    answers,
+    controller,
+    presenter: new FoodPresenter(port, controller, { simpleWords }),
+  };
 }
 
 describe('the food card (M5-02e)', () => {
@@ -46,7 +50,7 @@ describe('the food card (M5-02e)', () => {
       goneHours: 8,
       fetchable: true,
       waitsFor: null,
-      kid: false,
+      simple: false,
     });
     controller.openAt(0, 0);
     expect(presenter.getSnapshot().card).toBeNull();
@@ -80,11 +84,11 @@ describe('the food card (M5-02e)', () => {
       left: { sugarMg: 0.06, proteinMg: 0, waterMg: 0 },
       whole: { sugarMg: 0.06, proteinMg: 0, waterMg: 0 },
     });
-    const { controller, presenter } = setup(drop, 'kid');
+    const { controller, presenter } = setup(drop, true);
     controller.openAt(50, 50);
     expect(presenter.getSnapshot().card).toMatchObject({
       amounts: [{ nutrient: 'sugar', leftMg: 0.06, wholeMg: 0.06, fine: true }],
-      kid: true,
+      simple: true,
     });
     const crumb = setup(
       fly({

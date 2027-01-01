@@ -17,17 +17,17 @@
 
 .title {
   margin: 0;
-  font-size: 23px;
+  font-size: calc(23px * var(--text-scale));
   font-weight: 800;
-  line-height: 28px;
+  line-height: calc(28px * var(--text-scale));
 }
 
 .text,
 .warning {
   max-width: 46ch;
   margin: 0;
-  font-size: 16px;
-  line-height: 21px;
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(21px * var(--text-scale));
   color: var(--paper-ink-soft);
 }
 
@@ -53,7 +53,7 @@
   gap: 8px;
   height: 40px;
   padding: 0 12px 0 16px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 800;
   color: var(--ink);
   background: transparent;
@@ -69,8 +69,8 @@
 .key {
   padding: 0 6px;
   font: inherit;
-  font-size: 13px;
-  line-height: 19px;
+  font-size: calc(13px * var(--text-scale));
+  line-height: calc(19px * var(--text-scale));
   color: var(--paper-ink-soft);
   background: var(--paper-deep);
   border-radius: 6px;
@@ -78,14 +78,14 @@
 
 @media (max-width: 1500px) {
   .title {
-    font-size: 20px;
-    line-height: 24px;
+    font-size: calc(20px * var(--text-scale));
+    line-height: calc(24px * var(--text-scale));
   }
 
   .text,
   .warning {
-    font-size: 15px;
-    line-height: 18px;
+    font-size: calc(15px * var(--text-scale));
+    line-height: calc(18px * var(--text-scale));
   }
 
   .actions {
@@ -112,20 +112,20 @@
   }
 
   .title {
-    font-size: 19px;
-    line-height: 22px;
+    font-size: calc(19px * var(--text-scale));
+    line-height: calc(22px * var(--text-scale));
   }
 
   .text,
   .warning {
-    font-size: 14px;
-    line-height: 17px;
+    font-size: calc(14px * var(--text-scale));
+    line-height: calc(17px * var(--text-scale));
   }
 
   .prompt .actions > button {
     height: 32px;
     min-height: 0;
-    font-size: 14px;
+    font-size: calc(14px * var(--text-scale));
   }
 }
 
@@ -134,7 +134,7 @@
   .prompt .actions > button {
     height: 42px;
     padding: 0 18px;
-    font-size: 15px;
+    font-size: calc(15px * var(--text-scale));
   }
 
   .key {

@@ -38,7 +38,8 @@ export function browserPlatform(
 
 /** This device's settings, in the browser's local storage. */
 export function browserSettings(): SettingsStore {
-  return new LocalSettingsStore(browserStorage());
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return new LocalSettingsStore(browserStorage(), calm);
 }
 
 /** The player's profile on this device (MF-02a): of the start page and of the game alike. */

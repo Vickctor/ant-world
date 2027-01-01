@@ -14,20 +14,20 @@
 
 .title {
   margin: 0;
-  font-size: 23px;
+  font-size: calc(23px * var(--text-scale));
   font-weight: 800;
-  line-height: 28px;
+  line-height: calc(28px * var(--text-scale));
 }
 
 .count,
 .hint {
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   color: var(--paper-ink-soft);
 }
 
 .hint {
   margin: 0;
-  line-height: 19px;
+  line-height: calc(19px * var(--text-scale));
 }
 
 .list {
@@ -40,7 +40,7 @@
   height: 40px;
   padding: 0 12px;
   overflow: hidden;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
   color: var(--ink);
   text-align: left;

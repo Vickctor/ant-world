@@ -128,7 +128,7 @@
 
 .label {
   fill: var(--ink-faint);
-  font-size: 9px;
+  font-size: calc(9px * var(--text-scale));
 }
 
 .ends {

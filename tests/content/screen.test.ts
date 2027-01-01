@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { LOW_SCREEN, SCREEN_FRAME, screenFrame, TOUCH_SCREEN } from '@content/screen';
+import { LOW_SCREEN, SCREEN_FRAME, screenFrame, TEXT_SCALE, TOUCH_SCREEN } from '@content/screen';
 import { TOUCH_QUERY } from '@ui/touchQuery';
 import { describe, expect, it } from 'vitest';
 
@@ -8,9 +8,11 @@ const read = (path: string) => readFileSync(new URL(path, UI), 'utf8');
 
 /** The heights in `tokens.css`, in the order they stand there: usual, then low window, then touch. */
 function heights(name: string): number[] {
-  return [...read('styles/tokens.css').matchAll(new RegExp(`--${name}: (\\d+)px`, 'g'))].map((m) =>
-    Number(m[1]),
-  );
+  return [
+    ...read('styles/tokens.css').matchAll(
+      new RegExp(`--${name}: calc\\((\\d+)px \\* var\\(--text-scale\\)`, 'g'),
+    ),
+  ].map((m) => Number(m[1]));
 }
 
 describe('the frame round the scene (M5-02k)', () => {
@@ -38,6 +40,15 @@ describe('the frame round the scene (M5-02k)', () => {
     );
     expect(limits.length).toBeGreaterThan(5);
     expect(new Set(limits)).toEqual(new Set([LOW_SCREEN.maxHeightPx]));
+  });
+
+  it('grows with the letters, as the style sheet does (M11-03)', () => {
+    const sheet = read('styles/tokens.css');
+    for (const size of ['large', 'largest'] as const) {
+      const scale = TEXT_SCALE[size];
+      expect(sheet).toContain(`[data-text="${size}"] {\n  --text-scale: ${scale};`);
+      expect(screenFrame(700, false, scale).bottomPx).toBeCloseTo(LOW_SCREEN.bottomPx * scale);
+    }
   });
 
   it('is the same in every window of a touch screen, by the style sheets’ query (M8-16)', () => {
