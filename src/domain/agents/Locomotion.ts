@@ -234,6 +234,11 @@ export class Locomotion {
     writeAntPose(out, offset, this.#pos, this.#up, this.#forward, i * 3);
   }
 
+  /** Which way ant `i` faces, as a yaw turning +z there (radians, as the food's is). */
+  yaw(i: number): number {
+    return Math.atan2(this.#forward[i * 3] ?? 0, this.#forward[i * 3 + 2] ?? 0);
+  }
+
   /**
    * Ant `i`'s pose as the save holds it: position, up, forward, direction of travel and the
    * point it walks to.

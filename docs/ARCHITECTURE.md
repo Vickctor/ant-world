@@ -236,7 +236,7 @@ hangyavilag/
                             nézeteken át), LightingRig, ViewFocus (mit néz a kamera: ide feszül az árnyék), ForestHorizon, leafYear
       garden/               terrainMesh (GroundShape → háló), TerrainView, GrassField, TuftBatch, grassTuft, grassLod,
                             GardenDecorView (kövek, levelek, növények, assetenként egy háló), FoodView (az élelem,
-                            fajtánként egy friss és egy romlott háló), GardenPropsView
+                            fajtánként egy friss és egy romlott háló), FoodStir (a rángatott darabok, M8-26), GardenPropsView
                             (a mérőjelenet kellékei), MarkerView (a jelölések, M1-08), TrailView (a feromonutak, MS-06), PlantView, WeatherView,
                             MiddenView (a szemétdomb, M1-10), SeasonTint
       fx/                   SparkleView (a visszajelzések fénygyöngyei), sparkLook (M5-02, ADR-0085)

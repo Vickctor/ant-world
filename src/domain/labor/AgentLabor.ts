@@ -10,6 +10,7 @@ import {
   ANT_CLIP_DEAD,
   ANT_CLIP_DRINK,
   ANT_CLIP_FEED,
+  ANT_CLIP_FIGHT,
   ANT_CLIP_IDLE,
   ANT_CLIP_LAY,
   ANT_CLIP_REST,
@@ -329,10 +330,9 @@ export class AgentLabor implements LaborModel {
     if (atRest(step)) return ANT_CLIP_REST;
     if (agents.state[i] !== STATE_WORKING) return ANT_CLIP_IDLE;
     // Handing food over, and the nurses' work (M2-02): feeding by mouth, drawing food from
-    // the stores, picking the young up and putting them down, biting an insect (MS-09), all with the head down.
+    // the stores, picking the young up and putting them down, all with the head down.
     if (
       step === STEP_UNLOAD ||
-      step === STEP_FIGHT ||
       step === STEP_FILL ||
       step === STEP_FEED ||
       step === STEP_FEED_QUEEN ||
@@ -341,6 +341,7 @@ export class AgentLabor implements LaborModel {
     ) {
       return ANT_CLIP_FEED;
     }
+    if (step === STEP_FIGHT) return ANT_CLIP_FIGHT;
     if (step === STEP_TEND) return ANT_CLIP_TEND;
     if (step === STEP_TAKE) return this.#drinks(i) ? ANT_CLIP_DRINK : ANT_CLIP_BITE;
     return ANT_CLIP_IDLE;

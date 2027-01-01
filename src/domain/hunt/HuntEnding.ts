@@ -2,6 +2,7 @@ import { mix32 } from '../core/hash';
 import { MS_PER_MINUTE } from '../core/units';
 import type { DifficultyPolicy } from '../difficulty/DifficultyPolicy';
 import type { Prey } from '../prey/Prey';
+import { curls } from '../prey/PreyBalance';
 import type { SystemContext } from '../sim/SimSystem';
 import { creditLeader } from '../squad/leader';
 import type { Squad } from '../squad/Squad';
@@ -160,7 +161,9 @@ export class HuntEnding {
     if (id < 0) return null;
     const at = this.#at;
     herd.spot(prey, at);
-    const place = { x: at[0] ?? 0, z: at[1] ?? 0, yaw: prey.id % Math.PI };
+    // It lies as it stood (M8-26): a rolled-up one's body bends the other way from its dead one's.
+    const yaw = herd.moves.yaw(prey.slot) + (curls(prey.kind) ? Math.PI : 0);
+    const place = { x: at[0] ?? 0, z: at[1] ?? 0, yaw };
     food.add(spawner.leave(kind, id, place, clock.worldMs, share));
     return id;
   }
