@@ -18,9 +18,10 @@ export const BROOD_BALANCE = {
     humidity: { floor: 0.3, fullAt: 50 },
     /**
      * The nurses' care (M2-02, ADR-0032): the nurses feed the queen first, so she lays fully
-     * with 60% of the nurses wanted, and at a quarter without any (estimate).
+     * with 75% of the nurses wanted, and not at all without any (estimate; ADR-0189): a colony
+     * short of nurses does not raise more young than it can feed.
      */
-    care: { floor: 0.25, fullAt: 60 },
+    care: { floor: 0, fullAt: 75 },
     /**
      * The nurses' load: eggs and larvae per worker. Laying is halved at this many, and falls
      * with its square beyond (1 / (1 + (load / half)²)). M2-09 (ADR-0050): 2, so the young

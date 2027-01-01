@@ -53,7 +53,7 @@ export const BIRD_BALANCE = {
     /** The ants it wants, before the mode's toll (the owner's choice: five to ten)… */
     appetite: [5, 10],
     /** …but never more than this share of the workers: a small colony loses fewer. */
-    atMostShare: 0.05,
+    atMostShare: 0.025,
     /** …and none from one of fewer workers than this: each of them is missed for days. */
     minWorkers: 40,
     /** In time nobody watches a peck finds an ant with this chance, up to so many a visit. */

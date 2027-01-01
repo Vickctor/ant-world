@@ -19,7 +19,7 @@ export function playLevels(port: SimulationPort, step: () => void): void {
 }
 
 /** Marks a chamber at the first place on a coarse grid that will do, unless one is being dug. */
-function markChamber(port: SimulationPort, purpose: ChamberPurpose, step: () => void) {
+export function markChamber(port: SimulationPort, purpose: ChamberPurpose, step: () => void) {
   const marked = () => port.query({ type: 'Digging' })?.marks.length ?? 0;
   if (marked() > 0) return;
   const { widthVoxels } = NEST_SLICE;

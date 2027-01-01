@@ -15,6 +15,7 @@ interface Meal {
 export interface FlightBalance {
   readonly needs: {
     readonly workers: ByMode;
+    readonly winters: ByMode;
     readonly queen: { readonly strength: number; readonly ageDays: number };
     readonly plenty: { readonly level: number; readonly hours: number };
     readonly broodChambers: number;

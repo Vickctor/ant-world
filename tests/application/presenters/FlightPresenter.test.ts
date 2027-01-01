@@ -11,6 +11,7 @@ const RESULT: FlightInfo['results'][number] = {
 const INFO: FlightInfo = {
   ...{ wanted: true, rearingTime: true, flownThisYear: false, alates: null, swarm: null },
   needs: {
+    winters: { met: true, count: 1, goal: 1 },
     workers: { met: false, count: 80, goal: 100 },
     queen: { met: false, grownUp: false, strong: true },
     plenty: { met: false, hours: 3.7, goal: 12 },
@@ -53,6 +54,7 @@ describe('FlightPresenter', () => {
     expect(page?.stage).toBe('preparing');
     expect(card).toBeNull();
     expect(page?.needs).toMatchObject([
+      { id: 'winters', count: 1, goal: 1 },
       { id: 'workers', count: 80, goal: 100 },
       { id: 'queen', lacks: 'age' },
       { id: 'plenty', count: 3, goal: 12 },
@@ -60,10 +62,18 @@ describe('FlightPresenter', () => {
     ]);
   });
 
+  it('asks for no winter where none is needed', () => {
+    const needs = { ...INFO.needs, winters: { met: true, count: 0, goal: 0 } };
+    const { page } = presenter({ ...INFO, needs }).model();
+    expect(page?.needs.map(({ id }) => id)).not.toContain('winters');
+  });
+
   it('tells each stage of the year', () => {
     const stage = (info: Partial<FlightInfo>) =>
       presenter({ ...INFO, ...info }).model().page?.stage;
     expect(stage({ rearingTime: false })).toBe('resting');
+    const winters = { met: false, count: 0, goal: 1 };
+    expect(stage({ needs: { ...INFO.needs, winters } })).toBe('resting');
     expect(stage({ wanted: false })).toBe('off');
     expect(stage({ alates: { queens: 1, males: 1, grown: 0.4 } })).toBe('growing');
     expect(stage(READY)).toBe('waiting');

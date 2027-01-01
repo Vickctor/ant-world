@@ -145,7 +145,7 @@ function taught(options: GameOptions, platform: GamePlatform): GameContainer {
 }
 
 /** Sends a squad of a sure size after the nearest insect, if none is out and enough ants are free. */
-function hunt(game: GameContainer): void {
+export function hunt(game: GameContainer): void {
   const squads = game.port.query({ type: 'Squads' });
   if (!squads || squads.squads.length > 0) return;
   const insects = (game.port as LocalSimulationPort).save().world.prey?.items ?? [];

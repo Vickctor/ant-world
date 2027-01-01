@@ -17,7 +17,7 @@ export const ANTLION_BALANCE = {
     mealMs: 90 * MS_PER_MINUTE,
     missMs: 6 * MS_PER_MINUTE,
     atMost: 5,
-    atMostShare: 0.04,
+    atMostShare: 0.02,
     awayTryMs: 12 * MS_PER_HOUR,
     awayMost: 1,
   },

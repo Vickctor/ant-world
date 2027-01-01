@@ -4,12 +4,14 @@ import type { UpgradeId } from '../projects/Upgrade';
 import type { SimState } from '../sim/SimState';
 import type { FlightBalance } from './FlightBalance';
 
-export const FLIGHT_NEEDS = ['workers', 'queen', 'plenty', 'nursery'] as const;
-/** What the colony needs to raise winged ants: its size, its queen, its stores, its nursery. */
+export const FLIGHT_NEEDS = ['winters', 'workers', 'queen', 'plenty', 'nursery'] as const;
+/** What the colony needs to raise winged ants: its age, its size, its queen, its stores, its nursery. */
 export type FlightNeed = (typeof FLIGHT_NEEDS)[number];
 
 /** Each need, how far it is, and whether it is met. */
 export interface FlightNeeds {
+  /** The winters lived through; the goal is 0 where none is asked for. */
+  readonly winters: { readonly met: boolean; readonly count: number; readonly goal: number };
   readonly workers: { readonly met: boolean; readonly count: number; readonly goal: number };
   readonly queen: { readonly met: boolean; readonly grownUp: boolean; readonly strong: boolean };
   readonly plenty: { readonly met: boolean; readonly hours: number; readonly goal: number };
@@ -49,7 +51,10 @@ export function flightNeeds(state: SimState, { needs }: FlightBalance): FlightNe
   const chambers = zones?.list.filter(({ purpose }) => purpose === 'brood').length ?? 0;
   const missing = needs.upgrades.filter((id) => !colony.projects.done(id));
   const goal = needs.workers[mode];
+  // The colony's years turn in the spring.
+  const winters = (state.year?.data?.year ?? 1) - 1;
   return {
+    winters: { met: winters >= needs.winters[mode], count: winters, goal: needs.winters[mode] },
     workers: { met: colony.workers >= goal, count: colony.workers, goal },
     queen: { met: grownUp && strong, grownUp, strong },
     plenty: { met: hours >= needs.plenty.hours, hours, goal: needs.plenty.hours },

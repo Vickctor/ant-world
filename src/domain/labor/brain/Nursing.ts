@@ -6,6 +6,7 @@ import {
   STEP_FEED,
   STEP_FEED_QUEEN,
   STEP_FILL,
+  STEP_SETTLE,
   STEP_TO_BROOD,
   STEP_TO_PANTRY,
   STEP_TO_QUEEN,
@@ -170,7 +171,10 @@ export class Nursing implements Errand {
     const wanted = this.#allocator.nursesWanted(colony);
     let busy = 0;
     for (let j = 0; j < agents.count; j++) {
-      if (j === i || agents.task[j] !== TASK_NURSE || agents.step[j] === STEP_WANDER) continue;
+      if (j === i || agents.task[j] !== TASK_NURSE) continue;
+      // One waiting is not at work, whether it walks about or has settled down.
+      const step = agents.step[j];
+      if (step === STEP_WANDER || step === STEP_SETTLE) continue;
       if (++busy >= wanted) return false;
     }
     return busy < wanted;
