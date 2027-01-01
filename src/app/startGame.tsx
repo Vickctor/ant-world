@@ -6,7 +6,6 @@ import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
 import { BrowserMachine } from '@infrastructure/feedback/BrowserMachine';
 import { GraphicsProbe } from '@infrastructure/graphics/GraphicsProbe';
 import { WebLocksTabLock } from '@infrastructure/locks/WebLocksTabLock';
-import { keepFiles } from '@infrastructure/offline/keepFiles';
 import { IndexedDbSaveRepository } from '@infrastructure/persistence/IndexedDbSaveRepository';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { LoadingScreen, type LoadingStage } from '@ui/screens/LoadingScreen';
@@ -16,6 +15,7 @@ import { TakenNotice } from '@ui/screens/start/TakenNotice';
 import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { APP_VERSION } from './appVersion';
+import { browserOffline, type Offline } from './browserOffline';
 import { browserPlatform, browserProfile, browserSettings } from './browserPlatform';
 import { chooseGame, type Loaded } from './chooseGame';
 import { browserCloud } from './cloud/browserCloud';
@@ -50,6 +50,7 @@ type Show = (node: ReactNode) => void;
  */
 export async function startGame(root: HTMLElement): Promise<void> {
   const machine = new BrowserMachine(window);
+  const offline = browserOffline();
   const launch = parseLaunchOptions(window.location.search);
   // The 3D view (three.js) is its own chunk: it downloads, with its textures, while the tab waits for its lock, the
   // save loads and the player names the colony.
@@ -71,7 +72,8 @@ export async function startGame(root: HTMLElement): Promise<void> {
   const game = createGame(options, repository, settings);
   if (scene3d) show(<LoadingScreen stage="code" />);
   const { view, scene } = await sceneOf(game, scene3d, launch);
-  const screen = gameScreen(game, view, scene, machine, { profile, cloud: cloud?.controller });
+  const menu = { profile, cloud: cloud?.controller };
+  const screen = gameScreen(game, view, scene, machine, offline, menu);
   const stopSaving = saveOnLeaving(game);
   // The 3D view warms up first (shaders), so its long first frame is not taken for an
   // absence; a view that takes too long, or fails, does not hold the colony up.
@@ -86,7 +88,7 @@ export async function startGame(root: HTMLElement): Promise<void> {
   });
   // Asked after a new colony, and at every start until the browser gives it (M2-04).
   void game.savesPage?.controller.checkPersistence(true);
-  if (import.meta.env.PROD) void keepFiles(import.meta.env.BASE_URL);
+  offline.started();
 
   import.meta.hot?.dispose(async () => {
     stopSaving();
@@ -121,6 +123,7 @@ function gameScreen(
   view: GameView | null,
   scene: ReactNode,
   machine: BrowserMachine,
+  offline: Offline,
   profile: Pick<ProfileMenuProps, 'profile' | 'cloud'>,
 ): ReactNode {
   return (
@@ -134,10 +137,18 @@ function gameScreen(
       onDebugColony={(workers) => void debugColony(game, workers)}
       onReload={reloadStraightOn}
       profile={{ ...profile, onToStart: () => window.location.reload() }}
+      installer={offline.installer}
+      update={{ updates: offline.updates, onUpdate: () => void update(game) }}
       softwareDrawing={machine.software && !game.debug}
       feedback={feedbackFacts(game, machine, view)}
     />
   );
+}
+
+/** Saves the colony, then loads the new version, which goes straight on with it (M11-02). */
+async function update(game: GameContainer): Promise<void> {
+  await game.saves?.saveNow();
+  reloadStraightOn();
 }
 
 /**

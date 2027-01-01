@@ -70,3 +70,37 @@ test('a new version is shown at the next start, and the old one’s files go', a
     .not.toContain('/assets/index-OldOld12.js');
   expect((await keptFiles(page)).length).toBeGreaterThan(20);
 });
+
+test('can be installed: the manifest, its icons and the version are published', async ({
+  page,
+  request,
+}) => {
+  await page.goto(GAME);
+  const href = await page.locator('link[rel=manifest]').getAttribute('href');
+  const manifest = await (await request.get(href ?? '')).json();
+  expect(manifest).toMatchObject({ name: 'Hangyavilág', display: 'standalone', start_url: './' });
+  for (const { src } of manifest.icons) {
+    const icon = await request.get(`/${src}`);
+    expect(icon.headers()['content-type']).toBe('image/png');
+  }
+  const version = await (await request.get('/version.json')).json();
+  expect(version).toEqual({ build: expect.any(String), saveSchema: expect.any(Number) });
+  // Chromium's own list of what would keep the game from being installed.
+  const session = await page.context().newCDPSession(page);
+  const { installabilityErrors } = await session.send('Page.getInstallabilityErrors');
+  expect(installabilityErrors.filter(({ errorId }) => errorId !== 'in-incognito')).toEqual([]);
+});
+
+test('an open game tells of a new version, and the update goes on with the colony', async ({
+  page,
+}) => {
+  await page.route('**/version.json', (route) =>
+    route.fulfill({ json: { build: '9.9.9 (newer)', saveSchema: 999 } }),
+  );
+  await openColony(page, GAME);
+  await expect(page.getByTestId('update-notice')).toContainText('új változata');
+  await page.getByTestId('update-now').evaluate((button: HTMLElement) => button.click());
+  await page.waitForEvent('load');
+  await expect(page.getByTestId('hud-phase')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId('new-game-start')).toHaveCount(0);
+});

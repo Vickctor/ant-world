@@ -68,6 +68,7 @@ import { SavesPage } from './screens/saves/SavesPage';
 import type { ThingCardProps } from './screens/ThingCard';
 import { TopBar } from './screens/topbar/TopBar';
 import { TouchLayer } from './screens/touch/TouchLayer';
+import type { UpdateNoticeProps } from './screens/UpdateNotice';
 import { UpgradesPage, type UpgradesPageProps } from './screens/upgrades/UpgradesPage';
 import type { WebSectionProps } from './screens/WebSection';
 import type { WildsProps } from './screens/WildsSection';
@@ -179,6 +180,8 @@ export interface AppProps {
   };
   /** The guided introduction (M11-01), in the missions' place while it is on. */
   readonly guide?: GuideProps;
+  /** The news that a newer version of the game is out (M11-02). */
+  readonly update?: UpdateNoticeProps | undefined;
   /** The news that the garden is a forest now (M7-02c3); omitted once read. */
   readonly forestNews?: { readonly onRead: () => void };
   /** The browser draws without the graphics card (ADR-0150). */

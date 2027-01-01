@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
+import { SAVE_SCHEMA_VERSION } from './src/domain/sim/SaveGame.ts';
 
 /**
  * Layer aliases (@domain, @ui, ...) come from tsconfig.base.json, the single source of truth,
@@ -40,11 +41,27 @@ function buildCommit(): string {
   }
 }
 
+/**
+ * `version.json` beside the page (M11-02, ADR-0185): an open game sees in it that a newer one is
+ * out, and whether that writes newer saves. The same `build` as `BUILD` in src/app/appVersion.ts.
+ */
+function versionFile() {
+  return {
+    name: 'hangyavilag-version',
+    apply: 'build' as const,
+    generateBundle(this: { emitFile(file: object): string }) {
+      const build = `${appVersion()} (${buildCommit()})`;
+      const source = JSON.stringify({ build, saveSchema: SAVE_SCHEMA_VERSION });
+      this.emitFile({ type: 'asset', fileName: 'version.json', source });
+    },
+  };
+}
+
 /** Holds a time budget (docs/ARCHITECTURE.md "Teljesítménykeret"). */
 const TIMED_TEST = 'tests/scenario/catchUpPerf.test.ts';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), versionFile()],
   define: {
     __APP_VERSION__: JSON.stringify(appVersion()),
     __BUILD_COMMIT__: JSON.stringify(buildCommit()),

@@ -186,7 +186,8 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0181](0181-a-kamrak-beallitasa.md) | Készletkamránként vegyes, csak cukor vagy csak fehérje; a fölösleget átviszik a többi kamrába | Elfogadva |
 | [0182](0182-pihenokamra-es-atalakitas.md) | Pihenőkamra sok hangyának; egy kamra új célt kaphat, előbb kiürítik | Elfogadva |
 | [0183](0183-kiralynokamra-es-hulladekkamra.md) | A királynő a saját kamrájában marad, a hulladék külön kamrába kerül | Elfogadva |
-| [0184](0184-vezetett-bevezeto.md) | Vezetett bevezető naplójegyzetekkel | Elfogadva |
+| [0184](0184-vezetett-bevezeto.md) | Vezetett bevezető naplójegyzetekkel | Javaslat |
+| [0185](0185-telepites-es-frissites.md) | Telepíthető játék, és értesítés az új változatról | Javaslat |
 
 ## Sablon
 

@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "pnpm assets:build && vite",
     "build": "pnpm assets:build && vite build",
+    "icons": "node tools/icons.ts",
     "build:pages": "pnpm assets:build && vite build --base=/ant-world/",
     "preview": "vite preview",
     "lint": "biome check .",

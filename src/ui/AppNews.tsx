@@ -22,6 +22,7 @@ import { SoftwareDrawingNotice } from './screens/SoftwareDrawingNotice';
 import { StampNoticeCard } from './screens/StampNoticeCard';
 import { StormSection } from './screens/StormSection';
 import { SaveFallbackNotice } from './screens/saves/SaveFallbackNotice';
+import { UpdateNotice } from './screens/UpdateNotice';
 import { WebSection } from './screens/WebSection';
 import { WildsNews } from './screens/WildsSection';
 
@@ -81,6 +82,7 @@ function Notices(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) | 
       onNewColony={props.onNewColony}
       extra={
         <>
+          {props.app.update && <UpdateNotice {...props.app.update} />}
           {props.app.softwareDrawing && <SoftwareDrawingNotice />}
           {props.app.forestNews && <ForestNotice {...props.app.forestNews} />}
           {props.app.suggestion && <ChamberSuggestionCard {...props.app.suggestion} />}
