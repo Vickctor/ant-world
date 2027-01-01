@@ -191,7 +191,11 @@ function createGame(
 ): GameContainer {
   const game = new GameContainer(options, browserPlatform(repository, settings));
   // A new colony never knew the garden: only older ones are told of the forest (M7-02c3).
-  if (!options.resume && !options.debug) game.settings.readForestNews();
+  // Nor the game, maybe: the guide greets its player (M11-01).
+  if (!options.resume && !options.debug) {
+    game.settings.readForestNews();
+    game.guide.controller.greet();
+  }
   return game;
 }
 

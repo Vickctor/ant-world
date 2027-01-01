@@ -53,6 +53,7 @@ export function GameScreen(props: GameScreenProps) {
           controller: game.settings,
           onReload: props.onReload,
           feedback: props.feedback,
+          onGuide: () => game.guide.controller.ask(),
         }}
         profile={props.profile}
         departures={{
@@ -64,6 +65,7 @@ export function GameScreen(props: GameScreenProps) {
             ? { presenter: game.savesPage.presenter, controller: game.savesPage.controller }
             : undefined
         }
+        guide={game.guide}
         forestNews={forestNews(game)}
         softwareDrawing={props.softwareDrawing}
         upgrades={picking ? game.upgrades : undefined}

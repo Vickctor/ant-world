@@ -46,6 +46,7 @@ import type { FeastSectionProps } from './screens/FeastSection';
 import type { FoodCardProps } from './screens/FoodCard';
 import type { GroundsProps } from './screens/GroundsSection';
 import type { GrowthProps } from './screens/GrowthCard';
+import { GuideNote, type GuideProps } from './screens/guide/GuideNote';
 import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
 import type { SightingsSource } from './screens/journal/sightings/SightingsTab';
@@ -176,6 +177,8 @@ export interface AppProps {
     readonly onChooseNote?: (option: NoteOption) => void;
     readonly onDismissNote?: () => void;
   };
+  /** The guided introduction (M11-01), in the missions' place while it is on. */
+  readonly guide?: GuideProps;
   /** The news that the garden is a forest now (M7-02c3); omitted once read. */
   readonly forestNews?: { readonly onRead: () => void };
   /** The browser draws without the graphics card (ADR-0150). */
@@ -265,10 +268,9 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
   const { journal, squads } = app;
   return (
     <>
-      {journal && (ui.page === null || ui.page === 'upgrades') && (
+      {journal && (
         <div className={styles.missions}>
-          <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
-          <SeasonCard year={journal.year} onOpen={() => ui.openBook('year')} />
+          <TopLeft app={app} ui={ui} journal={journal} />
         </div>
       )}
       {squads && (
@@ -281,6 +283,25 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
       )}
       <AppNews app={app} ui={ui} onNewColony={props.onNewColony} />
     </>
+  );
+}
+
+/** The guide's note while it is on (M11-01), else the missions; away while a page is there. */
+function TopLeft(props: { app: AppProps; ui: AppUi; journal: NonNullable<AppProps['journal']> }) {
+  const { ui, journal } = props;
+  const { guide } = props.app;
+  const shown = ui.page === null || ui.page === 'upgrades';
+  const cards = (
+    <>
+      <MissionsCard missions={journal.missions} onOpen={() => ui.openBook('missions')} />
+      <SeasonCard year={journal.year} onOpen={() => ui.openBook('year')} />
+    </>
+  );
+  if (!guide) return shown && cards;
+  return (
+    <GuideNote {...guide} ui={ui} shown={shown}>
+      {cards}
+    </GuideNote>
   );
 }
 

@@ -15,9 +15,18 @@ const SOUND = {
   halfRate: false,
   chamberSigns: false,
   forestNewsRead: false,
+  guide: null,
+  guideSeen: false,
 } as const;
 /** What of it the settings page shows. */
-const { forestNewsRead: _, qualityFrom: __, chamberSigns: ___, ...REST } = SOUND;
+const {
+  forestNewsRead: _,
+  qualityFrom: __,
+  chamberSigns: ___,
+  guide: ____,
+  guideSeen: _____,
+  ...REST
+} = SOUND;
 const SHOWN = { ...REST, automatic: false, needsReload: false };
 
 /** The colony's name and mode, shown with the settings (M2-03). */

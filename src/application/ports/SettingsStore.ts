@@ -1,4 +1,5 @@
 import { AUDIO_BALANCE } from '@content/balance/audio';
+import type { GuideTrack } from '@content/guide';
 
 /** How much the 3D view draws (docs/ASSETS.md "Minőségi fokozatok"). */
 export const QUALITY_TIERS = ['low', 'light', 'medium', 'high'] as const;
@@ -18,6 +19,12 @@ export type QualitySource = (typeof QUALITY_SOURCES)[number];
 /** How the work split is set (MS-01c): by the ant with arrows, or in percent with sliders. */
 export const CREW_UNITS = ['count', 'percent'] as const;
 export type CrewUnit = (typeof CREW_UNITS)[number];
+
+/** The open note of the guided introduction (M11-01): its track, and which of it, from 0. */
+export interface GuideProgress {
+  readonly track: GuideTrack;
+  readonly note: number;
+}
 
 /**
  * This device's settings (M1-12): what suits the machine, not the colony, so they stay on the
@@ -45,6 +52,9 @@ export interface DeviceSettings {
   readonly chamberSigns: boolean;
   /** Whether the player was told that the garden grew into a forest (M7-02c3). */
   readonly forestNewsRead: boolean;
+  /** The guided introduction (M11-01): the open note, and whether it was read or put away. */
+  readonly guide: GuideProgress | null;
+  readonly guideSeen: boolean;
 }
 
 export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
@@ -58,6 +68,8 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
   halfRate: false,
   chamberSigns: false,
   forestNewsRead: false,
+  guide: null,
+  guideSeen: false,
 };
 
 /** Where the device's settings are kept (port; the browser keeps them in its local storage). */

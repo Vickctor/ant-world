@@ -10,6 +10,8 @@ const REST = {
   halfRate: false,
   chamberSigns: false,
   forestNewsRead: false,
+  guide: null,
+  guideSeen: false,
 } as const;
 const SOUND = { ...REST, qualityFrom: 'default' } as const;
 const CHOSEN = { ...REST, qualityFrom: 'player' } as const;

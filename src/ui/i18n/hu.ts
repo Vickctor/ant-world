@@ -12,6 +12,7 @@ import { HU_GAUGES } from './huGauges';
 import { HU_GROUNDS } from './huGrounds';
 import { HU_GROWTH } from './huGrowth';
 import { HU_GUARDS } from './huGuards';
+import { HU_GUIDE } from './huGuide';
 import { HU_LOSSES } from './huLosses';
 import { HU_MISSIONS } from './huMissions';
 import { HU_NATURE } from './huNature';
@@ -408,6 +409,7 @@ export const hu = {
     hint: 'Kattints oda, ahová a kamera nézzen',
   },
   feedback: HU_FEEDBACK,
+  guide: HU_GUIDE,
   touch: HU_TOUCH,
   softwareDrawing: {
     text: 'A böngésző most videokártya nélkül rajzol, ezért a játék lassú lehet. Kapcsold be a böngésző beállításaiban a hardveres (grafikus) gyorsítást, majd indítsd újra a böngészőt.',

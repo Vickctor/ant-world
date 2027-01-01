@@ -2,12 +2,14 @@ import {
   CREW_UNITS,
   DEFAULT_DEVICE_SETTINGS,
   type DeviceSettings,
+  type GuideProgress,
   isQualityTier,
   QUALITY_SOURCES,
   type QualitySource,
   type QualityTier,
   type SettingsStore,
 } from '@application/ports/SettingsStore';
+import { GUIDE_TRACKS, isGuideTrack } from '@content/guide';
 
 const KEY = 'hangyavilag.settings';
 
@@ -58,6 +60,8 @@ export class LocalSettingsStore implements SettingsStore {
       halfRate: saved?.halfRate === true,
       chamberSigns: saved?.chamberSigns === true,
       forestNewsRead: forestNews === true,
+      guide: guideOf(saved?.guide),
+      guideSeen: saved?.guideSeen === true,
     };
   }
 
@@ -87,6 +91,13 @@ function qualityOf(
   const known = QUALITY_SOURCES.find((source) => source === from);
   const old = quality === DEFAULT_DEVICE_SETTINGS.quality ? 'default' : 'player';
   return { quality, qualityFrom: known ?? old };
+}
+
+/** The guide's open note, if there is such a note (an older game's tracks may differ). */
+function guideOf(value: unknown): GuideProgress | null {
+  const { track, note } = (value ?? {}) as Partial<Record<keyof GuideProgress, unknown>>;
+  if (!isGuideTrack(track) || typeof note !== 'number') return null;
+  return GUIDE_TRACKS[track][note] === undefined ? null : { track, note };
 }
 
 /** A volume between 0 and 1, or the default. */

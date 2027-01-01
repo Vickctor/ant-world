@@ -1,5 +1,11 @@
 import type { AudioVolumes } from '../ports/AudioPort';
-import type { CrewUnit, DeviceSettings, QualityTier, SettingsStore } from '../ports/SettingsStore';
+import type {
+  CrewUnit,
+  DeviceSettings,
+  GuideProgress,
+  QualityTier,
+  SettingsStore,
+} from '../ports/SettingsStore';
 import { DEFAULT_DEVICE_SETTINGS, QUALITY_TIERS } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
 
@@ -132,6 +138,21 @@ export class SettingsController {
   readForestNews(): void {
     if (this.#settings.forestNewsRead) return;
     this.#settings = { ...this.#settings, forestNewsRead: true };
+    this.#store?.save(this.#settings);
+  }
+
+  /** The guided introduction's open note, and whether it was had (M11-01); on the device. */
+  get guide(): GuideProgress | null {
+    return this.#settings.guide;
+  }
+
+  get guideSeen(): boolean {
+    return this.#settings.guideSeen;
+  }
+
+  setGuide(guide: GuideProgress | null, guideSeen: boolean): void {
+    if (guide === this.#settings.guide && guideSeen === this.#settings.guideSeen) return;
+    this.#settings = { ...this.#settings, guide, guideSeen };
     this.#store?.save(this.#settings);
   }
 

@@ -164,7 +164,7 @@ A jelzők a saját rendszerükkel érkeznek: a cukor és a fehérje az M1-04-ben
 - **Zárt játéknál is telik az idő.** Megnyitáskor a játék kiszámolja, mennyi idő telt el, és gyorsított, egyszerűsített szimulációval lefuttatja. Ugyanazok a szabályok, a véletlen események és a te döntéseid érvényesek, mint élőben.
 - **Korlát:** a lefuttatott idő nehézségtől függően korlátos; a korláton túli időben a kolónia „pihent”.
 - **Összefoglaló:** megnyitáskor egy naplóoldal összefoglalja, mi történt: időjárás, talált élelem, kikelt fiókák, új kamra, penészfolt, elhullás.
-- **Alapítás:** a vezetett alapítás alatt az idő zárt játéknál nem telik, a bevezető megvárja a játékost.
+- **Alapítás:** az alapítás alatt az idő zárt játéknál nem telik. A bevezető (M11-01, [ADR-0184](adr/0184-vezetett-bevezeto.md)) a nyitott jegyzeténél várja meg a játékost; a kolónia közben él.
 
 ### Napszak
 
