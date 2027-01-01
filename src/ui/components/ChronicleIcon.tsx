@@ -1,6 +1,7 @@
 import type { ChronicleKind } from '@domain/journal/ChronicleEntry';
 import type { ReactNode } from 'react';
 import { Ant, INK } from './stampArt/artParts';
+import { WingedAnt } from './stampArt/flightArt';
 
 /** A star of a stamp, a sun, a drop, snowflakes: small drawings, 48 × 48, in the stamps' inks. */
 const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
@@ -8,6 +9,25 @@ const DRAWINGS: Readonly<Record<ChronicleKind, () => ReactNode>> = {
     <>
       <rect x={10} y={8} width={28} height={32} rx={2} fill={INK.paper} stroke={INK.soil} />
       <path d="M24 14 l3 7 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill={INK.sun} />
+    </>
+  ),
+  flight: () => (
+    <>
+      <circle cx={10} cy={10} r={5} fill={INK.sun} />
+      <WingedAnt x={20} y={35} size={1.2} turn={-35} />
+      <WingedAnt x={36} y={18} size={1.2} turn={-28} />
+    </>
+  ),
+  alatesGrown: () => (
+    <>
+      <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
+      <WingedAnt x={25} y={33} size={2} flying={false} />
+    </>
+  ),
+  alatesGone: () => (
+    <>
+      <path d="M8 40 h32" stroke={INK.soil} strokeWidth={3} strokeLinecap="round" />
+      <WingedAnt x={25} y={33} size={2} turn={180} flying={false} />
     </>
   ),
   favourite: () => (

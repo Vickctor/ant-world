@@ -4,6 +4,7 @@ import { parseRules } from '../colonyRules/parseSavedRules';
 import type { RngState } from '../core/Rng';
 import { DIFFICULTY_IDS } from '../difficulty/DifficultyPolicy';
 import { parseRescue, parseSeal } from '../entrance/parseSavedSeal';
+import { parseFlight } from '../flight/parseSavedFlight';
 import { parseGuard } from '../guard/parseSavedGuard';
 import { parseChronicle } from '../journal/parseSavedChronicle';
 import { isCrewTable, isShareTable } from '../labor/WorkShares';
@@ -88,6 +89,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       chamberPlans: parseChamberPlans(world.chamberPlans ?? []),
       weather: parseWeather(world.weather),
       story: parseTurns(world.story ?? null),
+      flight: parseFlight(world.flight ?? null),
       webs: parseWebs(world.webs ?? null),
       wilds: parseWilds(world.wilds ?? null),
       birds: parseBirds(world.birds ?? null),

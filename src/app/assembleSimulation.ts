@@ -60,6 +60,7 @@ import { chronicleRecorder, stampGroup } from './chronicleRecorder';
 import type { ColonyWork } from './colonyWork';
 import { commandHandlers, digParts } from './commandParts';
 import { directiveSystems } from './directiveSystems';
+import { type FlightParts, flightParts } from './flightParts';
 import { gardenFood } from './gardenFood';
 import { growthLevels } from './growthLevels';
 import { gaugeReading, queenAge } from './journalReadings';
@@ -125,16 +126,14 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const web = webSystem(world, work, new CalendarDays(calendar));
   const wilds = wildSystem(world, spawner, work.planner, new CalendarDays(calendar));
   const beasts = beastParts(world, work, calendar, spawner);
+  const flight = flightParts(world, prey, calendar, development);
   const birds = birdSystem(world, visits, beasts.leaver, work);
   const scheduler = new SystemScheduler(
     gameSystems({
       ...inputs,
-      ...{ prey, missions, feast, web, wilds, birds, beasts },
-      ...{ calendar, state },
-      spawner,
-      occasions,
-      dealer,
-      scribe,
+      ...{ prey, missions, feast, web, wilds, birds, beasts, flight },
+      ...{ calendar, state, spawner, occasions },
+      ...{ dealer, scribe },
       rules: [laying, development],
     }),
     BASE_STEP_MS,
@@ -143,7 +142,7 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   if (saved) scheduler.restoreTimings(saved.systems, state.clock);
   const dig = digParts(world, work);
   const observing = observationCommandHandlers(dealer, work.activities);
-  const player = playerCommands(world, work, feast, web, visits, beasts);
+  const player = playerCommands(world, work, feast, web, visits, beasts, flight);
   const own = { ...observing, ...player, ...prey.commands, ...missions.commands };
   const commands = commandHandlers(world.materials, spawner, occasions, own, dig);
   // While catching up, the time-away labour stands in for the walking ants (M2-05).
@@ -152,8 +151,9 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   const simulation = new Simulation({ state, scheduler, commands, events, away, recorder });
   const rules = { laying, development, soldiers, room };
   const parts = portParts(inputs, rules, (worldMs) => dealer.dayOf(worldMs), state);
-  const answers = birdAnswers(visits, birds, beasts.roams, state);
-  const port = new LocalSimulationPort(simulation, events, { ...parts, birds: answers });
+  const bird = birdAnswers(visits, birds, beasts.roams, state);
+  const guests = { ...parts, birds: bird, flight: flight.answers };
+  const port = new LocalSimulationPort(simulation, events, guests);
   return { simulation, port, prey };
 }
 
@@ -223,6 +223,7 @@ function gameSystems(
     readonly wilds: WildSystem;
     readonly birds: BirdSystem;
     readonly beasts: BeastParts;
+    readonly flight: FlightParts;
     readonly spawner: FoodSpawner;
     readonly occasions: NoteOccasions;
     readonly dealer: ObservationDealer;
@@ -261,6 +262,7 @@ function gameSystems(
     inputs.birds,
     ...inputs.beasts.systems,
     new RobberySystem(state.config.seed, new CalendarDays(inputs.calendar)),
+    ...inputs.flight.systems,
     new SunChamberWorks(work.dig),
     ...work.systems,
     garden,

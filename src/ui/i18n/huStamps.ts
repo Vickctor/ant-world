@@ -20,6 +20,7 @@ export const HU_STAMPS = {
     firstEgg: 'Az első pete',
     firstPupa: 'Az első báb',
     firstWorker: 'Az első dolgozó',
+    firstFlight: 'Az első nászrepülés',
     workers25: '25 dolgozó',
     workers50: '50 dolgozó',
     workers100: '100 dolgozó',
@@ -43,6 +44,7 @@ export const HU_STAMPS = {
     firstEgg: 'A királynő lerakja az első petét.',
     firstPupa: 'Egy lárva bebábozódik.',
     firstWorker: 'Kikel az első dolgozó.',
+    firstFlight: 'Kirepülnek a fiatal királynők.',
     workers25: '25 dolgozó él egyszerre.',
     workers50: '50 dolgozó él egyszerre.',
     workers100: '100 dolgozó él egyszerre.',
@@ -69,6 +71,8 @@ export const HU_STAMPS = {
       'A kifejlett lárva selyemgubót sző, és abban bábozódik be, ezért a halaknak és madaraknak árult „hangyatojás” valójában gubóba zárt báb.',
     firstWorker:
       'A frissen kikelt dolgozó még világos és puha, a páncélja csak néhány nap alatt keményedik meg.',
+    firstFlight:
+      'A fiatal királynő egyetlen napon párzik, egy vagy néhány hímmel, és egész életében az akkor kapott spermiumokkal termékenyíti meg a petéit.',
     workers25:
       'A fiatal királynő egyedül és táplálék nélkül neveli fel az első dolgozóit a zsírtartalékából és a már fölösleges repülőizmaiból, ezért ezek kisebbek a későbbieknél.',
     workers50:
@@ -106,6 +110,7 @@ export const HU_STAMPS = {
     firstEgg: 'Konu, Kulmuni és Viljakainen (2023), Insect Molecular Biology 32: 11–25',
     firstPupa: 'Tragust és mtsai (2013), BMC Evolutionary Biology 13: 225',
     firstWorker: 'Kramer, Schaible és Scheuerlein (2016), Experimental Gerontology 85: 18–23',
+    firstFlight: 'Boomsma és Van der Have (1998), Molecular Ecology 7: 1709–1718',
     workers25:
       'Fedoseeva és Grevtsova (2020), Russian Entomological Journal 29: 410–420; Kramer és mtsai (2016)',
     workers50: 'Buffin, Mailleux, Detrain és Deneubourg (2011), Insectes Sociaux 58: 177–183',

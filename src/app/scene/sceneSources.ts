@@ -24,6 +24,7 @@ import type { RoamerSources } from './animal/RoamerLayer';
 import type { BeastSources } from './beast/BeastLayer';
 import type { BirdSources } from './bird/BirdLayer';
 import type { FeedbackFeed } from './FeedbackFeed';
+import type { FlightSources } from './flight/SwarmView';
 import type { SquadsShown } from './GardenLayer';
 import type { SightingBook } from './watch/SightingWatcher';
 
@@ -46,6 +47,8 @@ export interface ClimateSources {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The winged ants in the nest, and their flight (M6). */
+  readonly flight?: FlightSources | undefined;
   /** The journal's page of the animals watched (MV-06). */
   readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */

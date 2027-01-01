@@ -31,6 +31,7 @@ import { stockReserve } from '@domain/colony/startingColony';
 import { RngStreams } from '@domain/core/RngStreams';
 import { SeededRng } from '@domain/core/SeededRng';
 import { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
+import { NuptialFlight } from '@domain/flight/NuptialFlight';
 import { Guards, NO_GUARD } from '@domain/guard/Guards';
 import { Chronicle } from '@domain/journal/Chronicle';
 import type { WeatherPace } from '@domain/labor/WeatherPace';
@@ -303,6 +304,7 @@ function restoreClimate(loaded: SimState, moistureRules: MoistureRules) {
     // Before M1-09 no weather and no moisture: they start afresh (ADR-0027).
     weather: loaded.weather ?? new Weather(null, WEATHER_BALANCE.historySlots),
     story: loaded.story ?? new Story(),
+    flight: loaded.flight ?? new NuptialFlight(),
     ...{ webs: loaded.webs ?? new WebWatch(), wilds: loaded.wilds ?? new Wilds() },
     birds: loaded.birds ?? new BirdWatch(),
     ambushes: loaded.ambushes ?? new AmbushWatch(),
@@ -380,7 +382,7 @@ function newGameState(options: GameOptions, nowMs: number): SimState {
     zones: null,
     weather: null,
     ...{
-      story: null,
+      ...{ story: null, flight: null },
       webs: null,
       wilds: null,
       ...{ birds: null, ambushes: null, ladybirds: null },

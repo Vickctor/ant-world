@@ -8,6 +8,8 @@ export const STAMP_BOOK = [
   { id: 'firstEgg', group: 'brood', when: { kind: 'laid' } },
   { id: 'firstPupa', group: 'brood', when: { kind: 'pupated' } },
   { id: 'firstWorker', group: 'brood', when: { kind: 'hatched' } },
+  // The colony's goal (M6-02): its young queens fly off to found colonies of their own.
+  { id: 'firstFlight', group: 'brood', when: { kind: 'flown' } },
   // 10 is left out: a new colony starts with 12 workers. 300 waits for the bigger nest of M3:
   // the nest has room for about 300 ants and their young together (COLONY_ROOM).
   { id: 'workers25', group: 'size', when: { kind: 'workers', count: 25 } },

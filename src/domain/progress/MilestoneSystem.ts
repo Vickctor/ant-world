@@ -77,6 +77,8 @@ export function stampHolds(when: StampCondition, facts: StampFacts): boolean {
       return brood.count(STAGE_PUPA) > 0 || record.hatched > 0;
     case 'hatched':
       return record.hatched > 0;
+    case 'flown':
+      return (facts.state.flight?.results.length ?? 0) > 0;
     case 'workers':
       return record.peakWorkers >= when.count;
     case 'aphids':

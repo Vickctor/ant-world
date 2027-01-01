@@ -256,6 +256,7 @@ describe('parseSaveGame', () => {
       birds: null,
       ambushes: null,
       ladybirds: null,
+      flight: null,
       works: null,
       moisture: null,
       day: null,

@@ -9,6 +9,7 @@ import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import sheet from '../buildings/BuildingsSheet.module.css';
+import { type FlightProps, FlightSection } from './FlightSection';
 import styles from './Queen.module.css';
 import { EscortChoice, FirstChoice, PaceChoice, SoldierChoice } from './QueenChoices';
 import { QueenHeader, QueenState } from './QueenHeader';
@@ -16,6 +17,8 @@ import { QueenHeader, QueenState } from './QueenHeader';
 export interface QueenPanelProps {
   readonly queen: ViewModelSource<QueenViewModel> &
     Pick<QueenPresenter, 'setPace' | 'setSoldiers' | 'setFirst' | 'setEscort'>;
+  /** The nuptial flight (M6). */
+  readonly flight?: FlightProps['flight'] | undefined;
   readonly onClose: () => void;
 }
 
@@ -24,7 +27,7 @@ export interface QueenPanelProps {
  * and why, what holds her laying back and what helps, and everything the player can ask for her.
  * Her life story stays in the field journal.
  */
-export function QueenPanel({ queen, onClose }: QueenPanelProps) {
+export function QueenPanel({ queen, flight, onClose }: QueenPanelProps) {
   const { page } = useViewModel(queen);
   useEscape(onClose);
   return (
@@ -44,6 +47,7 @@ export function QueenPanel({ queen, onClose }: QueenPanelProps) {
         {!page && <p className={styles.hint}>{t('queen.none')}</p>}
         {page && <QueenHeader page={page} />}
         {page && <QueenState page={page} />}
+        {page && !page.gone && flight && <FlightSection flight={flight} />}
         {page && !page.gone && (
           <>
             <Limits care={page.care} />

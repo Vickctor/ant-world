@@ -19,6 +19,7 @@ import { type BeastDebug, BeastGroup } from './BeastGroup';
 import { BroodGroup } from './BroodGroup';
 import { ColonyGroup, LaborGroup } from './ColonyGroups';
 import styles from './DebugPanel.module.css';
+import { FlightGroup } from './FlightGroup';
 import { LoopGroup } from './LoopGroup';
 import { LossesGroup } from './LossesGroup';
 import { PictureGroup } from './PictureGroup';
@@ -82,6 +83,7 @@ export function DebugPanel(props: DebugPanelProps) {
       {vm.season && (
         <SeasonGroup season={vm.season} onSet={(season) => controller.setDate(season)} />
       )}
+      <FlightGroup controller={controller} />
       {vm.colony && <ColonyGroup colony={vm.colony} onNewColony={onNewColony} />}
       {vm.brood && (
         <BroodGroup

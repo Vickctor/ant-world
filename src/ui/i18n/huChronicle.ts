@@ -45,6 +45,9 @@ export const HU_CHRONICLE = {
     queenWeakened: '{name} királynő legyengült: kevesebb petét rak.',
     queenRecovered: '{name} királynő felépült, újra teljes erővel petézik.',
     queenRaised: 'A dolgozók új királynőt neveltek: {name} elkezdett petézni.',
+    flight: 'Nászrepülés, {stars} csillag: {count} fiatal királynő jutott messzire.',
+    alatesGrown: 'Kinőtt a szárnyasok szárnya: {count} fiatal királynő várja a nászrepülést.',
+    alatesGone: 'Elmaradt a nászrepülés: {count} szárnyas itthon pusztult el.',
     queenAgeing: '{name} királynő öregszik: már csak fiatalkori petéi {percent}%-át rakja.',
     farewell: {
       age: '{name} megöregedett, és elpusztult.',
@@ -164,6 +167,12 @@ export const HU_CHRONICLE = {
       'Tartós éhség vagy szomjúság gyengíti a királynőt. Ha a készlet újra megtelik, lassan felépül.',
     queenRecovered:
       'A királynő ereje helyreállt, a petézését már csak a kora és a készletek szabják meg.',
+    flight:
+      'A fekete kerti hangya szárnyasai meleg, párás nyári délutánokon repülnek ki. A megtermékenyült királynő leveti a szárnyait, beássa magát, és egyedül neveli fel az első dolgozóit.',
+    alatesGrown:
+      'A szárnyas királynők és hímek hetekig a fészekben várnak a megfelelő időre. Addig a dolgozók etetik őket.',
+    alatesGone:
+      'A szárnyasok ősszel már nem repülnek ki, a hímek pedig csak egy nyarat élnek. A királynő lapján te indítod el a nászrepülést.',
     queenRaised:
       'A játék egyszerűsítése: a kerti hangyánál (Lasius niger) a királynő nélkül maradt kolónia a valóságban többnyire lassan elfogy. Más hangyafajok viszont nevelnek utódot.',
     queenAgeing:

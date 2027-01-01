@@ -1,10 +1,11 @@
 import type { ChambersInfo } from '@application/chamberInfo';
 import type { DiggingInfo } from '@application/diggingInfo';
+import type { FlightInfo } from '@application/flightInfo';
 import type { BroodInfo, WasteInfo } from '@application/SimulationPort';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
-import type { Zone } from '@domain/world/Zone';
+import { keepsBrood, livable, type Zone } from '@domain/world/Zone';
 import type { AssetLoader } from '@view3d/assets/AssetLoader';
 import { groundScan, type ScanHandle } from '@view3d/assets/scanMaps';
 import type { RegionCrowd } from '@view3d/crowd/RegionCrowd';
@@ -25,6 +26,7 @@ import { SlicePicker } from '@view3d/soil/SlicePicker';
 import { type SoilChunkMesh, SoilView } from '@view3d/soil/SoilView';
 import { skyAbove } from '@view3d/soil/skyAbove';
 import { broodLayout, storeLayout } from './broodLayout';
+import { NestAlates, withAlates } from './flight/NestAlates';
 import type { SeasonMirror } from './SeasonMirror';
 import { soilWetArea } from './wetAreas';
 
@@ -55,6 +57,8 @@ export class SliceLayer {
   readonly #nest: VoxelGridView;
   readonly #zones: readonly Zone[] | null;
   #brood: BroodView;
+  /** The winged ants waiting for their day (M6-01). */
+  readonly #alates = new NestAlates();
   /** The food put by and the rare materials (MR-03). */
   #stores: StoresView;
   readonly #plug: SoilPlug;
@@ -109,6 +113,7 @@ export class SliceLayer {
     this.object.add(
       this.#soil.object,
       this.#brood.object,
+      this.#alates.object,
       this.#stores.object,
       this.#digMarks.object,
       this.#stone.object,
@@ -176,9 +181,20 @@ export class SliceLayer {
   }
 
   /** The colony's young (M2-01): the brood chambers' piles follow them, and the stores' heaps. */
-  syncBrood(brood: BroodInfo | null, chambers: ChambersInfo | null, waste: WasteInfo | null): void {
+  syncBrood(
+    brood: BroodInfo | null,
+    chambers: ChambersInfo | null,
+    waste: WasteInfo | null,
+    flight: Pick<FlightInfo, 'alates'> | null = null,
+  ): void {
+    const alates = flight?.alates ?? null;
     this.#followChambers();
-    this.#brood.sync(brood);
+    const zones = this.#laidOut.filter(keepsBrood).map(({ id }) => id);
+    this.#brood.sync(withAlates(brood, alates, zones));
+    const rooms = this.#laidOut
+      .filter((zone) => livable(zone) && zone.purpose !== 'store')
+      .map(({ id }) => id);
+    this.#alates.sync(alates, this.#brood.layout, rooms);
     this.#stores.sync(chambers, waste);
   }
 
@@ -244,6 +260,7 @@ export class SliceLayer {
     this.#plug.dispose();
     this.#secondPlug?.dispose();
     this.#brood.dispose();
+    this.#alates.dispose();
     this.#stores.dispose();
     this.#soil.dispose();
     this.#details?.dispose();

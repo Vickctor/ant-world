@@ -69,6 +69,7 @@ function skyWorld(state: SimState) {
   return {
     weather: weather ? weather.save() : null,
     story: story ? story.data() : null,
+    flight: state.flight ? state.flight.data() : null,
     webs: webs ? webs.data() : null,
     wilds: wilds ? wilds.data() : null,
     birds: birds ? birds.data() : null,

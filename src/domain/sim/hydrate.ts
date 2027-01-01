@@ -36,6 +36,7 @@ import { SeededRng } from '../core/SeededRng';
 import { bioMs } from '../core/units';
 import { BroodRescue } from '../entrance/BroodRescue';
 import { EntranceSeal } from '../entrance/EntranceSeal';
+import { NuptialFlight } from '../flight/NuptialFlight';
 import { GrowthLevels } from '../growth/GrowthLevels';
 import { Guards } from '../guard/Guards';
 import { Chronicle } from '../journal/Chronicle';
@@ -141,8 +142,12 @@ export function forageGrounds(
 /** The great events, the webs and the special areas; none in older saves: a garden gets new ones. */
 function restoreForest(
   world: SaveGame['world'],
-): Pick<SimState, 'story' | 'webs' | 'wilds' | 'birds' | 'ambushes' | 'ladybirds' | 'works'> {
+): Pick<
+  SimState,
+  'story' | 'flight' | 'webs' | 'wilds' | 'birds' | 'ambushes' | 'ladybirds' | 'works'
+> {
   return {
+    flight: world.flight ? new NuptialFlight(world.flight) : null,
     story: world.story ? new Story(world.story) : null,
     webs: world.webs ? new WebWatch(world.webs) : null,
     wilds: world.wilds ? new Wilds(world.wilds) : null,

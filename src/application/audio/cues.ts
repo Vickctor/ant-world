@@ -26,6 +26,9 @@ export const CUE_OF = {
   FoodFound: 'success',
   FeastFallen: 'success',
   UpgradeDone: 'success',
+  AlatesGrown: 'success',
+  FlightBegan: 'success',
+  FlightOver: 'success',
 } as const satisfies Partial<Record<DomainEventType, AudioCue>>;
 
 /** An event the player hears. */

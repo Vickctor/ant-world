@@ -142,7 +142,19 @@ export class ChronicleRecorder implements EventTap, EventSink {
         this.#winter(state, event);
         return;
       default:
-        return;
+        this.#alates(state, event);
+    }
+  }
+
+  /** The winged ants and their flight (M6): the stars are the line's code. */
+  #alates(state: SimState, event: DomainEvent): void {
+    if (event.type === 'FlightOver') {
+      const { stars, queensAway: count } = event;
+      this.#scribe.write(state, 'flight', { param: String(stars), count });
+    } else if (event.type === 'AlatesGrown') {
+      this.#scribe.write(state, 'alatesGrown', { count: event.queens });
+    } else if (event.type === 'AlatesGone') {
+      this.#scribe.write(state, 'alatesGone', { count: event.count });
     }
   }
 

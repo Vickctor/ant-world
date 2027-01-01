@@ -13,6 +13,7 @@ export const CHAIN_IDS = [
   'workers100',
   'workers200',
   'year',
+  'flight',
 ] as const;
 export type ChainId = (typeof CHAIN_IDS)[number];
 

@@ -16,7 +16,8 @@ export interface EventCardProps<Answer extends string> {
   readonly testId: string;
   readonly minutes?: number;
   readonly onAnswer: (answer: Answer) => void;
-  readonly onWait: () => void;
+  /** Puts the card away; null: it stays while the event lasts. */
+  readonly onWait: (() => void) | null;
 }
 
 /** A great event's decision (M5-03): each button acts at once, the last one puts it away. */
@@ -47,15 +48,17 @@ export function EventCard<Answer extends string>(props: EventCardProps<Answer>) 
             {text}
           </button>
         ))}
-        <button
-          type="button"
-          className={styles.keep}
-          title={props.waitHint}
-          onClick={props.onWait}
-          data-testid={`${testId}-wait`}
-        >
-          {t('storm.wait')}
-        </button>
+        {props.onWait && (
+          <button
+            type="button"
+            className={styles.keep}
+            title={props.waitHint}
+            onClick={props.onWait}
+            data-testid={`${testId}-wait`}
+          >
+            {t('storm.wait')}
+          </button>
+        )}
       </div>
     </fieldset>
   );

@@ -14,6 +14,7 @@ import { useEffect, useRef } from 'react';
 import { useEscape } from '../../hooks/useEscape';
 import { useViewModel } from '../../hooks/useViewModel';
 import { t } from '../../i18n/t';
+import type { FlightProps } from '../queen/FlightSection';
 import { AwayTab } from './AwayTab';
 import { ChronicleTab } from './ChronicleTab';
 import styles from './FieldJournal.module.css';
@@ -57,6 +58,8 @@ export interface FieldJournalProps {
   readonly observations: ViewModelSource<ObservationsViewModel>;
   readonly onSeeObservations: () => void;
   readonly onSwapObservation: (slot: number) => void;
+  /** The nuptial flights, on the year's page (M6). */
+  readonly flight?: FlightProps['flight'] | undefined;
   /** The page of the animals and scenes watched (MV-06). */
   readonly sightings: SightingsSource;
   /** The chronicle page (M2-07c), and opening an ant's card from it. */
@@ -146,7 +149,7 @@ function JournalPage(props: {
           onSwap={(slot) => p.missions.swap(slot)}
         />
       )}
-      {tab === 'year' && <YearTab year={p.year} />}
+      {tab === 'year' && <YearTab year={p.year} flight={p.flight} />}
       {tab === 'observations' && (
         <ObservationsTab
           observations={p.observations}

@@ -4,6 +4,7 @@ import type { Moisture } from '../climate/Moisture';
 import type { Weather } from '../climate/Weather';
 import type { Colony } from '../colony/Colony';
 import type { RngStreams } from '../core/RngStreams';
+import type { NuptialFlight } from '../flight/NuptialFlight';
 import type { Chronicle } from '../journal/Chronicle';
 import type { ColonyLabor } from '../labor/ColonyLabor';
 import type { WorkShares } from '../labor/WorkShares';
@@ -89,6 +90,8 @@ export interface SimState {
   readonly weather: Weather | null;
   /** The forest's storyteller (M5-03a): when its next great event comes; null without a garden. */
   readonly story: Story | null;
+  /** The winged ants and the nuptial flights (M6); null without a garden. */
+  readonly flight: NuptialFlight | null;
   /** The web spider and its web (M7-06); null without a garden. */
   readonly webs: WebWatch | null;
   /** The forest's special areas (M7-07); null without a garden. */

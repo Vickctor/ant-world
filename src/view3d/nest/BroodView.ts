@@ -73,6 +73,10 @@ export class BroodView {
     }
   }
 
+  get layout(): BroodLayout {
+    return this.#layout;
+  }
+
   /** Young drawn now at `stage`, in every chamber or in chamber `zone`. */
   count(stage: BroodStage, zone: number | null = null): number {
     let n = 0;

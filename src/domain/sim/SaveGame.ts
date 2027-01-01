@@ -17,6 +17,7 @@ import type { RuleData } from '../colonyRules/ColonyRules';
 import type { RngState } from '../core/Rng';
 import type { SavedRescue } from '../entrance/BroodRescue';
 import type { SavedSeal } from '../entrance/EntranceSeal';
+import type { SavedFlight } from '../flight/NuptialFlight';
 import type { SavedGrowth } from '../growth/GrowthLevels';
 import type { GuardData } from '../guard/Guards';
 import type { SavedChronicle } from '../journal/Chronicle';
@@ -58,7 +59,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 83;
+export const SAVE_SCHEMA_VERSION = 84;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -205,6 +206,8 @@ export interface SavedWorld {
   readonly day: SavedDay | null;
   /** The storyteller's memory (M5-03a, schema 57); null without a garden, or in older saves. */
   readonly story: SavedStory | null;
+  /** The winged ants and the flights (M6, schema 84); null without a garden, or in older saves. */
+  readonly flight: SavedFlight | null;
   /** The web spider (M7-06, schema 59); null without a garden, or in older saves. */
   readonly webs: SavedWebWatch | null;
   /** The forest's special areas (M7-07, schema 60); null without a garden, or in older saves. */

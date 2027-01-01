@@ -63,5 +63,8 @@ export const HU_CAPTIONS = {
     FoodFound: 'Élelmet találtak a hangyák.',
     FeastFallen: 'Nagy lakoma hullott az erdőbe.',
     UpgradeDone: 'Elkészült egy fejlesztés.',
+    AlatesGrown: 'Kinőtt a szárnyasok szárnya.',
+    FlightBegan: 'Elkezdődött a nászrepülés.',
+    FlightOver: 'Véget ért a nászrepülés.',
   },
 } as const;

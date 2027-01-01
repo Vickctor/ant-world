@@ -31,7 +31,6 @@ import { type ReactNode, useState } from 'react';
 import { AppNews } from './AppNews';
 import { type AppUi, useAppUi } from './appUi';
 import { PageMarks } from './components/PageMarks';
-import { useViewModel } from './hooks/useViewModel';
 import { AlarmBanner } from './screens/AlarmBanner';
 import { AntModeHud, type AntModeProps } from './screens/AntModeHud';
 import type { ActionsProps } from './screens/actions/actionsProps';
@@ -43,12 +42,13 @@ import type { ChamberSuggestionCardProps } from './screens/ChamberSuggestionCard
 import { ColonyDetails, type ColonyPanelProps } from './screens/ColonyPanel';
 import { GameConsole } from './screens/console/GameConsole';
 import type { FeastSectionProps } from './screens/FeastSection';
+import type { FlightNewsProps } from './screens/FlightNews';
 import type { FoodCardProps } from './screens/FoodCard';
 import type { GroundsProps } from './screens/GroundsSection';
 import type { GrowthProps } from './screens/GrowthCard';
 import { GuideNote, type GuideProps } from './screens/guide/GuideNote';
-import { ColonyClosingPage } from './screens/journal/ColonyClosingPage';
 import { FieldJournal } from './screens/journal/FieldJournal';
+import { JournalPages } from './screens/journal/JournalPages';
 import type { SightingsSource } from './screens/journal/sightings/SightingsTab';
 import { MissionsCard } from './screens/MissionsCard';
 import { NewGameDialog, type NewGameDialogProps } from './screens/NewGameDialog';
@@ -172,6 +172,8 @@ export interface AppProps {
     readonly wilds?: WildsProps['wilds'];
     /** The foraging grounds (MJ-01). */
     readonly grounds?: GroundsProps['grounds'];
+    /** The nuptial flight (M6). */
+    readonly flight?: FlightNewsProps;
     /** The growth levels (MJ-02). */
     readonly growth?: GrowthProps['growth'];
     /** The decisions an absence left (MJ-03). */
@@ -228,7 +230,7 @@ export function App(props: AppProps) {
       {catchUp && <CatchUpNotice catchUp={catchUp} />}
       {journal && (
         <JournalPages
-          journal={journal}
+          {...{ summary: journal.summary, closing: journal.closing, flight: journal.flight }}
           onNewColony={askNewGame}
           onSaves={saves && (() => setSavesOpen(true))}
         />
@@ -338,7 +340,9 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
         />
       )}
       {journal && antCard && <QueenPick card={antCard.presenter} onQueen={ui.openQueen} />}
-      {journal && ui.page === 'queen' && <QueenPanel queen={journal.queen} onClose={close} />}
+      {journal && ui.page === 'queen' && (
+        <QueenPanel queen={journal.queen} flight={journal.flight?.flight} onClose={close} />
+      )}
       {journal && (
         <FieldJournal
           book={ui.book}
@@ -347,6 +351,7 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
           onSeeStamps={journal.onSeeStamps}
           missions={journal.missions}
           year={journal.year}
+          flight={journal.flight?.flight}
           observations={journal.observations}
           onSeeObservations={journal.onSeeObservations}
           onSwapObservation={journal.onSwapObservation}
@@ -367,29 +372,5 @@ function Pages({ app, ui }: { app: AppProps; ui: AppUi }) {
         <UpgradesPage upgrades={upgrades} growth={journal?.growth} onClose={close} />
       )}
     </>
-  );
-}
-
-/**
- * After the summary, the closing page of a colony that died out (it can be
- * closed to look at the garden; the news keeps the way to a new colony).
- */
-function JournalPages(props: {
-  journal: NonNullable<AppProps['journal']>;
-  onNewColony: (() => void) | undefined;
-  onSaves: (() => void) | undefined;
-}) {
-  const { journal, onNewColony, onSaves } = props;
-  const { open } = useViewModel(journal.summary);
-  const [closingShut, setClosingShut] = useState(false);
-  // The summary is on its page of the field journal until it is read.
-  if (open || closingShut) return null;
-  return (
-    <ColonyClosingPage
-      closing={journal.closing}
-      onClose={() => setClosingShut(true)}
-      onNewColony={onNewColony}
-      onSaves={onSaves}
-    />
   );
 }

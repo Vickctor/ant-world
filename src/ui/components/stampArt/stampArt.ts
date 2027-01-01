@@ -1,6 +1,7 @@
 import type { StampId } from '@domain/progress/Stamp';
 import type { ComponentType } from 'react';
 import { FirstEggArt, FirstPupaArt, FirstWorkerArt } from './broodArt';
+import { FirstFlightArt } from './flightArt';
 import {
   AphidsArt,
   FruitArt,
@@ -19,6 +20,7 @@ export const STAMP_ART: Readonly<Record<StampId, ComponentType>> = {
   firstEgg: FirstEggArt,
   firstPupa: FirstPupaArt,
   firstWorker: FirstWorkerArt,
+  firstFlight: FirstFlightArt,
   workers25: Workers25Art,
   workers50: Workers50Art,
   workers100: Workers100Art,

@@ -21,6 +21,7 @@ import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { RngStreams } from '@domain/core/RngStreams';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
+import { NO_FLIGHT_HANDLERS } from '@domain/flight/flightCommandHandlers';
 import { NO_LEVELS } from '@domain/growth/growthCommandHandlers';
 import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
@@ -198,7 +199,7 @@ export class SpikeWorld {
         ...{ day: null, season: null },
         chronicle: new Chronicle(),
         progress: null,
-        ...{ observations: null, missions: null, year: null },
+        ...{ observations: null, missions: null, year: null, flight: null },
       },
       scheduler: new SystemScheduler([this.npc], BASE_STEP_MS),
       commands: new CommandProcessor({
@@ -210,7 +211,7 @@ export class SpikeWorld {
         ...{ ...NO_WEATHER_HANDLERS, ...NO_STORY_HANDLERS },
         ...{ ...NO_WEB_HANDLERS, ...WILD_COMMAND_HANDLERS, ...NO_WORKS_HANDLERS },
         ...{ ...NO_DAY_HANDLERS, ...NO_BIRD_HANDLERS, ...NO_AMBUSH_HANDLERS },
-        ...{ ...NO_LADYBIRD_HANDLERS, ...NO_ROAM_HANDLERS },
+        ...{ ...NO_LADYBIRD_HANDLERS, ...NO_ROAM_HANDLERS, ...NO_FLIGHT_HANDLERS },
         ...WORK_SHARE_COMMAND_HANDLERS,
         ...NO_GARDEN_MARK_HANDLERS,
         ...{ ...NO_SQUAD_HANDLERS, ...NO_TRAIL_HANDLERS, ...NO_GUARD_HANDLERS },

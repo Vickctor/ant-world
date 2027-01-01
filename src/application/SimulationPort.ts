@@ -20,6 +20,7 @@ import type { ChambersInfo } from './chamberInfo';
 import type { DiggingInfo } from './diggingInfo';
 import type { EntranceInfo } from './entranceInfo';
 import type { FeastInfo } from './feastInfo';
+import type { FlightInfo } from './flightInfo';
 import type {
   AphidsInfo,
   DirectivesInfo,
@@ -242,6 +243,8 @@ export type Query =
   | { readonly type: 'Missions' }
   /** The colony's year (M10-10). */
   | { readonly type: 'Year' }
+  /** The winged ants and the nuptial flight (M6). */
+  | { readonly type: 'Flight' }
   | { readonly type: 'Chronicle' }
   | { readonly type: 'Queen' }
   | { readonly type: 'Favourites' }
@@ -292,6 +295,8 @@ export interface QueryResults {
   readonly Mound: MoundInfo | null;
   /** A new object every time; null without a garden. */
   readonly Weather: WeatherInfo | null;
+  /** The nuptial flight (M6), a new object every time; null without a queen or a year. */
+  readonly Flight: FlightInfo | null;
   /** The great feast in the forest (M5-03b), a new object every time; null for none. */
   readonly Feast: FeastInfo | null;
   /** The web across the ants' way (M7-06), a new object every time; null for none. */

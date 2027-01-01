@@ -41,6 +41,7 @@ import type { BeastSources } from './beast/BeastLayer';
 import type { BirdSources } from './bird/BirdLayer';
 import type { PaceSources } from './DrawPace';
 import type { FeedbackFeed } from './FeedbackFeed';
+import type { FlightSources } from './flight/SwarmView';
 import type { GroundCardControllers } from './GroundCards';
 import type { PreySources } from './sceneSources';
 import type { Surfaces } from './surfacesInTime';
@@ -80,6 +81,8 @@ export interface GameViewInput {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The winged ants and their flight (M6). */
+  readonly flight?: FlightSources | undefined;
   /** The journal's page of the animals watched (MV-06). */
   readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */
