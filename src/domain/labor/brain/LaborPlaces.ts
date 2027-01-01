@@ -84,6 +84,8 @@ export interface LaborPlaces {
   readonly home: readonly number[];
   /** The store chamber's floor, where the food goes. */
   readonly store: readonly number[];
+  /** The rest chambers' floors (M8-23): most with nothing to do stroll there. */
+  readonly rest?: readonly number[];
   /** The queen's chamber when the game began, where the chambers' floors are not known. */
   readonly queen: readonly number[];
   /** Scouts' waypoints in the garden. */

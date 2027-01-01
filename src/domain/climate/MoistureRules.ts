@@ -1,6 +1,6 @@
 import { STAGE_EGG, STAGE_LARVA } from '../colony/Brood';
 import { MS_PER_HOUR } from '../core/units';
-import type { ChamberPurpose, Zone } from '../world/Zone';
+import { CHAMBER_PURPOSES, type ChamberPurpose, type Zone } from '../world/Zone';
 import { Moisture } from './Moisture';
 import { MoistureField } from './MoistureField';
 import { GroundMoistureStep, NestMoistureStep } from './moistureSteps';
@@ -135,6 +135,7 @@ export function moistureLayout(
       store: new Int32Array(0),
       wintering: new Int32Array(0),
       treasury: new Int32Array(0),
+      rest: new Int32Array(0),
     },
     zones: [],
     inflow: shaftCells(slice.entranceXVoxel, balance, nestCols),
@@ -198,11 +199,7 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   }
   while (layout.zones.length < zone.id) layout.zones.push(new Int32Array(0));
   layout.zones[zone.id] = Int32Array.from(cells);
-  const chambers = layout.chambers;
-  // The founding chamber (M3-04) is the young's and the stores' alike.
-  for (const purpose of zone.purpose === 'founding' ? FOUNDING_USES : [zone.purpose]) {
-    chambers[purpose] = Int32Array.from([...chambers[purpose], ...cells]);
-  }
+  addToPurpose(layout, zone);
   const depth = layout.depthVoxels - 1 - zone.y;
   if (depth <= layout.burstReach) {
     layout.burst = Int32Array.from(new Set([...layout.burst, ...cells]));
@@ -210,6 +207,21 @@ export function addZoneCells(layout: MoistureLayout, zone: Zone): void {
   if (depth <= layout.inflowReach) {
     layout.inflow = Int32Array.from(new Set([...layout.inflow, ...cells]));
   }
+}
+
+/** Zone's own cells join its purpose's. */
+function addToPurpose({ chambers, zones }: MoistureLayout, zone: Zone): void {
+  const cells = zones[zone.id] ?? [];
+  // The founding chamber (M3-04) is the young's and the stores' alike.
+  for (const purpose of zone.purpose === 'founding' ? FOUNDING_USES : [zone.purpose]) {
+    chambers[purpose] = Int32Array.from([...chambers[purpose], ...cells]);
+  }
+}
+
+/** The cells of every purpose anew, once a chamber has become another kind (M8-23). */
+export function regroupChambers(layout: MoistureLayout, zones: readonly Zone[]): void {
+  for (const purpose of CHAMBER_PURPOSES) layout.chambers[purpose] = new Int32Array(0);
+  for (const zone of zones) addToPurpose(layout, zone);
 }
 
 /** Rain runs in at the second entrance too (M8-04), its shaft at column `xVoxel`. */

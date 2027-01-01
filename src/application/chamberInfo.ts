@@ -1,8 +1,9 @@
 import type { BroodStage } from '@domain/colony/Brood';
-import type { StoredFood, StoreKeeps, ZonePurpose } from '@domain/world/Zone';
+import type { RejectionCode } from '@domain/sim/Command';
+import type { ChamberPurpose, StoredFood, StoreKeeps, ZonePurpose } from '@domain/world/Zone';
 
-/** What a chamber is used for: its purpose, or just resting (the starting nest's other ones). */
-export type ChamberUse = ZonePurpose | 'rest';
+/** What a chamber is used for: its purpose, or nothing yet (two of the starting nest's). */
+export type ChamberUse = ZonePurpose | 'hollow';
 /** `plenty`: full of sugar the colony makes good use of (M8-25), no shortage of room. */
 export type ChamberState = 'ok' | 'filling' | 'full' | 'plenty';
 
@@ -21,6 +22,19 @@ export interface StorePlan {
   readonly keeps: StoreKeeps;
   /** The food only this chamber keeps: it cannot give that up. */
   readonly last: readonly StoredFood[];
+}
+
+/** What a chamber could be for instead (M8-23), and why it cannot; null: it can. */
+export interface ChamberTurn {
+  readonly purpose: ChamberPurpose;
+  readonly refused: RejectionCode | null;
+}
+
+/** A chamber being emptied for another use (M8-23). */
+export interface ChamberTurningInfo {
+  readonly to: ChamberPurpose;
+  /** The young still to be carried out of it. */
+  readonly young: number;
 }
 
 /** A chamber of the nest for its card (M3-02c), in nest grid coordinates. */
@@ -42,6 +56,14 @@ export interface ChamberInfo {
   readonly food: { readonly sugar: ChamberFood; readonly protein: ChamberFood } | null;
   /** What a store chamber is set to keep; null in every other chamber. */
   readonly plan: StorePlan | null;
+  /** What it is being made into (M8-23), or null. */
+  readonly turning: ChamberTurningInfo | null;
+  /** What else it could be for; empty where it always stays what it is. */
+  readonly turns: readonly ChamberTurn[];
+  /** What is to leave it has nowhere to go for now: the other chambers are full. */
+  readonly stuck: boolean;
+  /** How many ants a rest chamber gives room for (M8-23); null in every other. */
+  readonly restRoom: number | null;
   /** The soil's moisture, 0 … 1; null where it is not followed. */
   readonly moisture: number | null;
   readonly tempC: number | null;

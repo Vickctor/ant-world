@@ -43,6 +43,8 @@ export interface NestChamber {
   readonly gauges: readonly NestGauge[];
   readonly state: ChamberState;
   readonly queen: boolean;
+  /** How many ants a rest chamber gives room for (M8-23); null in every other. */
+  readonly restRoom: number | null;
 }
 
 /** The chambers of one kind, the shallowest first. */
@@ -72,7 +74,7 @@ export interface NestAdvice {
 /** The order the kinds of chamber are listed in. */
 const KINDS: readonly NestChamberKind[] = [
   ...(['founding', 'brood', 'sun', 'store'] as const),
-  ...(['wintering', 'rest', 'treasury'] as const),
+  ...(['rest', 'wintering', 'treasury', 'hollow'] as const),
 ];
 
 /** `plenty`: the colony thrives on so much of it, a full store is no trouble (M8-25). */
@@ -170,10 +172,10 @@ function chamberOf(
   materials: NestGauge | null,
   whole: readonly NestGauge[],
 ): NestChamber {
-  const { id, x, y, radiusX, radiusY, queen } = chamber;
+  const { id, x, y, radiusX, radiusY, queen, restRoom } = chamber;
   const gauges = gaugesOf(chamber, materials, whole);
   return {
-    ...{ id, x, y, radiusX, radiusY, queen, gauges },
+    ...{ id, x, y, radiusX, radiusY, queen, restRoom, gauges },
     kind: chamber.sunny ? 'sun' : chamber.use,
     depthCm: Math.round(chamber.depthMm / 10),
     state: fullest(gauges),
@@ -201,7 +203,9 @@ function gaugesOf(
 ): NestGauge[] {
   const { young, food, winter } = chamber;
   const gauges: NestGauge[] = [];
-  if (young) gauges.push(nestGauge('young', young.egg + young.larva + young.pupa, young.room));
+  // One being emptied for another use has no room of its own (M8-23).
+  if (young && young.room > 0)
+    gauges.push(nestGauge('young', young.egg + young.larva + young.pupa, young.room));
   if (food) {
     // A food the chamber does not keep has no room there (M8-25b).
     if (food.sugar.roomMg > 0) gauges.push(foodGauge('sugar', food.sugar, whole));

@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): ChamberInfo => ({
   id,
-  use: 'rest',
+  use: 'hollow',
   sunny: false,
   x,
   y: 10,
@@ -18,7 +18,7 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   queen: false,
   young: null,
   food: null,
-  plan: null,
+  ...{ plan: null, turning: null, turns: [], stuck: false, restRoom: null },
   moisture: 0.404,
   tempC: 23,
   state: 'ok',
@@ -60,7 +60,7 @@ describe('the chamber card', () => {
       food: { sugarMg: 60, sugarRoomMg: 119, proteinMg: 8, proteinRoomMg: 48 },
     });
     controller.openAt(40, 10);
-    expect(presenter.getSnapshot().card).toMatchObject({ id: -1, use: 'rest' });
+    expect(presenter.getSnapshot().card).toMatchObject({ id: -1, use: 'hollow' });
     controller.openAt(25, 10);
     expect(presenter.getSnapshot().card).toBeNull();
   });

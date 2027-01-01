@@ -3,28 +3,43 @@ import { STAGE_EGG, STAGE_LARVA, STAGE_PUPA } from '@domain/colony/Brood';
 import type { BroodChambers } from '@domain/colony/BroodChambers';
 import type { Colony } from '@domain/colony/Colony';
 import type { StoreRoom } from '@domain/colony/StoreRoom';
+import { type ChamberTurns, hollowId, isTaken } from '@domain/nest/ChamberTurns';
 import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
+import { youngIn } from '@domain/rules/ChamberTurning';
 import { type MouldBalance, mouldyWasteFrom } from '@domain/rules/Mould';
 import type { SugarPlenty } from '@domain/rules/SugarPlenty';
+import type { SimState } from '@domain/sim/SimState';
 import type { SoilOf } from '@domain/time/Season';
-import { isWhole, keepsBrood, keepsStores, type StoredFood, type Zone } from '@domain/world/Zone';
+import {
+  CHAMBER_PURPOSES,
+  type ChamberShape,
+  isWhole,
+  keepsStores,
+  type StoredFood,
+  type Zone,
+} from '@domain/world/Zone';
 import type {
   ChamberFood,
   ChamberInfo,
   ChamberState,
   ChambersInfo,
+  ChamberTurn,
   MouldInfo,
   StorePlan,
   TreasuryInfo,
 } from '../chamberInfo';
 
-/** A chamber the colony only rests in: it has no zone. */
-export type RestChamber = Pick<Zone, 'x' | 'y' | 'radiusX' | 'radiusY'>;
+/** What the chambers' other uses are decided from (M8-23). */
+type TurnState = Pick<SimState, 'colony' | 'zones' | 'temporary' | 'weather'>;
 
 export interface ChamberParts {
   /** The nest's zones by id, the same array as chambers are dug. */
   readonly zones: readonly Zone[];
-  readonly resting: readonly RestChamber[];
+  /** The starting nest's chambers without a purpose; each until it gets one (M8-23). */
+  readonly hollows: readonly ChamberShape[];
+  readonly turns: ChamberTurns;
+  /** How many ants rest chamber `zone` gives room for. */
+  readonly restRoom: (zone: Zone) => number;
   readonly brood: BroodChambers;
   readonly store: StoreRoom;
   /** A chamber is filling up from this share of its room on. */
@@ -50,15 +65,22 @@ export class ChamberAnswers {
   }
 
   info(
+    state: TurnState,
     colony: Colony,
-    weather: WeatherKind | null,
     zoneMoisture: (zone: number) => number | null,
   ): ChambersInfo {
-    const { zones, resting, brood, store } = this.#parts;
+    const { zones, hollows, brood, store } = this.#parts;
+    const weather = state.weather?.kind ?? null;
     this.#weather = weather;
-    const chambers = zones.map((zone) => this.#zone(zone, colony, zoneMoisture(zone.id), weather));
-    resting.forEach((chamber, k) => {
-      chambers.push(this.#chamber({ ...chamber, id: -1 - k }, 'rest', null));
+    const chambers = zones.map((zone) => {
+      const info = this.#zone(zone, colony, zoneMoisture(zone.id), weather);
+      return { ...info, turns: this.#turns(state, zone.id) };
+    });
+    hollows.forEach((chamber, k) => {
+      if (isTaken(chamber, zones)) return;
+      const id = hollowId(k);
+      const info = this.#chamber({ ...chamber, id }, 'hollow', null);
+      chambers.push({ ...info, turns: this.#turns(state, id) });
     });
     const room = brood.capacity;
     return {
@@ -92,17 +114,13 @@ export class ChamberAnswers {
   ): ChamberInfo {
     const base = this.#chamber(zone, zone.purpose, moisture);
     const queen = colony.queen?.chamber === zone.id;
-    const pick = {
-      chosen: colony.winterChoice === zone.id,
-      pickable: zone.purpose !== 'treasury',
-    };
-    const winter =
-      colony.winterZone === zone.id ? { ants: colony.workers, room: colony.winterRoom } : null;
+    const use = this.#use(zone, colony);
     // The founding chamber (M3-04) holds both: it is as full as its fuller half.
-    const young = keepsBrood(zone) ? this.#young(zone, colony) : null;
+    const nursery = zone.purpose === 'brood' || zone.purpose === 'founding';
+    const young = nursery ? this.#young(zone, colony) : null;
     const food = keepsStores(zone) ? this.#foods(zone, colony) : null;
-    if (!young && !food) return { ...base, ...pick, queen, winter };
-    const youngShare = young ? (young.egg + young.larva + young.pupa) / young.room : 0;
+    if (!young && !food) return { ...base, ...use, queen };
+    const youngShare = young?.room ? (young.egg + young.larva + young.pupa) / young.room : 0;
     const proteinShare = food ? shareOf(food.protein) : 0;
     const sugarShare = food ? shareOf(food.sugar) : 0;
     const sunny = isSunZone(zone);
@@ -111,7 +129,20 @@ export class ChamberAnswers {
     const state = this.#state(Math.max(youngShare, proteinShare), sugarShare, colony);
     const mouldy = food !== null && colony.waste.mouldMg > 0;
     const held = { young, food, plan: this.#plan(zone), mouldy };
-    return { ...base, ...pick, ...held, queen, sunny, tempC: warm, state, winter };
+    return { ...base, ...use, ...held, queen, sunny, tempC: warm, state };
+  }
+
+  /** What `zone` is used for now, and what the player may have it used for. */
+  #use(zone: Zone, colony: Colony) {
+    const { id, turning, purpose } = zone;
+    return {
+      chosen: colony.winterChoice === id,
+      pickable: purpose !== 'treasury' && !turning,
+      turning: turning ? { to: turning, young: youngIn(colony.brood, id) } : null,
+      stuck: this.#stuck(zone, colony),
+      restRoom: purpose === 'rest' ? this.#parts.restRoom(zone) : null,
+      winter: colony.winterZone === id ? { ants: colony.workers, room: colony.winterRoom } : null,
+    };
   }
 
   #young(zone: Zone, colony: Colony) {
@@ -131,9 +162,28 @@ export class ChamberAnswers {
   }
 
   #plan(zone: Zone): StorePlan | null {
-    if (zone.purpose !== 'store') return null;
+    if (zone.purpose !== 'store' || zone.turning) return null;
     const last = FOODS.filter((food) => this.#parts.store.onlyOne(zone, food));
     return { keeps: zone.keeps ?? 'mixed', last };
+  }
+
+  /** What chamber `id` could be for instead, without what the colony cannot make yet. */
+  #turns(state: TurnState, id: number): ChamberTurn[] {
+    const { turns, zones } = this.#parts;
+    if (!turns.canTurn(zones, id)) return [];
+    const purposes = CHAMBER_PURPOSES.map((purpose) => {
+      return { purpose, refused: turns.refusal(state, id, purpose) };
+    });
+    return purposes.filter(({ refused }) => refused !== 'no-change' && refused !== 'locked');
+  }
+
+  /** Whether the ants have nowhere to take what is to leave `zone`. */
+  #stuck(zone: Zone, { stores, brood }: Colony): boolean {
+    const { store, brood: nurseries } = this.#parts;
+    const { leaving, turning, id } = zone;
+    if (leaving) return FOODS.every((food) => !leaving[food] || !store.roomFor(stores, food));
+    if (!turning || turning === 'brood' || youngIn(brood, id) === 0) return false;
+    return nurseries.next(brood, id) < 0;
   }
 
   #food(zone: Zone, colony: Colony, resource: StoredFood) {
@@ -147,7 +197,7 @@ export class ChamberAnswers {
   }
 
   #chamber(
-    place: RestChamber & { readonly id: number },
+    place: ChamberShape & { readonly id: number },
     use: ChamberInfo['use'],
     moisture: number | null,
   ): ChamberInfo {
@@ -166,6 +216,10 @@ export class ChamberAnswers {
       young: null,
       food: null,
       plan: null,
+      turning: null,
+      turns: [],
+      stuck: false,
+      restRoom: null,
       moisture,
       tempC,
       state: 'ok',

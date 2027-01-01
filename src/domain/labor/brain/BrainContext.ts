@@ -91,6 +91,8 @@ export interface BrainBalance {
     readonly from: number;
     readonly pauseMs: readonly [number, number];
     readonly steps: number;
+    /** With a rest chamber, this share of the idle ones' strolls leads there (M8-23). */
+    readonly chamberShare: number;
   };
 }
 

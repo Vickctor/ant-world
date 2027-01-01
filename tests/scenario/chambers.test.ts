@@ -213,4 +213,56 @@ describe('chambers', () => {
     // An even share of the chambers' floors would be one in as many as there are chambers.
     expect(there / all).toBeGreaterThan(0.5 / (dug + 1));
   }, 300_000);
+
+  /** Zone 2 is the starting nest's shallow brood chamber, zone 1 the deep one. */
+  const lying = (game: GameContainer, zone: number) => {
+    const young = game.port.query({ type: 'Chambers' })?.chambers.find(({ id }) => id === zone);
+    return young?.turning?.young ?? (young?.young ? sum(young.young) : 0);
+  };
+  const sum = ({ egg, larva, pupa }: Record<'egg' | 'larva' | 'pupa', number>) =>
+    egg + larva + pupa;
+
+  it('turns a brood chamber into a rest chamber once the nurses emptied it (M8-23)', () => {
+    const { game, frames } = boot(undefined, 60);
+    game.port.send({ type: 'DebugAddBrood', stage: 'larva', count: 10 });
+    frames.frames(2 * FPS);
+    const at = game.world.zones.findIndex((zone) => lying(game, zone.id) > 0);
+    expect(game.world.zones[at]?.purpose).toBe('brood');
+    const young = game.port.query({ type: 'Chambers' })?.young ?? 0;
+    const room = game.port.query({ type: 'Brood' })?.room ?? 0;
+    game.port.send({ type: 'TurnChamber', zone: at, purpose: 'rest' });
+    frames.frames(2);
+    expect(lying(game, at)).toBeGreaterThan(0);
+    expect(game.world.zones[at]?.turning).toBe('rest');
+    // Half done, it is saved and goes on.
+    const again = boot((game.port as LocalSimulationPort).save());
+    expect(again.game.world.zones[at]?.turning).toBe('rest');
+    for (let s = 0; s < 400 && again.game.world.zones[at]?.turning; s++) again.frames.frames(FPS);
+    expect(again.game.world.zones[at]?.purpose).toBe('rest');
+    expect(lying(again.game, at)).toBe(0);
+    // None was lost: only hatching and laying change their number.
+    expect(again.game.port.query({ type: 'Chambers' })?.young).toBeGreaterThanOrEqual(young - 5);
+    expect(again.game.port.query({ type: 'Brood' })?.room).toBeGreaterThan(room + 100);
+    // Most of those with nothing to do go there.
+    again.frames.frames(60 * FPS);
+    const { there, all } = resting(again.game, at);
+    expect(there / Math.max(1, all)).toBeGreaterThan(0.3);
+  });
+
+  it('gives a starting chamber without a purpose one (M8-23)', () => {
+    const { game, frames } = boot();
+    const chambers = () => game.port.query({ type: 'Chambers' })?.chambers ?? [];
+    const hollowOne = chambers().find(({ use }) => use === 'hollow');
+    const before = chambers().length;
+    const sugarRoom = () => chambers().reduce((mg, { food }) => mg + (food?.sugar.roomMg ?? 0), 0);
+    const capacity = sugarRoom();
+    game.port.send({ type: 'TurnChamber', zone: hollowOne?.id ?? 0, purpose: 'store' });
+    frames.frames(2 * FPS);
+    expect(chambers()).toHaveLength(before);
+    const store = chambers().find(({ x, y }) => x === hollowOne?.x && y === hollowOne?.y);
+    expect(store?.use).toBe('store');
+    expect(sugarRoom()).toBeGreaterThan(capacity);
+    const again = boot((game.port as LocalSimulationPort).save());
+    expect(again.game.world.zones).toEqual(game.world.zones);
+  });
 });

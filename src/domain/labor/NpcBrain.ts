@@ -302,15 +302,8 @@ export class NpcBrain {
       this.#scouting.start(i, ctx);
     } else {
       agents.task[i] = TASK_NEST;
-      if (!this.#lounging.stays(i, ctx)) kit.wander(i, this.#lounge(ctx));
+      if (!this.#lounging.stays(i, ctx)) kit.wander(i, this.#lounging.floor(ctx));
     }
-  }
-
-  /** Where the workers with nothing to do stroll: in winter, the colony's chamber (M4-02b). */
-  #lounge({ colony }: BrainContext): readonly number[] {
-    const places = this.#kit.places;
-    const floor = colony.winterZone < 0 ? null : places.chambers?.[colony.winterZone];
-    return floor && floor.length > 0 ? floor : places.home;
   }
 
   /** The young rescued (MS-07b): every worker in the nest carries them before its own work. */

@@ -7,6 +7,7 @@ export const HU_CHAMBERS = {
     wintering: 'Telelőkamra',
     treasury: 'Kincskamra',
     rest: 'Pihenőkamra',
+    hollow: 'Üreg',
     sun: 'Napkamra',
     founding: 'Alapítókamra',
   },
@@ -16,7 +17,8 @@ export const HU_CHAMBERS = {
     wintering: 'Télen ide húzódik a kolónia. Addig a dolgozók pihennek benne.',
     treasury:
       'Itt tartja a kolónia az osztagok által hozott ritka anyagokat. A gyanta tisztábban tartja a fészket: kevésbé árt a benne maradt hulladék.',
-    rest: 'Itt pihennek a dolgozók.',
+    rest: 'A dolgozók a falain sorakozva pihennek, így sokkal több hangyának ad helyet, mint bármelyik másik kamra.',
+    hollow: 'Ennek a kamrának még nincs célja: a dolgozók csak járkálnak benne.',
     founding:
       'Ezt a kis kamrát a királynő ásta a nászrepülés után. Itt fekszenek a fiókák és az élelem is, amíg a kolónia nem ás nekik saját kamrát.',
     sun: 'A lapos kő alatt van. Napos időben a kő felmelegszik, és itt gyorsabban fejlődnek a bábok. Hőségben a dajkák lejjebb viszik őket.',
@@ -62,7 +64,29 @@ export const HU_CHAMBERS = {
       sugar: 'Ez az egyetlen kamra, ahol cukrot tartanak. Előbb legyen másik készletkamra.',
       protein: 'Ez az egyetlen kamra, ahol fehérjét tartanak. Előbb legyen másik készletkamra.',
     },
-    waits: 'A többi kamrában most nincs hely neki, ezért itt marad, amíg meg nem eszik.',
+  },
+  stuck:
+    'A többi kamrában most nincs több hely. Ami itt maradt, azt akkor viszik át, ha felszabadul a hely.',
+  restRoom: 'Férőhely',
+  ants: '{count} hangya',
+  /** Making a chamber into another kind (M8-23). */
+  turn: {
+    open: 'Átalakítás…',
+    openHollow: 'Legyen belőle…',
+    hint: 'Mi legyen belőle? A tartalmát előbb átviszik.',
+    hintHollow: 'Mi legyen belőle?',
+    now: 'Átalakítják, ez lesz belőle: {name}.',
+    left: 'Előbb átviszik innen: {left}.',
+    young: '{count} fióka',
+    food: '{mg} mg élelem',
+    cancel: 'Mégse, maradjon ami volt',
+    refused: {
+      'last-room':
+        'Ez az utolsó ilyen kamra, a kolónia nem lehet meg nélküle. Előbb ássatok másikat.',
+      rescuing: 'Most ide mentik a fiókákat. Várd meg, amíg visszaviszik őket.',
+      'too-many': 'Nem fér el több kamra a fészekben.',
+      other: 'Most nem lehet átalakítani.',
+    },
   },
   // The treasury (M5-05a): "Kincskamrák: 26 / 113 mg", then each material.
   treasuryRoom: 'Kincskamrák',

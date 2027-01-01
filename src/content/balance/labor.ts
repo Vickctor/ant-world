@@ -149,7 +149,13 @@ export const LABOR_BALANCE = {
      * it holds in every layer, in the damp sand too (ADR-0161).
      */
     chambers: {
-      radii: { brood: [6, 3], store: [6, 2], wintering: [5, 2], treasury: [4, 2] },
+      radii: {
+        brood: [6, 3],
+        store: [6, 2],
+        wintering: [5, 2],
+        treasury: [4, 2],
+        rest: [7, 3],
+      },
       wallVoxels: 2,
       maxStoneShare: 0.25,
       vaultFactor: 2.5,

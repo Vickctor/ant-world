@@ -25,6 +25,7 @@ import { Aging } from '@domain/rules/Aging';
 import { BroodChill } from '@domain/rules/BroodChill';
 import { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { BroodSiting } from '@domain/rules/BroodSiting';
+import { ChamberTurning } from '@domain/rules/ChamberTurning';
 import { CorpseDecay } from '@domain/rules/CorpseDecay';
 import { Hydration } from '@domain/rules/Hydration';
 import { Metabolism } from '@domain/rules/Metabolism';
@@ -90,8 +91,7 @@ export function economy(
       new Privation(MORTALITY_BALANCE, ENTRANCE_BALANCE.soaked.from),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
-      // What a chamber keeps no more is carried to the others (M8-25b).
-      new StoreClearing(world.nestZones, world.rooms.store, STORE_CLEARING),
+      ...chamberRules(world),
       // A wet chamber or piled up waste breeds mould (M10-03).
       new Mould(MOULD_BALANCE),
       // The treasury's resin is spent keeping the nest clean (M5-05a).
@@ -147,6 +147,11 @@ export function queenLaying(world: RestoredWorld, room: NestRoom): QueenLaying {
 function surplusRules(world: RestoredWorld): readonly Rule[] {
   const plenty = sugarPlenty(world);
   return [new ProjectWork(surplusLedger(world), plenty), plenty];
+}
+
+/** What a chamber keeps no more is carried to the others (M8-25b); one emptied turns (M8-23). */
+function chamberRules({ nestZones, rooms }: RestoredWorld): readonly Rule[] {
+  return [new StoreClearing(nestZones, rooms.store, STORE_CLEARING), new ChamberTurning(nestZones)];
 }
 
 /** What a plenty of sugar is good for (M8-25). */

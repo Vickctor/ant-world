@@ -372,10 +372,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
         return this.#needs ? this.#needs.evaluate(colony, this.#moisture.brood()) : null;
       case 'Brood':
         return this.#brood.info(colony, this.#moisture.zone);
-      case 'Chambers': {
-        const weather = this.#simulation.weather?.kind ?? null;
-        return this.#chambers?.info(colony, weather, this.#moisture.zone) ?? null;
-      }
+      case 'Chambers':
+        return this.#chambers?.info(this.#simulation, colony, this.#moisture.zone) ?? null;
       case 'Losses':
         return lossesInfo(colony, this.#losses);
       case 'Queen':

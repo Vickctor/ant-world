@@ -2,6 +2,8 @@ import type {
   ChamberInfo,
   ChamberState,
   ChambersInfo,
+  ChamberTurn,
+  ChamberTurningInfo,
   ChamberUse,
   StorePlan,
   TreasuryInfo,
@@ -52,6 +54,12 @@ export interface ChamberCardModel {
   } | null;
   /** What a store chamber keeps, and what it cannot give up; null elsewhere. */
   readonly plan: StorePlan | null;
+  /** What it is being made into, what else it could be, and whether that waits (M8-23). */
+  readonly turning: ChamberTurningInfo | null;
+  readonly turns: readonly ChamberTurn[];
+  readonly stuck: boolean;
+  /** How many ants a rest chamber gives room for; null elsewhere. */
+  readonly restRoom: number | null;
   readonly moisturePercent: number | null;
   readonly tempC: number | null;
   /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
@@ -142,7 +150,7 @@ function cardOf(
   mould: MouldCause | null,
 ): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
-  const { chosen, pickable } = chamber;
+  const { chosen, pickable, turning, turns, stuck, restRoom } = chamber;
   return {
     id,
     use,
@@ -160,6 +168,7 @@ function cardOf(
       proteinLeavingMg: Math.ceil(food.protein.leavingMg),
     },
     plan: chamber.plan,
+    ...{ turning, turns, stuck, restRoom },
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
     winter,

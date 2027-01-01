@@ -1,9 +1,11 @@
 import { depthToY, type NestBlueprint } from '../soil/NestBlueprint';
 
-export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering', 'treasury'] as const;
+/** Append only: saves and state hashes go by the names and their places. */
+export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering', 'treasury', 'rest'] as const;
 /**
  * What the colony keeps in a chamber the player marks (docs/ARCHITECTURE.md "Irányítás és
- * fejlődés"); the treasury (M5-05a) keeps the forest's rare materials, opened by an upgrade.
+ * fejlődés"); the treasury (M5-05a) keeps the forest's rare materials, opened by an upgrade;
+ * the rest chamber (M8-23) is for the workers, packed along its walls.
  */
 export type ChamberPurpose = (typeof CHAMBER_PURPOSES)[number];
 /**
@@ -33,7 +35,12 @@ export interface Zone {
   readonly keeps?: StoreKeeps;
   /** What is still to be carried out of it since; absent when nothing is. */
   readonly leaving?: LeavingFood;
+  /** What it is being made into (M8-23): until it is empty it is neither. */
+  readonly turning?: ChamberPurpose;
 }
+
+/** A chamber's place and size in the nest, in voxels. */
+export type ChamberShape = Pick<Zone, 'x' | 'y' | 'radiusX' | 'radiusY'>;
 
 /**
  * The starting nest's zones: its chambers that have a purpose, in blueprint order. They come
@@ -53,6 +60,18 @@ export function nestZones(blueprint: NestBlueprint): readonly Zone[] {
     });
   }
   return zones;
+}
+
+/** The starting nest's chambers without a purpose: the ants only walk about in them. */
+export function hollowChambers(blueprint: NestBlueprint): readonly ChamberShape[] {
+  return blueprint.chambers
+    .filter(({ purpose }) => purpose === null)
+    .map(({ centre, radii }) => ({
+      x: centre[0],
+      y: depthToY(blueprint, centre[1]),
+      radiusX: radii[0],
+      radiusY: radii[1],
+    }));
 }
 
 /**
@@ -75,7 +94,7 @@ export interface ZoneScale {
 }
 
 /** A chamber's room (mm³): its ellipse's voxels on the cut face, back to the chambers' depth. */
-export function chamberMm3(zone: Zone, scale: ZoneScale): number {
+export function chamberMm3(zone: ChamberShape, scale: ZoneScale): number {
   const face = Math.PI * (zone.radiusX + 0.5) * (zone.radiusY + 0.5);
   return face * scale.depthVoxels * scale.voxelMm ** 3;
 }
@@ -85,14 +104,27 @@ export function zoneFor(zones: readonly Zone[], purpose: ChamberPurpose): Zone |
   return zones.find((z) => z.purpose === purpose) ?? null;
 }
 
-/** Whether the young are kept in `zone`: a brood chamber, or the founding one (M3-04). */
-export function keepsBrood(zone: Zone): boolean {
-  return zone.purpose === 'brood' || zone.purpose === 'founding';
+/** Whether `zone` serves `purpose` now: not while it is being made into something else. */
+export function serves(zone: Zone, purpose: ChamberPurpose): boolean {
+  return zone.purpose === purpose && zone.turning === undefined;
 }
 
-/** Whether food is stored in `zone`: a store chamber, or the founding one (M3-04). */
+/** Whether the young are kept in `zone`: a brood chamber, or the founding one (M3-04). */
+export function keepsBrood(zone: Zone): boolean {
+  return serves(zone, 'brood') || zone.purpose === 'founding';
+}
+
+/**
+ * Whether food lies in `zone`: a store chamber, or the founding one (M3-04). One being made into
+ * something else still holds what is to be carried out, but takes no more (`takesStores`).
+ */
 export function keepsStores(zone: Zone): boolean {
   return zone.purpose === 'store' || zone.purpose === 'founding';
+}
+
+/** Whether the ants carry food into `zone`. */
+export function takesStores(zone: Zone): boolean {
+  return keepsStores(zone) && zone.turning === undefined;
 }
 
 /** Whether `zone` is all `food`'s by now: nothing else is left in it (M8-25b). */

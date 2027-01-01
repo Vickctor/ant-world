@@ -1,4 +1,4 @@
-import type { StoreKeeps } from '@domain/world/Zone';
+import type { ChamberPurpose, StoreKeeps } from '@domain/world/Zone';
 import { ChamberSigns } from '../ChamberSigns';
 import type { ChamberInfo } from '../chamberInfo';
 import type { DigMarkInfo } from '../diggingInfo';
@@ -120,6 +120,16 @@ export class ChamberController extends Controller {
   setKeeps(keeps: StoreKeeps): void {
     if (this.#opened === null) return;
     this.#port.send({ type: 'SetStoreKeeps', zone: this.#opened, keeps });
+  }
+
+  /** Makes the open chamber one for `purpose` (M8-23); its own purpose calls that off. */
+  turnInto(purpose: ChamberPurpose): void {
+    const id = this.#opened;
+    if (id === null) return;
+    const at = this.#port.query({ type: 'Chambers' })?.chambers.find((one) => one.id === id);
+    this.#port.send({ type: 'TurnChamber', zone: id, purpose });
+    // A chamber without a purpose becomes a new one: its card closes, a click opens the new.
+    if (at?.use === 'hollow') this.close();
   }
 
   /** Takes the open mark away: nobody digs there any more. */

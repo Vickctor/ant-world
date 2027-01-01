@@ -1,5 +1,6 @@
 import type { SimulationPort } from '@application/SimulationPort';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
+import type { ChamberPurpose } from '@domain/world/Zone';
 
 /** Sees to what the colony's next growth level needs, and reaches it, as a player would (MJ-02). */
 export function playLevels(port: SimulationPort, step: () => void): void {
@@ -18,11 +19,7 @@ export function playLevels(port: SimulationPort, step: () => void): void {
 }
 
 /** Marks a chamber at the first place on a coarse grid that will do, unless one is being dug. */
-function markChamber(
-  port: SimulationPort,
-  purpose: 'brood' | 'store' | 'wintering' | 'treasury',
-  step: () => void,
-) {
+function markChamber(port: SimulationPort, purpose: ChamberPurpose, step: () => void) {
   const marked = () => port.query({ type: 'Digging' })?.marks.length ?? 0;
   if (marked() > 0) return;
   const { widthVoxels } = NEST_SLICE;

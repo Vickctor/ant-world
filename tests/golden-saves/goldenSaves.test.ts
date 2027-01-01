@@ -750,7 +750,12 @@ describe('golden saves', () => {
     const noAmbushes = garden ? { nextId: 1, seenTo: null, nextAt: {}, list: [] } : null;
     expect(game.world.ambushes).toEqual(expected.ambushes ?? noAmbushes);
     // Before schema 81 (M8-25b) every store chamber kept both foods.
-    expect(game.world.chamberPlans).toEqual(expected.chamberPlans ?? []);
+    // …and before 82 (M8-23) kept its first purpose.
+    const plans = (expected.chamberPlans ?? []).map((plan) => ({
+      ...{ purpose: null, turning: null },
+      ...plan,
+    }));
+    expect(game.world.chamberPlans).toEqual(plans);
     const noLadybirds = garden ? { slot: null, nextId: 1, guest: null } : null;
     expect(game.world.ladybirds).toEqual(expected.ladybirds ?? noLadybirds);
     const unbuilt = { rampart: null, depots: [], robbedDay: null, secondEntrance: null };

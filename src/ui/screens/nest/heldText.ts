@@ -6,7 +6,8 @@ import { t } from '../../i18n/t';
 const FULL_PERCENT = 99;
 
 /** What a chamber holds: "12%", "cukor 90 mg, tele", or that it is empty. */
-export function heldIn({ gauges }: Pick<NestChamber, 'gauges'>): string {
+export function heldIn({ gauges, restRoom }: Pick<NestChamber, 'gauges' | 'restRoom'>): string {
+  if (restRoom !== null) return t('nest.restRoom', { count: formatInteger(restRoom) });
   if (gauges.length === 0) return t('nest.resting');
   const held = gauges.filter(({ used }) => used > 0);
   if (held.length === 0) return t('nest.empty');

@@ -14,6 +14,8 @@ export const WINTER_COMMAND_HANDLERS = {
       if (zone !== null) {
         const chamber = zones.list[zone];
         if (!chamber || chamber.purpose === 'treasury') return 'invalid-value';
+        // It is being emptied for something else (M8-23).
+        if (chamber.turning) return 'emptying';
       }
       return colony.winterChoice === zone ? 'no-change' : null;
     },

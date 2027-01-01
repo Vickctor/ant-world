@@ -1,5 +1,5 @@
 import type { AirOf, SoilOf } from '../time/Season';
-import type { Zone } from '../world/Zone';
+import { serves, type Zone } from '../world/Zone';
 import type { WeatherKind } from './Weather';
 
 /** The deep chamber (M5-04): how much warmer the warmest chamber is below `belowC`. */
@@ -106,7 +106,7 @@ export class ChamberWarmth {
         this.#winterC = c;
         warmest = zone.id;
       }
-      if (zone.purpose === 'wintering' && c > wintering) {
+      if (serves(zone, 'wintering') && c > wintering) {
         wintering = c;
         this.#winterZone = zone.id;
       }
