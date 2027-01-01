@@ -351,7 +351,6 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
     const workers = new Population(population.nextId);
     for (const ant of population.agents) if (ant.caste === 'worker') workers.add(ant);
     expect(factors(new Colony(workers, stores)).health).toBe(0);
-    expect(emptyLayingFactors().health).toBe(0);
   });
 
   describe('at the player’s pace (M8-01a)', () => {
@@ -400,5 +399,13 @@ describe('QueenLaying and the queen’s condition (M2-03)', () => {
       const often = eggsIn(paced('plentiful'), 0.5, 200);
       expect(Math.abs(once - often) / often).toBeLessThan(0.02);
     });
+  });
+});
+
+describe('before the first step of the laying rule', () => {
+  it('knows of nothing that holds the queen back', () => {
+    const { perDay, ...factors } = emptyLayingFactors();
+    expect(perDay).toBe(0);
+    for (const factor of Object.values(factors)) expect(factor).toBe(1);
   });
 });

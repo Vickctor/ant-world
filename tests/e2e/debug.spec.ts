@@ -90,7 +90,7 @@ test.describe('debug panel (/?debug)', () => {
     await page.keyboard.press('j');
     const journal = page.getByTestId('field-journal');
     await expect(journal).toBeVisible();
-    await expect(page.getByTestId('journal-stamp')).toHaveCount(21);
+    await expect(page.getByTestId('journal-stamp')).toHaveCount(22);
     await expect(page.getByTestId('journal-stamps')).toContainText('Létszám');
     // An empty place tells what earns it.
     await page.locator('[data-testid="journal-stamp"][data-stamp="firstWorker"]').click();

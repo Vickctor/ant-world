@@ -8,7 +8,8 @@ Olvasd el munka előtt:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): rétegek, interfészek, szimuláció, teljesítménykeret
 - [docs/ASSETS.md](docs/ASSETS.md): Blender-pipeline és renderelés
 - [docs/MILESTONES.md](docs/MILESTONES.md): a lépések és a „mikor kész” lista
-- [docs/REALISM.md](docs/REALISM.md): a realisztikus látvány lépései (MR); most ez következik
+- [docs/REALISM.md](docs/REALISM.md): a realisztikus látvány lépései (MR)
+- [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): a 0.1.0 ismert hibái és hiányai
 - [docs/adr/](docs/adr/): elfogadott döntések; ezeket ne írd felül szó nélkül
 
 ## Munkamód
@@ -67,7 +68,7 @@ Olvasd el munka előtt:
 | `pnpm test` | Vitest: egység-, forgatókönyv- és architektúra-tesztek (`tests/**/*.test.ts`) |
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm calibrate` | A távolléti munka összevetése az élő hangyákkal, 10–300 dolgozóval (`tools/calibrate.ts`, ADR-0037); kb. egy perc |
-| `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc. `pnpm balance game`: teljes játék a nászrepülésig, legalább egy kerti évig, módonként három kertben (ADR-0189); kb. húsz perc |
+| `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc. `pnpm balance game`: teljes játék a nászrepülésig, módonként három kertben, az elsőben legalább egy kerti évig (ADR-0189); kb. fél óra |
 | `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014, ADR-0113); `gameView`: a játék szintenként és nézetenként, `looks`: képek öt fényben; `antEye`: képek hangyaszemből (M9-01); `bird`: a vörösbegy képei és ára (MV-01); `smallLife`: a kisállatok képei (MV-03); `beasts`: a hangyaleső és a katica képei (MV-04); `bigAnimals`: a varangy, a gyík, a sün és a mókus képei (MV-05); `foodWeb`: az állatok közös jelenetei és tíz perc megfigyelés (MV-06); `flight`: a szárnyasok és a nászrepülés képei (M6); `HV_CPU=4` négyszer lassabb processzorral mér; a CI-ban nem fut |
 | `pnpm test:browsers` | A játék a telepített Firefoxban és Safari motorjában, képekkel a `perf-results`-ba (`tests/browsers`, ADR-0187); csak macOS-en, a CI-ban nem fut |
 | `pnpm build` | Éles build |

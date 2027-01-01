@@ -4,6 +4,18 @@
   box-sizing: border-box;
 }
 
+/*
+ * Where the system always shows its scrollbars (Windows, or a mouse on a Mac) they are thin and of
+ * the page's own colours, not a white strip beside it.
+ */
+html {
+  scrollbar-color: var(--bark-frame) transparent;
+}
+
+* {
+  scrollbar-width: thin;
+}
+
 html,
 body,
 #root {
