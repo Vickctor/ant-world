@@ -37,7 +37,7 @@ Az első mérésen egyik mód sem jutott el a repülésig 60 valós nap alatt. A
 A `pnpm calibrate` mind a 15 esete zöld. Gyerekmódban a 11-es kert egy teljes évet is végigjátszott: 757 hangya télen, 648 a következő nyár elején, éhhalál nélkül.
 
 - **Unalmas:** a tél. Kb. a 20. naptól a 30. napig alig történik valami, a negyedóra nagy része várakozás.
-- **Igazságtalan lehet:** a tél vége. Ha februárra elfogy a cukor, egy nap alatt akár 30 dolgozó is éhen hal. Realisztikus módban a királynő is meghalhat, és onnan nincs visszaút: a három kertből kettőben ez történt.
+- **Igazságtalan lehet:** a tél vége. Ha februárra elfogy a cukor, egy nap alatt akár 30 dolgozó is éhen hal. Realisztikus módban a királynő is meghalhat, és onnan nincs visszaút: a 11-es kertben ez történt. A 37-esben a királynő élt, de a kolónia a tél után 25–40 hangyán ragadt.
 - **Sok katona, 37-es kert:** a hét végén 43 (normál) és 44 (realisztikus) hangya, a katonák nélküli 63 és 54 helyett. Ez a szegény kert és a szélső beállítás együttes ára; a kolónia nő, és nem éhezik. A teszt alsó határa ezért 50 helyett 40.
 
 ## Következmények
