@@ -13,6 +13,7 @@ export const HU_GROWTH = {
     store: 'készletkamra',
     wintering: 'telelőkamra',
     treasury: 'kincseskamra',
+    rest: 'pihenőkamra',
     guards: 'őr az Őrség sorban',
     grounds: 'a gyűjtők a fészektől távolabbi területre járnak',
     points: 'fejlesztési pont',

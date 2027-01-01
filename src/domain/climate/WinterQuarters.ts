@@ -1,6 +1,6 @@
 import type { Colony } from '../colony/Colony';
 import type { EventSink } from '../core/DomainEvent';
-import { chamberMm3, type Zone, type ZoneScale } from '../world/Zone';
+import { chamberMm3, serves, type Zone, type ZoneScale } from '../world/Zone';
 import type { ChamberWarmth } from './ChamberWarmth';
 
 /** When the colony winters, and how much room an ant takes (content/balance/cold.ts). */
@@ -50,7 +50,7 @@ export class WinterQuarters {
     const chamber = zone < 0 ? undefined : this.#zones[zone];
     colony.winterZone = chamber ? zone : -1;
     colony.winterRoom = chamber ? this.roomOf(chamber) : 0;
-    const home = chamber && (picked || chamber.purpose === 'wintering');
+    const home = chamber && (picked || serves(chamber, 'wintering'));
     colony.winterHome = home ? zone : -1;
     const was = this.#zone;
     this.#zone = colony.winterZone;

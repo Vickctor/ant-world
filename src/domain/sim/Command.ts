@@ -149,6 +149,11 @@ export type Command =
   | { readonly type: 'SetWinterChamber'; readonly zone: number | null }
   /** What store chamber `zone` keeps from now on (M8-25b). */
   | { readonly type: 'SetStoreKeeps'; readonly zone: number; readonly keeps: StoreKeeps }
+  /**
+   * Chamber `zone` is to be for `purpose` (M8-23), once it is emptied; its own purpose calls that
+   * off. Below 0: a starting chamber without one (`hollowId`).
+   */
+  | { readonly type: 'TurnChamber'; readonly zone: number; readonly purpose: ChamberPurpose }
   /** How sparingly the colony eats (M10-02). */
   | { readonly type: 'SetRation'; readonly level: RationLevel }
   /**
@@ -332,6 +337,10 @@ export const REJECTION_CODES = [
   'no-treasury',
   /** The last chamber that keeps something cannot give it up (M8-25b). */
   'last-room',
+  /** The chamber is being emptied for another use (M8-23). */
+  'emptying',
+  /** The young are being rescued there just now (M8-23). */
+  'rescuing',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

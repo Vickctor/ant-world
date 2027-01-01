@@ -44,6 +44,8 @@ export const COLONY_LIMITS = {
  */
 export const COLONY_ROOM = {
   cavityMm3PerAnt: 40,
+  /** In a rest chamber (M8-23, estimate): a dug one gives room for about 220 ants, not 65. */
+  restMm3PerAnt: 12,
   /** Laying is `1 − fill²`: three quarters at half full, half at 70%, a fifth at 90%. */
   crowdingPower: 2,
   maxAnts: COLONY_LIMITS.maxAnts,
@@ -80,9 +82,10 @@ export const COLONY_WANDER = {
    * Resting in a big colony (M8-05, ADR-0149): with more workers than `from` those with nothing
    * to do spread over a chamber's walls and stand there, looking for work every `pauseMs`. Each
    * time one strolls on by the chance (from / workers)², so about as many stroll as before.
-   * It looks for a free place for about `steps` cells.
+   * It looks for a free place for about `steps` cells. With a rest chamber (M8-23), this share
+   * of their strolls leads there (`chamberShare`).
    */
-  rest: { from: 150, pauseMs: [4_000, 10_000], steps: 24 },
+  rest: { from: 150, pauseMs: [4_000, 10_000], steps: 24, chamberShare: 0.7 },
   /** Waypoints per chamber, along its floor: at these fractions of its half width. */
   chamberSpots: [-0.5, 0, 0.5],
 } as const;

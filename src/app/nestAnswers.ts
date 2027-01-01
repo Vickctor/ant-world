@@ -2,14 +2,18 @@ import { ChamberAnswers } from '@application/queries/ChamberAnswers';
 import { DiggingAnswers } from '@application/queries/DiggingAnswers';
 import { MoundAnswers } from '@application/queries/MoundAnswers';
 import { BROOD_BALANCE } from '@content/balance/brood';
+import { COLONY_ROOM } from '@content/balance/colony';
 import { MOULD_BALANCE } from '@content/balance/mould';
 import { NEST_SLICE } from '@content/blueprints/nestSlice';
-import { depthToY } from '@domain/soil/NestBlueprint';
+import { roomFactor } from '@domain/projects/upgradeEffects';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
+import { chamberMm3, hollowChambers } from '@domain/world/Zone';
 import { sugarPlenty } from './assembleEconomy';
 import { PELLET_MM3 } from './colonyLabor';
 import type { ColonyWork } from './colonyWork';
 import type { RestoredWorld } from './restoreWorld';
+import { CHAMBER_SCALE, chamberTurns } from './zoneFollowers';
+
 /** What the port answers about the nest itself: its digging, its chambers and its mound. */
 export function nestAnswers(world: RestoredWorld, work: ColonyWork) {
   return {
@@ -32,16 +36,15 @@ function diggingAnswers(world: RestoredWorld, work: ColonyWork): DiggingAnswers 
 
 /** The nest's chambers and their room, for their cards (M3-02c). */
 function chamberAnswers(world: RestoredWorld): ChamberAnswers {
-  const { blueprint } = world;
-  const resting = blueprint.chambers.filter((chamber) => chamber.purpose === null);
+  const mm3PerAnt = COLONY_ROOM.restMm3PerAnt;
   return new ChamberAnswers({
     zones: world.zones,
-    resting: resting.map(({ centre, radii }) => ({
-      x: centre[0],
-      y: depthToY(blueprint, centre[1]),
-      radiusX: radii[0],
-      radiusY: radii[1],
-    })),
+    hollows: hollowChambers(world.blueprint),
+    turns: chamberTurns(world),
+    restRoom: (zone) => {
+      const mm3 = chamberMm3(zone, CHAMBER_SCALE) * roomFactor(world.colony.projects);
+      return Math.floor(mm3 / mm3PerAnt);
+    },
     ...world.rooms,
     fillingFrom: BROOD_BALANCE.room.crowdedFrom,
     topVoxel: NEST_SLICE.depthVoxels - 1,

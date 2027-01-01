@@ -59,6 +59,19 @@ export class Lounging implements Errand {
   }
 
   /**
+   * Where the workers with nothing to do stroll: in winter, the colony's chamber (M4-02b); most
+   * to a rest chamber, if the colony has one (M8-23).
+   */
+  floor({ colony }: BrainContext): readonly number[] {
+    const places = this.#kit.places;
+    const floor = colony.winterZone < 0 ? null : places.chambers?.[colony.winterZone];
+    if (floor && floor.length > 0) return floor;
+    const { rest = [] } = places;
+    const { rng, balance } = this.#kit;
+    return rest.length > 0 && rng.float() < balance.rest.chamberShare ? rest : places.home;
+  }
+
+  /**
    * Ant `i`, with nothing to do, rests on where it stands (M8-05). In winter each walks to the
    * colony's chamber anew.
    */

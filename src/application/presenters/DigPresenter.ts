@@ -36,7 +36,7 @@ export interface DigViewModel {
   readonly purposes: readonly ChamberPurpose[];
 }
 
-const BASIC: readonly ChamberPurpose[] = ['brood', 'store', 'wintering'];
+const BASIC: readonly ChamberPurpose[] = ['brood', 'store', 'rest', 'wintering'];
 const WITH_TREASURY: readonly ChamberPurpose[] = [...BASIC, 'treasury'];
 
 const DIG_COMMANDS: readonly string[] = ['MarkDig', 'MarkChamber', 'MarkEntrance', 'ClearDigMark'];

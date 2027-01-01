@@ -11,6 +11,7 @@ import styles from '../components/InfoCard.module.css';
 import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
+import { ChamberTurnPick } from './ChamberTurnPick';
 import { DigMarkCard } from './DigMarkCard';
 import { StoreKeepsPick } from './StoreKeepsPick';
 
@@ -56,22 +57,12 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
             share={card.winter.ants / Math.max(1, card.winter.room)}
           />
         )}
-        {card.moisturePercent !== null && (
+        {card.restRoom !== null && (
           <Fact
-            name={t('chamber.moisture')}
-            value={t('chamber.percent', { percent: formatInteger(card.moisturePercent) })}
+            name={t('chamber.restRoom')}
+            value={t('chamber.ants', { count: formatInteger(card.restRoom) })}
           />
         )}
-        {card.tempC !== null && (
-          <Fact
-            name={t('chamber.temp')}
-            value={t('chamber.degrees', { degrees: formatInteger(card.tempC) })}
-          />
-        )}
-        <Fact
-          name={t('chamber.depth')}
-          value={t('chamber.cm', { cm: formatInteger(card.depthCm) })}
-        />
       </dl>
       {card.winter && card.winter.ants > card.winter.room && (
         <p className={styles.state} data-testid="chamber-card-winter-crowded">
@@ -79,15 +70,53 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
         </p>
       )}
       <StoreKeepsPick card={card} controller={controller} />
+      <ChamberTurnPick key={card.id} card={card} controller={controller} />
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
-      {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
-        <p className={styles.state} data-testid="chamber-card-state">
-          {card.state === 'plenty'
-            ? t('chamber.state.plenty')
-            : t(`chamber.state.${card.use}.${card.state}`)}
-        </p>
-      )}
+      <State card={card} />
+      <Surroundings card={card} />
     </InfoCard>
+  );
+}
+
+/** The soil round the chamber: below the choices, as it only explains. */
+function Surroundings({ card }: { readonly card: ChamberCardModel }) {
+  return (
+    <dl className={styles.facts}>
+      {card.moisturePercent !== null && (
+        <Fact
+          name={t('chamber.moisture')}
+          value={t('chamber.percent', { percent: formatInteger(card.moisturePercent) })}
+        />
+      )}
+      {card.tempC !== null && (
+        <Fact
+          name={t('chamber.temp')}
+          value={t('chamber.degrees', { degrees: formatInteger(card.tempC) })}
+        />
+      )}
+      <Fact
+        name={t('chamber.depth')}
+        value={t('chamber.cm', { cm: formatInteger(card.depthCm) })}
+      />
+    </dl>
+  );
+}
+
+/** How full the chamber is, and whether what is to leave it has nowhere to go. */
+function State({ card }: { readonly card: ChamberCardModel }) {
+  const { use, state, turning, stuck } = card;
+  if (stuck) {
+    return (
+      <p className={styles.state} data-testid="chamber-card-stuck">
+        {t('chamber.stuck')}
+      </p>
+    );
+  }
+  if (turning || (use !== 'brood' && use !== 'store' && use !== 'founding')) return null;
+  return (
+    <p className={styles.state} data-testid="chamber-card-state">
+      {state === 'plenty' ? t('chamber.state.plenty') : t(`chamber.state.${use}.${state}`)}
+    </p>
   );
 }
 
@@ -150,7 +179,7 @@ function Young({ card }: { readonly card: ChamberCardModel }) {
         <Fact
           name={t('chamber.young')}
           value={t('chamber.used', { used: formatInteger(used), room: formatInteger(young.room) })}
-          share={used / young.room}
+          share={used / Math.max(1, young.room)}
         />
         <dd className={styles.stages}>
           {t('chamber.stages', {

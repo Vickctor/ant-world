@@ -29,12 +29,15 @@ function badKeeps(
   if (!STORE_KEEPS.includes(keeps)) return 'invalid-value';
   const zone = zones?.list[id];
   if (!colony || zone?.purpose !== 'store') return 'not-found';
+  // It is being made into something else (M8-23).
+  if (zone.turning) return 'emptying';
   if ((zone.keeps ?? 'mixed') === keeps) return 'no-change';
   const dropped = keeps === 'mixed' ? null : keeps === 'sugar' ? 'protein' : 'sugar';
   return dropped && room.onlyOne(zone, dropped) ? 'last-room' : null;
 }
 
 /** Where there is no nest (the measurement scene). */
-export const NO_STORE_HANDLERS: Pick<CommandHandlers, 'SetStoreKeeps'> = {
+export const NO_STORE_HANDLERS: Pick<CommandHandlers, 'SetStoreKeeps' | 'TurnChamber'> = {
+  TurnChamber: { validate: () => 'not-found', apply: () => {} },
   SetStoreKeeps: { validate: () => 'not-found', apply: () => {} },
 };

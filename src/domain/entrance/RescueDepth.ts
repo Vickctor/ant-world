@@ -33,6 +33,8 @@ export class RescueDepth {
     let brood: Zone | null = null;
     let any: Zone | null = null;
     for (const zone of zones) {
+      // One being made into something else is being emptied (M8-23).
+      if (zone.turning) continue;
       if (!any || zone.y < any.y) any = zone;
       const safe = keepsBrood(zone) && !this.shallow(zone, burst);
       if (safe && (!brood || zone.y < brood.y)) brood = zone;

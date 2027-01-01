@@ -729,6 +729,7 @@ export const hu = {
       store: 'a készletkamrában',
       wintering: 'a telelőkamrában',
       treasury: 'a kincskamrában',
+      rest: 'a pihenőkamrában',
       founding: 'az alapítókamrában',
     },
   },
@@ -831,6 +832,7 @@ export const hu = {
         store: '{count} raktárkamra',
         wintering: '{count} telelőkamra',
         treasury: '{count} kincskamra',
+        rest: '{count} pihenőkamra',
         plain: '{count} kijelölt hely',
       },
       soil: 'Az ásók {soil} mm³ földet hordtak ki a kupacra.',
@@ -995,6 +997,8 @@ export const hu = {
     avoided: 'azt a helyet elkerülésre jelölted',
     sheltering: 'most senki nem megy ki: esik, hideg van, vagy pihennek a hőségben',
     'no-free-ants': 'nincs szabad hangya',
+    emptying: 'ezt a kamrát épp kiürítik',
+    rescuing: 'most ide mentik a fiókákat',
     'last-room': 'ez az utolsó kamra, amely ezt tartja',
     'no-treasury': 'előbb jelölj ki egy kincskamrát a fészekben: ott tartják a ritka anyagokat',
   },
@@ -1063,7 +1067,7 @@ export const hu = {
     // The young fill the brood chambers (M3-02c), or the ants the nest (M2-07).
     filling: {
       brood: 'Zsúfoltak a fiókakamrák: a királynő kevesebbet petézik. Jelölj ki új fiókakamrát.',
-      nest: 'A fészek kezd megtelni: a királynő kevesebbet petézik.',
+      nest: 'A fészek kezd megtelni: a királynő kevesebbet petézik. Egy pihenőkamra sok hangyának ad helyet.',
     },
     // Digging the player's marks in the nest slice (M3-01, ADR-0053).
     digMarks: {
@@ -1073,12 +1077,14 @@ export const hu = {
         store: 'Készletkamra',
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
+        rest: 'Pihenőkamra',
         entrance: 'Második bejárat',
       },
       about: {
         brood: 'Ide hordják a petéket, lárvákat és bábokat.',
         store: 'Ide hordják a begyűjtött élelmet.',
         wintering: 'Télen ide húzódik a kolónia, mélyen, a fagy alá.',
+        rest: 'Ide húzódnak a dolgozók, akiknek nincs dolguk. Sokkal több hangyának ad helyet, mint a többi kamra.',
         treasury:
           'Ide hordják az osztagok a ritka anyagokat: gyantát, fenyőtűt, ibolyamagot és csillogó kitint. Csak a Kincskamra fejlesztés után jelölhető ki.',
         entrance: 'Új kijárat az erdőbe: a hangyák azon járnak, amelyiken rövidebb az útjuk.',
@@ -1092,6 +1098,7 @@ export const hu = {
         store: 'Készletkamra',
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
+        rest: 'Pihenőkamra',
         plain: 'Kijelölt hely',
         entrance: 'Második bejárat',
         sunChamber: 'Napkamra (fejlesztés)',

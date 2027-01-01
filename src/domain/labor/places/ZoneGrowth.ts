@@ -1,7 +1,7 @@
 import type { NavSpace } from '../../nav/NavSpace';
 import type { VoxelGrid } from '../../soil/VoxelGrid';
 import type { NestZones } from '../../world/NestZones';
-import { keepsBrood, keepsStores, type Zone } from '../../world/Zone';
+import { keepsBrood, serves, takesStores, type Zone } from '../../world/Zone';
 import type { BroodPlaces } from '../brain/LaborPlaces';
 import { broodPlaces, type GrowingPlaces, zoneSpots } from './laborPlaces';
 
@@ -11,14 +11,16 @@ import { broodPlaces, type GrowingPlaces, zoneSpots } from './laborPlaces';
  * chambers they rest in. The floor is walkable only once the navigation has seen the dug
  * voxels, so a zone waits here until its floor shows; checked with the labour plan, every
  * second, and at once with nothing waiting. Digging can also take a place away: a way dug from
- * a chamber's bottom goes through its floor, so the places there are found anew (M3-02c).
+ * a chamber's bottom goes through its floor, so the places there are found anew (M3-02c). A
+ * chamber made into another kind (M8-23) is shared out anew among the purposes.
  */
 export class ZoneGrowth {
   readonly #places: GrowingPlaces;
   readonly #nest: NavSpace;
   readonly #grid: VoxelGrid;
   readonly #zones: NestZones;
-  readonly #waiting: Zone[] = [];
+  /** Zone ids: the zone itself may change until its floor shows. */
+  readonly #waiting: number[] = [];
   #seen: number;
 
   constructor(zones: NestZones, places: GrowingPlaces, nest: NavSpace, grid: VoxelGrid) {
@@ -27,7 +29,8 @@ export class ZoneGrowth {
     this.#grid = grid;
     this.#zones = zones;
     this.#seen = nest.version;
-    zones.listen((zone) => this.#waiting.push(zone));
+    zones.listen((zone) => this.#waiting.push(zone.id));
+    zones.listenChanges((zone) => this.#reuse(zone));
   }
 
   /** Zones dug whose floor the ants do not walk to yet. */
@@ -39,7 +42,7 @@ export class ZoneGrowth {
     if (this.#nest.version !== this.#seen) this.#repair();
     const waiting = this.#waiting;
     for (let k = waiting.length - 1; k >= 0; k--) {
-      const zone = waiting[k];
+      const zone = this.#zones.list[waiting[k] ?? -1];
       if (zone && this.#settle(zone)) waiting.splice(k, 1);
     }
   }
@@ -51,6 +54,7 @@ export class ZoneGrowth {
     const places = this.#places;
     prune(nest, places.home);
     prune(nest, places.store);
+    prune(nest, places.rest);
     for (const zone of this.#zones.list) {
       const pantry = places.pantries[zone.id];
       if (pantry && !walkable(nest, pantry)) {
@@ -79,17 +83,37 @@ export class ZoneGrowth {
     if (egg.length === 0 || larva.length === 0 || pupa.length === 0) return false;
     const brood = keepsBrood(zone);
     const places = this.#places;
-    places.home.push(...spots);
-    if (keepsStores(zone)) places.store.push(...spots);
+    // A starting chamber given a purpose (M8-23) has its floor among them already.
+    for (const cell of spots) if (!places.home.includes(cell)) places.home.push(cell);
+    if (takesStores(zone)) places.store.push(...spots);
+    if (serves(zone, 'rest')) places.rest.push(...spots);
     while (places.brood.length <= zone.id) places.brood.push(null);
     places.brood[zone.id] = brood ? piles : null;
     while (places.rescue.length <= zone.id) places.rescue.push(null);
     places.rescue[zone.id] = brood ? null : piles;
     while (places.pantries.length <= zone.id) places.pantries.push(null);
-    places.pantries[zone.id] = keepsStores(zone) ? spots : null;
+    places.pantries[zone.id] = takesStores(zone) ? spots : null;
     while (places.chambers.length <= zone.id) places.chambers.push(null);
     places.chambers[zone.id] = spots;
     return true;
+  }
+
+  /** `zone` is for something else now (M8-23): its floor and its piles serve that. */
+  #reuse(zone: Zone): void {
+    const places = this.#places;
+    const floor = places.chambers[zone.id];
+    if (!floor) return;
+    const piles = places.brood[zone.id] ?? places.rescue[zone.id] ?? null;
+    const brood = keepsBrood(zone);
+    places.brood[zone.id] = brood ? piles : null;
+    places.rescue[zone.id] = brood ? null : piles;
+    places.pantries[zone.id] = takesStores(zone) ? floor : null;
+    const stores = places.pantries.flatMap((spots) => spots ?? []);
+    places.store.splice(0, places.store.length, ...(stores.length > 0 ? stores : places.home));
+    places.rest.length = 0;
+    for (const { id } of this.#zones.list.filter((one) => serves(one, 'rest'))) {
+      places.rest.push(...(places.chambers[id] ?? []));
+    }
   }
 }
 

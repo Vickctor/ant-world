@@ -21,12 +21,13 @@ export const HU_NEST = {
   noRoom: 'nincs több hely',
   storesHint: 'Hogy meddig elég, azt a lenti sávok mutatják.',
   // "cukor 90 mg, tele"
+  restRoom: '{count} hangyának hely',
   held: '{name} {mg} mg',
   heldFull: '{name} {mg} mg, tele',
   percent: '{percent}%',
   advice: {
     none: 'Most mindennek van bőven helye.',
-    ants: 'A hangyáknak fogy a helyük. Bármelyik új kamra segít: egy kamrában nagyjából 35–55 hangya fér el.',
+    ants: 'A hangyáknak fogy a helyük. Leginkább egy pihenőkamra segít: abban nagyjából 220 hangya fér el, a többi kamrában 35–55.',
     young: 'A fiókáknak fogy a helyük. Új fiókakamra kell.',
     sugar: 'A cukornak fogy a helye. Új készletkamra kell.',
     protein: 'A fehérjének fogy a helye. Új készletkamra kell.',
@@ -40,7 +41,7 @@ export const HU_NEST = {
   group: '{name} ({count})',
   depth: '{cm} cm mélyen',
   empty: 'üres',
-  resting: 'pihenőhely',
+  resting: 'még nincs célja',
   queen: 'itt a királynő',
   showHint: 'Megmutatja a fészekben',
   marks: 'Készülő kamrák',

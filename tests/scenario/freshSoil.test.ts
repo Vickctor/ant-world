@@ -111,7 +111,7 @@ describe('a new game in fresh soil', () => {
     () => {
       const { game } = boot('ready');
       const withUse = NEST_SLICE.chambers.filter((chamber) => chamber.purpose !== null);
-      expect(chambers(game).filter((room) => room.use !== 'rest')).toHaveLength(withUse.length);
+      expect(chambers(game).filter((room) => room.use !== 'hollow')).toHaveLength(withUse.length);
       expect(digging(game).marks).toEqual([]);
       expect(game.port.query({ type: 'Colony' })?.ants).toHaveLength(13);
     },

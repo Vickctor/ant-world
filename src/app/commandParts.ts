@@ -10,10 +10,12 @@ import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
+import type { ChamberTurns } from '@domain/nest/ChamberTurns';
 import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
 import { doorCommandHandlers } from '@domain/nest/doorCommandHandlers';
 import type { NestArchitect } from '@domain/nest/NestArchitect';
 import { storeCommandHandlers } from '@domain/nest/storeCommandHandlers';
+import { turnCommandHandlers } from '@domain/nest/turnCommandHandlers';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
 import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import type { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
@@ -37,13 +39,14 @@ import type { PreyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
 import { rescueDepth } from './sealParts';
 import { orderGround } from './squadParts';
-import { nestArchitect } from './zoneFollowers';
+import { chamberTurns, nestArchitect } from './zoneFollowers';
 
 /** Where the player's dug soil goes, and who plans the chambers. */
 export function digParts(world: RestoredWorld, work: ColonyWork): DigCommandParts {
   const { dry } = orderGround(world.ground);
   return {
     store: world.rooms.store,
+    turns: chamberTurns(world),
     soil: soilDrop(world, work),
     architect: nestArchitect(world.nest, world.materials),
     free(x, z) {
@@ -65,6 +68,7 @@ function soilDrop(world: RestoredWorld, work: ColonyWork): SoilDrop {
 
 export interface DigCommandParts {
   readonly store: StoreRoom;
+  readonly turns: ChamberTurns;
   readonly soil: SoilDrop;
   readonly architect: NestArchitect;
   /** Whether an ant can stand at (x, z) in the garden, on dry ground (M8-04). */
@@ -102,6 +106,7 @@ export function commandHandlers(
     ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
     ...doorCommandHandlers(dig.architect, dig.free),
     ...storeCommandHandlers(dig.store),
+    ...turnCommandHandlers(dig.turns),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: FOREST.sizeMm / 2,
       gatherHalfMm: (FOREST.outer?.sizeMm ?? FOREST.sizeMm) / 2,

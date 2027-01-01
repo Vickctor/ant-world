@@ -23,6 +23,10 @@ export interface SavedZone {
 /** What the player changed on chamber `zone` (M8-25b), as the save holds it. */
 export interface SavedChamberPlan {
   readonly zone: number;
+  /** A starting chamber's new purpose (M8-23); null: as it was, or the dug zone's own. */
+  readonly purpose: ChamberPurpose | null;
+  /** What it is being made into (M8-23); null: nothing. */
+  readonly turning: ChamberPurpose | null;
   readonly keeps: StoreKeeps;
   /** mg still to be carried out. */
   readonly sugarMg: number;
@@ -37,20 +41,25 @@ export interface ChamberBox {
   readonly y1: number;
 }
 
-/** Told of every zone added, once its chamber is dug. */
+/** Told of a zone added, once its chamber is dug, or changed. */
 export type ZoneListener = (zone: Zone) => void;
+
+const NOTHING_LEAVING: LeavingFood = { sugar: 0, protein: 0 };
 
 /**
  * The nest's chambers with a purpose (M2-02 zones; M3-02, ADR-0055): the starting nest's from
  * the blueprint, then the chambers the colony digs where the player marked them. One list,
  * shared by everything that reads the zones; it only grows, and a zone's id is its place in
  * it, so the brood's cohorts and the queen keep naming theirs. The dug ones are saved, and what
- * the player changed on any (M8-25b): a changed zone is a new object in the same place.
+ * the player changed on any: what a store keeps (M8-25b), and its purpose (M8-23). A changed
+ * zone is a new object in the same place.
  */
 export class NestZones implements Hashable {
   readonly #list: Zone[];
-  readonly #base: number;
-  readonly #listeners: ZoneListener[] = [];
+  readonly #base: readonly Zone[];
+  readonly #added: ZoneListener[] = [];
+  readonly #changed: ZoneListener[] = [];
+  #turning = 0;
   #version = 0;
 
   constructor(
@@ -59,11 +68,9 @@ export class NestZones implements Hashable {
     plans: readonly SavedChamberPlan[] = [],
   ) {
     this.#list = [...base];
-    this.#base = base.length;
+    this.#base = base;
     for (const zone of dug) this.#push(zone);
-    for (const { zone, keeps, sugarMg, proteinMg } of plans) {
-      this.setKeeps(zone, keeps, { sugar: sugarMg, protein: proteinMg });
-    }
+    for (const plan of plans) this.#restore(plan);
   }
 
   /** Every zone, by id; the same array as zones are added. */
@@ -76,6 +83,11 @@ export class NestZones implements Hashable {
     return this.#version;
   }
 
+  /** How many chambers are being made into something else (M8-23). */
+  get turning(): number {
+    return this.#turning;
+  }
+
   /** How many zones there are of `purpose`. */
   count(purpose: ChamberPurpose): number {
     let n = 0;
@@ -85,7 +97,12 @@ export class NestZones implements Hashable {
 
   /** Calls `listener` with every zone added from now on. */
   listen(listener: ZoneListener): void {
-    this.#listeners.push(listener);
+    this.#added.push(listener);
+  }
+
+  /** Calls `listener` with every zone whose use changes from now on (M8-23). */
+  listenChanges(listener: ZoneListener): void {
+    this.#changed.push(listener);
   }
 
   /** The chamber dug in `box` becomes a zone for `purpose`. */
@@ -98,7 +115,7 @@ export class NestZones implements Hashable {
       radiusY: (box.y1 - box.y0) / 2,
     });
     this.#version++;
-    for (const listener of this.#listeners) listener(zone);
+    for (const listener of this.#added) listener(zone);
     return zone;
   }
 
@@ -106,44 +123,93 @@ export class NestZones implements Hashable {
   setKeeps(id: number, keeps: StoreKeeps, leaving: LeavingFood): void {
     const zone = this.#list[id];
     if (zone?.purpose !== 'store') return;
-    const { keeps: _, leaving: __, ...plain } = zone;
-    const changed = keeps === 'mixed' ? plain : { ...plain, keeps };
-    const some = leaving.sugar > 0 || leaving.protein > 0;
-    this.#list[id] = some ? { ...changed, leaving } : changed;
-    this.#version++;
+    const { keeps: _, ...plain } = zone;
+    this.#put(withLeaving(keeps === 'mixed' ? plain : { ...plain, keeps }, leaving));
+  }
+
+  /**
+   * Chamber `id` is being made into one for `purpose` (M8-23), once `leaving` and the young
+   * in it are carried out; its own purpose: the player thought better of it.
+   */
+  turn(id: number, purpose: ChamberPurpose, leaving: LeavingFood): void {
+    const zone = this.#list[id];
+    if (!zone) return;
+    const { turning, ...plain } = zone;
+    const cancelled = purpose === zone.purpose;
+    this.#turning += Number(!cancelled) - Number(turning !== undefined);
+    this.#put(withLeaving(cancelled ? plain : { ...plain, turning: purpose }, leaving));
+    this.#tell(id);
+  }
+
+  /** Chamber `id` is empty: it is what it was being made into from now on. */
+  finishTurn(id: number): void {
+    const zone = this.#list[id];
+    if (zone?.turning === undefined) return;
+    const { x, y, radiusX, radiusY, turning } = zone;
+    this.#turning--;
+    this.#put({ id, purpose: turning, x, y, radiusX, radiusY });
+    this.#tell(id);
   }
 
   /** What the player changed on the chambers, by id. */
   savePlans(): SavedChamberPlan[] {
     const plans: SavedChamberPlan[] = [];
-    for (const { id, keeps = 'mixed', leaving } of this.#list) {
-      if (keeps === 'mixed' && !leaving) continue;
-      const { sugar = 0, protein = 0 } = leaving ?? {};
-      plans.push({ zone: id, keeps, sugarMg: sugar, proteinMg: protein });
+    for (const zone of this.#list) {
+      if (!this.#planned(zone)) continue;
+      const { id, keeps = 'mixed', turning = null, leaving = NOTHING_LEAVING } = zone;
+      const purpose = this.#repurposed(zone);
+      const { sugar: sugarMg, protein: proteinMg } = leaving;
+      plans.push({ zone: id, purpose, turning, keeps, sugarMg, proteinMg });
     }
     return plans;
   }
 
   save(): SavedZone[] {
-    return (this.#list.slice(this.#base) as DugZone[]).map(
+    return (this.#list.slice(this.#base.length) as DugZone[]).map(
       ({ purpose, x, y, radiusX, radiusY }) => ({ purpose, x, y, radiusX, radiusY }),
     );
   }
 
   hashInto(hasher: StateHasher): void {
-    hasher.uint32(this.#list.length - this.#base);
-    for (let k = this.#base; k < this.#list.length; k++) {
+    const base = this.#base.length;
+    hasher.uint32(this.#list.length - base);
+    for (let k = base; k < this.#list.length; k++) {
       const zone = this.#list[k] as DugZone | undefined;
       if (!zone) continue;
       hasher.uint32(CHAMBER_PURPOSES.indexOf(zone.purpose));
       hasher.float64(zone.x).float64(zone.y).float64(zone.radiusX).float64(zone.radiusY);
     }
     // Only what was changed, so an untouched nest hashes as before (M8-25b).
-    for (const { id, keeps = 'mixed', leaving } of this.#list) {
-      if (keeps === 'mixed' && !leaving) continue;
+    for (const zone of this.#list) {
+      if (!this.#planned(zone)) continue;
+      const { id, keeps = 'mixed', turning, leaving = NOTHING_LEAVING } = zone;
       hasher.uint32(id).uint32(STORE_KEEPS.indexOf(keeps));
-      hasher.float64(leaving?.sugar ?? 0).float64(leaving?.protein ?? 0);
+      hasher.float64(leaving.sugar).float64(leaving.protein);
+      hasher.uint32(placeOf(this.#repurposed(zone))).uint32(placeOf(turning ?? null));
     }
+  }
+
+  /** Whether the player changed anything on `zone` that its own saved form does not tell. */
+  #planned(zone: Zone): boolean {
+    const { keeps = 'mixed', turning, leaving } = zone;
+    const changed = keeps !== 'mixed' || turning !== undefined || leaving !== undefined;
+    return changed || this.#repurposed(zone) !== null;
+  }
+
+  /** A starting chamber's new purpose; null where it has its first one, or was dug. */
+  #repurposed({ id, purpose }: Zone): ChamberPurpose | null {
+    const first = this.#base[id];
+    if (!first || purpose === 'founding' || first.purpose === purpose) return null;
+    return purpose;
+  }
+
+  #restore({ zone: id, purpose, turning, keeps, sugarMg, proteinMg }: SavedChamberPlan): void {
+    const zone = this.#list[id];
+    if (!zone) return;
+    if (purpose) this.#list[id] = { ...zone, purpose };
+    const leaving = { sugar: sugarMg, protein: proteinMg };
+    this.setKeeps(id, keeps, leaving);
+    if (turning) this.turn(id, turning, leaving);
   }
 
   #push(saved: SavedZone): Zone {
@@ -151,4 +217,25 @@ export class NestZones implements Hashable {
     this.#list.push(zone);
     return zone;
   }
+
+  #put(zone: Zone): void {
+    this.#list[zone.id] = zone;
+    this.#version++;
+  }
+
+  #tell(id: number): void {
+    const zone = this.#list[id];
+    if (zone) for (const listener of this.#changed) listener(zone);
+  }
+}
+
+/** `zone` with `leaving` still to be carried out of it, if there is any. */
+function withLeaving(zone: Zone, leaving: LeavingFood): Zone {
+  const { leaving: _, ...rest } = zone;
+  return leaving.sugar > 0 || leaving.protein > 0 ? { ...rest, leaving } : rest;
+}
+
+/** A purpose's place for the hash, from 1; 0: none. */
+function placeOf(purpose: ChamberPurpose | null): number {
+  return purpose === null ? 0 : CHAMBER_PURPOSES.indexOf(purpose) + 1;
 }

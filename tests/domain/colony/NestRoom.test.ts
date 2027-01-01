@@ -15,7 +15,7 @@ describe('NestRoom', () => {
     expect(new NestRoom(null, COLONY_ROOM).room).toBe(COLONY_ROOM.maxAnts);
     const roomy = new NestRoom(buildNestGrid(NEST_SLICE, MATERIALS), {
       ...COLONY_ROOM,
-      cavityMm3PerAnt: 1,
+      ...{ cavityMm3PerAnt: 1, restMm3PerAnt: 1 },
     });
     expect(roomy.room).toBe(COLONY_ROOM.maxAnts);
   });

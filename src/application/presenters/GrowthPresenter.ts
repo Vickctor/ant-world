@@ -1,10 +1,11 @@
+import type { ChamberPurpose } from '@domain/world/Zone';
 import type { GrowthInfo } from '../growthInfo';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
 /** One need on the card: what, how much there is, and whether that is enough. */
 export interface GrowthRow {
-  readonly id: 'brood' | 'store' | 'wintering' | 'treasury' | 'guards' | 'grounds';
+  readonly id: ChamberPurpose | 'guards' | 'grounds';
   readonly count: number;
   readonly have: number;
   readonly met: boolean;

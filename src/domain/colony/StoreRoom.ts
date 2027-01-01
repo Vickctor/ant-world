@@ -21,8 +21,13 @@ export interface StoreRoomBalance {
   readonly materialMgPerMm3?: number;
 }
 
+/** What a chamber keeps; `none`: it is being made into something else (M8-23). */
+type Keeps = StoreKeeps | 'none';
+
+const keepsOf = (zone: Zone): Keeps => (zone.turning ? 'none' : (zone.keeps ?? 'mixed'));
+
 /** How many of its two halves a chamber that keeps `keeps` has for `food`. */
-function halvesOf(keeps: StoreKeeps, food: StoredFood): number {
+function halvesOf(keeps: Keeps, food: StoredFood): number {
   if (keeps === 'mixed') return 1;
   return keeps === food ? 2 : 0;
 }
@@ -93,12 +98,12 @@ export class StoreRoom {
   #keptRoom(zone: Zone, resource: StoredFood): number {
     const other = resource === 'sugar' ? 'protein' : 'sugar';
     const inTheWay = zone.leaving ? zone.leaving[other] / this.halfOf(zone, other) : 0;
-    const halves = halvesOf(zone.keeps ?? 'mixed', resource);
+    const halves = halvesOf(keepsOf(zone), resource);
     return this.halfOf(zone, resource) * Math.max(0, halves - inTheWay);
   }
 
-  /** What has to leave chamber `zone` for it to keep only `keeps`. */
-  leavingFor(stores: StoreAmounts, zone: Zone, keeps: StoreKeeps): LeavingFood {
+  /** What has to leave chamber `zone` for it to keep only `keeps`; `none`: all there is. */
+  leavingFor(stores: StoreAmounts, zone: Zone, keeps: Keeps): LeavingFood {
     const over = (food: StoredFood) => {
       const keptMg = this.halfOf(zone, food) * halvesOf(keeps, food);
       return Math.max(0, this.lyingIn(stores, zone, food) - keptMg);
@@ -110,9 +115,9 @@ export class StoreRoom {
   onlyOne(zone: Zone, resource: StoredFood): boolean {
     for (const other of this.#zones) {
       if (other.id === zone.id || !keepsStores(other)) continue;
-      if (halvesOf(other.keeps ?? 'mixed', resource) > 0) return false;
+      if (halvesOf(keepsOf(other), resource) > 0) return false;
     }
-    return halvesOf(zone.keeps ?? 'mixed', resource) > 0;
+    return halvesOf(keepsOf(zone), resource) > 0;
   }
 
   /** mg of rare materials the treasuries hold (M5-05a): 0 without one. */
@@ -155,7 +160,7 @@ export class StoreRoom {
     let best: Zone | null = null;
     for (const zone of this.#zones) {
       if (!keepsStores(zone) || (best && !this.#sooner(zone, best))) continue;
-      const keeps = zone.keeps ?? 'mixed';
+      const keeps = keepsOf(zone);
       if (load !== null && halvesOf(keeps, load) === 0) continue;
       const open =
         this.#open(stores, zone, keeps, 'sugar') || this.#open(stores, zone, keeps, 'protein');
@@ -164,7 +169,7 @@ export class StoreRoom {
     return best?.id ?? -1;
   }
 
-  #open(stores: StoreAmounts, zone: Zone, keeps: StoreKeeps, food: StoredFood): boolean {
+  #open(stores: StoreAmounts, zone: Zone, keeps: Keeps, food: StoredFood): boolean {
     if (halvesOf(keeps, food) === 0) return false;
     return this.lyingIn(stores, zone, food) < this.capacityOf(zone, food) * FULL_SHARE;
   }

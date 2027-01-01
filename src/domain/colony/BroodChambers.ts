@@ -60,6 +60,8 @@ export class BroodChambers {
   capacityOf(zone: number): number {
     const chamber = this.#zones[zone];
     if (!chamber) return Number.POSITIVE_INFINITY;
+    // It is being made into something else (M8-23): the young in it are all too many.
+    if (chamber.turning) return 0;
     const share = chamber.purpose === 'founding' ? (this.#balance.foundingShare ?? 1) : 1;
     const mm3 = chamberMm3(chamber, this.#scale) * share * this.#roomy();
     return Math.floor(mm3 / this.#balance.mm3PerYoung);
