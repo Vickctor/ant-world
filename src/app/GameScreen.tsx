@@ -1,5 +1,6 @@
 import type { FeedbackFacts } from '@application/feedback';
 import type { NameOffers, NewGameChoice } from '@application/newGame';
+import type { Installer } from '@application/ports/Releases';
 import { App, type AppProps } from '@ui/App';
 import { FoeSigns } from '@ui/screens/FoeSigns';
 import { ChamberSigns } from '@ui/screens/nest/ChamberSigns';
@@ -24,6 +25,9 @@ export interface GameScreenProps {
   readonly antEye?: () => AntEye | null;
   /** The browser draws without the graphics card (ADR-0150). */
   readonly softwareDrawing?: boolean;
+  /** The installed game and its updates (M11-02). */
+  readonly installer?: Installer | undefined;
+  readonly update?: AppProps['update'];
   /** What goes with a report of a problem (ADR-0156). */
   readonly feedback?: () => FeedbackFacts;
   /** The player's profile, and the way back to the start page (MF-02a). */
@@ -53,6 +57,7 @@ export function GameScreen(props: GameScreenProps) {
           controller: game.settings,
           onReload: props.onReload,
           feedback: props.feedback,
+          installer: props.installer,
           onGuide: () => game.guide.controller.ask(),
         }}
         profile={props.profile}
@@ -66,6 +71,7 @@ export function GameScreen(props: GameScreenProps) {
             : undefined
         }
         guide={game.guide}
+        update={props.update}
         forestNews={forestNews(game)}
         softwareDrawing={props.softwareDrawing}
         upgrades={picking ? game.upgrades : undefined}

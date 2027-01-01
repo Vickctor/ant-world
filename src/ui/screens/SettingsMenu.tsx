@@ -1,5 +1,6 @@
 import type { SettingsController } from '@application/controllers/SettingsController';
 import type { FeedbackFacts } from '@application/feedback';
+import type { Installer } from '@application/ports/Releases';
 import { CREW_UNITS, QUALITY_TIERS } from '@application/ports/SettingsStore';
 import type { SavesViewModel } from '@application/presenters/SavesPresenter';
 import type { SettingsViewModel } from '@application/presenters/SettingsPresenter';
@@ -9,6 +10,7 @@ import { useRoomBelow } from '../hooks/useRoomBelow';
 import { useViewModel } from '../hooks/useViewModel';
 import { t } from '../i18n/t';
 import { FeedbackRow } from './FeedbackRow';
+import { InstallRow } from './InstallRow';
 import styles from './SettingsMenu.module.css';
 import { SoundRows } from './SoundSettings';
 import { SavesStatus } from './saves/SavesStatus';
@@ -20,6 +22,8 @@ export interface SettingsMenuProps {
   readonly onReload: () => void;
   /** Starts the guided introduction again (M11-01). */
   readonly onGuide?: (() => void) | undefined;
+  /** Puts the game on the device (M11-02). */
+  readonly installer?: Installer | undefined;
   /** What goes with a report of a problem (ADR-0156); without it none can be written. */
   readonly feedback?: (() => FeedbackFacts) | undefined;
   /** Opens the new-game dialog (M2-03); without it no new colony can be started from here. */
@@ -127,6 +131,7 @@ function SettingsRows(
           }}
         />
       )}
+      {props.installer && <InstallRow installer={props.installer} />}
       {feedback && <FeedbackRow facts={feedback} />}
     </div>
   );
