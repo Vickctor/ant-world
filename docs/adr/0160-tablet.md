@@ -15,7 +15,7 @@ A játék egérre és billentyűzetre készült, 1366 px szélességtől. Tablet
 - **Konzol:** a munkamegosztás és a kijelölés közös helyen, két füllel. Új kijelölés vagy eszköz magától előre jön, utána a munka visszatér. A munkák csempék, a −/+ nyomva tartva ismétel.
 - **Súgó:** gombon hosszú nyomásra, máshol koppintásra; a hosszan nyomott gomb nem sül el.
 - **A terepnapló, az Építmények és a munkamegosztás részletei** a konzolt is takarják, mert fölötte nincs elég hely.
-- **Hangya-mód tableten egyelőre nincs**, a gombja nem látszik; a következő lépés (M8-17) hozza.
+- **Hangya-mód tableten nincs**, a gombja nem látszik. Az ezt pótló lépést (M8-17) a tulajdonos 2027-01-01-jén elvetette.
 - **Kép:** a szintet az első indulás mérése adja, mint eddig (ADR-0150). Az „egyszerű” szint tableten legfeljebb 1,5-szeres felbontású és 2 millió képpontos (becslés); ha sok, a `PerfGovernor` visszavesz.
 
 ## Következmények

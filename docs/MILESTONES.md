@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**170 lépés kész a 179-ből, 9 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**176 lépés kész a 187-ből, 11 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
-| [M8 Építkezés](#m8--építkezés) | 23 | 1 | **most az M8-17 következik** (hangya-mód tableten) |
+| [M8 Építkezés](#m8--építkezés) | 29 | 3 | M8-25b, M8-23 és M8-24 van hátra; az M8-17 elvetve |
 | [MV Eleven erdő](#mv--eleven-erdő) | 6 | 0 | kész ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
@@ -57,6 +57,7 @@ A tulajdonos döntése (2026-12-17, [ADR-0083](adr/0083-hullamok-elobb-latvany-e
 
 Függőségek az új sorrendben:
 
+- A tulajdonos döntése (2027-01-01): az M8-17 (hangya-mód érintőképernyőn) kimarad, a sorrend többi része marad.
 - A tulajdonos döntése (2026-12-30, [ADR-0167](adr/0167-eleven-erdo.md)): MV-01 – MV-06 → M8-17 → M11-01 – M11-04 → M6 → M11-05, M11-06.
 - A tulajdonos döntése (2026-12-23, [ADR-0126](adr/0126-naszrepules-a-vegen.md)): M5-03 → M7-06 – M7-08 → M10 → MJ → M8-02 – M8-04 → M6 → M11.
 - A tulajdonos döntése (2026-12-23, [ADR-0124](adr/0124-hangya-mod-elorehozva.md)): M9-01 – M9-06 hangya-mód → M5-03, utána a korábbi sorrend.
@@ -1136,9 +1137,7 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [ ] **M8-24 Királynőkamra és hulladékkamra** · `m8-24-queen-and-waste-chambers`
   - A királynőnek saját kamra jelölhető, a hulladékkamra pedig valódi, kiásott üreg lesz.
   - Kipróbálás: kijelölsz egy királynőkamrát és egy hulladékkamrát, és nézed, ahogy a kolónia használni kezdi őket.
-- [ ] **M8-17 Hangya-mód tableten** · `m8-17-tablet-ant-mode`
-  - Botkormány, nézelődés húzásra, gombok a harapásra, tapogatásra, szagra és feromonútra; a kártyán újra látszik a hangya-mód gombja.
-  - Kipróbálás: tableten beülsz egy hangyába, élelmet viszel haza, és kiszállsz.
+- **M8-17 Hangya-mód tableten:** elvetve, a tulajdonos döntése (2027-01-01). A hangya-mód asztali gépen marad ([ADR-0160](adr/0160-tablet.md)).
 
 ## MV – Eleven erdő
 
