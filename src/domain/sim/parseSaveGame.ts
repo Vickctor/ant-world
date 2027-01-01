@@ -27,7 +27,7 @@ import { isMarkKind, type MarkData, type SavedMarks } from '../world/MarkRegistr
 import { parseGrounds } from '../world/parseGrounds';
 import { parseRaise } from '../world/parseRaise';
 import { parseSight } from '../world/parseSight';
-import { parseZones } from '../world/parseZones';
+import { parseChamberPlans, parseZones } from '../world/parseZones';
 import { isColonyName } from './GameConfig';
 import { parseColony } from './parseSavedColony';
 import { parseLabor } from './parseSavedLabor';
@@ -85,6 +85,7 @@ export function parseSaveGame(raw: unknown, materials: SoilMaterialTable): SaveG
       digging: parseDigging(world.digging),
       mound: parseRaise(world.mound ?? null),
       zones: parseZones(world.zones ?? null),
+      chamberPlans: parseChamberPlans(world.chamberPlans ?? []),
       weather: parseWeather(world.weather),
       story: parseTurns(world.story ?? null),
       webs: parseWebs(world.webs ?? null),

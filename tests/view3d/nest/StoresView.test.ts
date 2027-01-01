@@ -16,7 +16,8 @@ const LAYOUT = [
 ];
 
 function stores(sugar: number, protein: number, resinMg = 0): ChambersInfo {
-  const food = { sugar: { mg: sugar, roomMg: 100 }, protein: { mg: protein, roomMg: 100 } };
+  const held = (mg: number) => ({ mg, roomMg: 100, leavingMg: 0, heapMg: 100 });
+  const food = { sugar: held(sugar), protein: held(protein) };
   return {
     chambers: [{ id: 0, food } as ChamberInfo],
     young: 0,

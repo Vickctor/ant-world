@@ -15,7 +15,7 @@ import type { SpellKind } from '../story/WinterSpell';
 import type { GamePhase } from '../time/GamePhase';
 import type { FoodKind } from '../world/FoodItem';
 import type { MarkKind } from '../world/MarkRegistry';
-import type { ChamberPurpose } from '../world/Zone';
+import type { ChamberPurpose, StoreKeeps } from '../world/Zone';
 
 /**
  * Every player action is serializable data. Controllers queue commands, and the
@@ -147,6 +147,8 @@ export type Command =
   | { readonly type: 'SealEntrance'; readonly sealed: boolean }
   /** The chamber the colony is to winter in (M10-02), or null: the warmest one. */
   | { readonly type: 'SetWinterChamber'; readonly zone: number | null }
+  /** What store chamber `zone` keeps from now on (M8-25b). */
+  | { readonly type: 'SetStoreKeeps'; readonly zone: number; readonly keeps: StoreKeeps }
   /** How sparingly the colony eats (M10-02). */
   | { readonly type: 'SetRation'; readonly level: RationLevel }
   /**
@@ -328,6 +330,8 @@ export const REJECTION_CODES = [
   'no-free-ants',
   /** A squad sent for a rare material before the nest has a treasury (M5-05a). */
   'no-treasury',
+  /** The last chamber that keeps something cannot give it up (M8-25b). */
+  'last-room',
 ] as const;
 
 /** Why a command was rejected; the UI maps each code to a message. */

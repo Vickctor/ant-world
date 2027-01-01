@@ -142,6 +142,27 @@
   font-weight: 700;
 }
 
+.pick:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+/* A choice between a few uses: the picks side by side under their question. */
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border: none;
+}
+
+.choice > legend {
+  padding: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
 /* A touch screen (M8-16): a fingertip's room round the small cross. */
 @media (pointer: coarse) {
   .close {

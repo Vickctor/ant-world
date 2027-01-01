@@ -7,12 +7,14 @@ import { isSunZone, SUN_WARMER_C } from '@domain/nest/SunChamber';
 import { type MouldBalance, mouldyWasteFrom } from '@domain/rules/Mould';
 import type { SugarPlenty } from '@domain/rules/SugarPlenty';
 import type { SoilOf } from '@domain/time/Season';
-import { keepsBrood, keepsStores, type Zone } from '@domain/world/Zone';
+import { isWhole, keepsBrood, keepsStores, type StoredFood, type Zone } from '@domain/world/Zone';
 import type {
+  ChamberFood,
   ChamberInfo,
   ChamberState,
   ChambersInfo,
   MouldInfo,
+  StorePlan,
   TreasuryInfo,
 } from '../chamberInfo';
 
@@ -101,14 +103,15 @@ export class ChamberAnswers {
     const food = keepsStores(zone) ? this.#foods(zone, colony) : null;
     if (!young && !food) return { ...base, ...pick, queen, winter };
     const youngShare = young ? (young.egg + young.larva + young.pupa) / young.room : 0;
-    const proteinShare = food ? food.protein.mg / food.protein.roomMg : 0;
-    const sugarShare = food ? food.sugar.mg / food.sugar.roomMg : 0;
+    const proteinShare = food ? shareOf(food.protein) : 0;
+    const sugarShare = food ? shareOf(food.sugar) : 0;
     const sunny = isSunZone(zone);
     const warmerC = sunny && weather ? SUN_WARMER_C[weather] : 0;
     const warm = base.tempC === null ? null : base.tempC + warmerC;
     const state = this.#state(Math.max(youngShare, proteinShare), sugarShare, colony);
     const mouldy = food !== null && colony.waste.mouldMg > 0;
-    return { ...base, ...pick, queen, young, food, mouldy, sunny, tempC: warm, state, winter };
+    const held = { young, food, plan: this.#plan(zone), mouldy };
+    return { ...base, ...pick, ...held, queen, sunny, tempC: warm, state, winter };
   }
 
   #young(zone: Zone, colony: Colony) {
@@ -127,11 +130,19 @@ export class ChamberAnswers {
     };
   }
 
-  #food(zone: Zone, colony: Colony, resource: 'sugar' | 'protein') {
+  #plan(zone: Zone): StorePlan | null {
+    if (zone.purpose !== 'store') return null;
+    const last = FOODS.filter((food) => this.#parts.store.onlyOne(zone, food));
+    return { keeps: zone.keeps ?? 'mixed', last };
+  }
+
+  #food(zone: Zone, colony: Colony, resource: StoredFood) {
     const { store } = this.#parts;
     return {
       mg: store.lyingIn(colony.stores, zone, resource),
       roomMg: store.capacityOf(zone, resource),
+      leavingMg: zone.leaving?.[resource] ?? 0,
+      heapMg: store.halfOf(zone, resource) * (isWhole(zone, resource) ? 2 : 1),
     };
   }
 
@@ -154,6 +165,7 @@ export class ChamberAnswers {
       queen: false,
       young: null,
       food: null,
+      plan: null,
       moisture,
       tempC,
       state: 'ok',
@@ -174,6 +186,11 @@ export class ChamberAnswers {
 }
 
 const FULL_FROM = 0.95;
+
+const FOODS = ['sugar', 'protein'] as const;
+
+/** How full the chamber is of a food it keeps; what only leaves it does not fill it. */
+const shareOf = ({ mg, roomMg, leavingMg }: ChamberFood) => (roomMg > leavingMg ? mg / roomMg : 0);
 
 const tenth = (mg: number) => Math.round(mg * 10) / 10;
 

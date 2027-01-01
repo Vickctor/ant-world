@@ -4,8 +4,12 @@ import { BROOD_STAGES } from '../../colony/Brood';
 import { BroodChambers } from '../../colony/BroodChambers';
 import type { Rng } from '../../core/Rng';
 import { REGION_NEST, type RegionId } from '../../world/Region';
+import type { StoredFood } from '../../world/Zone';
 import {
   type AntAgents,
+  CARRY_PROTEIN,
+  CARRY_STRIDE,
+  CARRY_SUGAR,
   carriedStage,
   STATE_IDLE,
   STATE_MOVING,
@@ -92,7 +96,7 @@ export class BrainKit {
 
   /** Home with what it carries, to the nearest store chamber with room. */
   toStore(i: number): void {
-    const floor = this.#pantry?.floor() ?? this.places.store;
+    const floor = this.#pantry?.floor(mostlyOf(this.agents, i)) ?? this.places.store;
     this.goTo(i, STEP_TO_STORE, REGION_NEST, this.pick(floor));
   }
 
@@ -179,4 +183,12 @@ export class BrainKit {
     agents.state[i] = STATE_IDLE;
     this.moves.clearTarget(i);
   }
+}
+
+/** The food ant `i` carries most of; null when neither sugar nor protein. */
+function mostlyOf({ carry }: AntAgents, i: number): StoredFood | null {
+  const sugar = carry[i * CARRY_STRIDE + CARRY_SUGAR] ?? 0;
+  const protein = carry[i * CARRY_STRIDE + CARRY_PROTEIN] ?? 0;
+  if (!(sugar > 0) && !(protein > 0)) return null;
+  return sugar >= protein ? 'sugar' : 'protein';
 }

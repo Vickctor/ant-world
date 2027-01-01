@@ -9,14 +9,14 @@ import { describe, expect, it } from 'vitest';
 const chamber = (id: number, changes: Partial<ChamberInfo> = {}): ChamberInfo => ({
   ...{ id, use: 'rest', sunny: false, x: 10, y: 10, radiusX: 5, radiusY: 2 },
   ...{ depthMm: 98, queen: false, young: null, food: null, moisture: 0.4, tempC: 23 },
-  ...{ state: 'ok', winter: null, chosen: false, pickable: false, mouldy: false },
+  ...{ state: 'ok', winter: null, chosen: false, pickable: false, mouldy: false, plan: null },
   ...changes,
 });
 
 const young = (egg: number) => ({ egg, larva: 0, pupa: 0, room: 60 });
 const food = (sugar: number, protein: number) => ({
-  sugar: { mg: sugar, roomMg: 100 },
-  protein: { mg: protein, roomMg: 40 },
+  sugar: { mg: sugar, roomMg: 100, leavingMg: 0, heapMg: 100 },
+  protein: { mg: protein, roomMg: 40, leavingMg: 0, heapMg: 40 },
 });
 
 /** The owner's nest: empty brood chambers, a full store, and plenty of room for the ants. */

@@ -18,6 +18,7 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   queen: false,
   young: null,
   food: null,
+  plan: null,
   moisture: 0.404,
   tempC: 23,
   state: 'ok',
@@ -29,7 +30,10 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
 });
 
 function setup() {
-  const food = { sugar: { mg: 60.4, roomMg: 119.3 }, protein: { mg: 8, roomMg: 47.7 } };
+  const food = {
+    sugar: { mg: 60.4, roomMg: 119.3, leavingMg: 0, heapMg: 119.3 },
+    protein: { mg: 8, roomMg: 47.7, leavingMg: 0, heapMg: 47.7 },
+  };
   const info: ChambersInfo = {
     chambers: [chamber(0, 10, { use: 'store', food }), chamber(-1, 40)],
     young: 0,

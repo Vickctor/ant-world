@@ -48,6 +48,22 @@ export const HU_CHAMBERS = {
   mg: '{used} / {room} mg',
   stored: '{used} mg, még {left} mg fér el',
   storedFull: '{used} mg, tele',
+  // "12 mg, innen most kihordják"
+  leaving: '{used} mg, most hordják át',
+  noneKept: 'itt nem tartják',
+  /** What a store chamber keeps (M8-25b). */
+  keeps: {
+    label: 'Mit tartsanak itt?',
+    mixed: 'Vegyes',
+    sugar: 'Csak cukor',
+    protein: 'Csak fehérje',
+    hint: 'Egyféle ételből kétszer annyi fér ide. Ami nem idevaló, azt a dolgozók átviszik a többi kamrába; semmi nem vész el.',
+    last: {
+      sugar: 'Ez az egyetlen kamra, ahol cukrot tartanak. Előbb legyen másik készletkamra.',
+      protein: 'Ez az egyetlen kamra, ahol fehérjét tartanak. Előbb legyen másik készletkamra.',
+    },
+    waits: 'A többi kamrában most nincs hely neki, ezért itt marad, amíg meg nem eszik.',
+  },
   // The treasury (M5-05a): "Kincskamrák: 26 / 113 mg", then each material.
   treasuryRoom: 'Kincskamrák',
   materialMg: '{mg} mg',

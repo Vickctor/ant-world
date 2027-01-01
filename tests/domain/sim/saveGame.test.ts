@@ -238,6 +238,7 @@ describe('parseSaveGame', () => {
       digging: null,
       mound: null,
       zones: null,
+      chamberPlans: [],
       weather: null,
       story: null,
       webs: null,

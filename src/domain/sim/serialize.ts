@@ -104,6 +104,7 @@ function digWorld(state: SimState) {
     digging: state.digging ? state.digging.save() : null,
     mound: state.mound ? state.mound.save() : null,
     zones: state.zones ? state.zones.save() : null,
+    chamberPlans: state.zones?.savePlans() ?? [],
   };
 }
 

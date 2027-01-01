@@ -995,6 +995,7 @@ export const hu = {
     avoided: 'azt a helyet elkerülésre jelölted',
     sheltering: 'most senki nem megy ki: esik, hideg van, vagy pihennek a hőségben',
     'no-free-ants': 'nincs szabad hangya',
+    'last-room': 'ez az utolsó kamra, amely ezt tartja',
     'no-treasury': 'előbb jelölj ki egy kincskamrát a fészekben: ott tartják a ritka anyagokat',
   },
   directives: {

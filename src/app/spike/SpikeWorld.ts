@@ -31,6 +31,7 @@ import { NO_MISSION_HANDLERS } from '@domain/missions/missionCommandHandlers';
 import { NavSpace } from '@domain/nav/NavSpace';
 import { Pathfinder } from '@domain/nav/Pathfinder';
 import { NO_DIG_HANDLERS } from '@domain/nest/digCommandHandlers';
+import { NO_STORE_HANDLERS } from '@domain/nest/storeCommandHandlers';
 import { NO_NOTE_HANDLERS } from '@domain/notes/noteCommandHandlers';
 import { NO_PLAYER_HANDLERS } from '@domain/player/playerCommandHandlers';
 import { NO_PREY_HANDLERS } from '@domain/prey/preyCommandHandlers';
@@ -216,6 +217,7 @@ export class SpikeWorld {
         ...{ ...NO_PREY_HANDLERS, ...NO_PLAYER_HANDLERS },
         ...{ ...SIGHT_COMMAND_HANDLERS, ...GROUND_COMMAND_HANDLERS, ...NO_LEVELS },
         ...NO_DIG_HANDLERS,
+        ...NO_STORE_HANDLERS,
         ...NO_NOTE_HANDLERS,
         ...{ ...DIRECTIVE_HANDLERS, ...rescueCommandHandlers(rescueDepth()) },
         ...PROGRESS_COMMAND_HANDLERS,

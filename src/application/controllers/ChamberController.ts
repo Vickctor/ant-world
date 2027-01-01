@@ -1,3 +1,4 @@
+import type { StoreKeeps } from '@domain/world/Zone';
 import { ChamberSigns } from '../ChamberSigns';
 import type { ChamberInfo } from '../chamberInfo';
 import type { DigMarkInfo } from '../diggingInfo';
@@ -113,6 +114,12 @@ export class ChamberController extends Controller {
   pickWinter(on: boolean): void {
     if (this.#opened === null) return;
     this.#port.send({ type: 'SetWinterChamber', zone: on ? this.#opened : null });
+  }
+
+  /** Has the open store chamber keep both foods, or only one (M8-25b). */
+  setKeeps(keeps: StoreKeeps): void {
+    if (this.#opened === null) return;
+    this.#port.send({ type: 'SetStoreKeeps', zone: this.#opened, keeps });
   }
 
   /** Takes the open mark away: nobody digs there any more. */

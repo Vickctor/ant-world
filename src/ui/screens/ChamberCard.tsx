@@ -12,6 +12,7 @@ import { useViewModel } from '../hooks/useViewModel';
 import { formatDecimal, formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import { DigMarkCard } from './DigMarkCard';
+import { StoreKeepsPick } from './StoreKeepsPick';
 
 export interface ChamberCardProps {
   readonly card: ViewModelSource<ChamberViewModel>;
@@ -77,6 +78,7 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
           {t('chamber.winterCrowded')}
         </p>
       )}
+      <StoreKeepsPick card={card} controller={controller} />
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       {(card.use === 'brood' || card.use === 'store' || card.use === 'founding') && (
         <p className={styles.state} data-testid="chamber-card-state">
@@ -164,17 +166,29 @@ function Young({ card }: { readonly card: ChamberCardModel }) {
 }
 
 function Food({ card }: { readonly card: ChamberCardModel }) {
-  const { food } = card;
+  const { food, plan } = card;
   if (!food) return null;
   // In plain mg (M8-27): the one percent of a food is the console's, how long it lasts.
-  const stored = (used: number, room: number) =>
-    used >= room
-      ? t('chamber.storedFull', { used: formatInteger(used) })
-      : t('chamber.stored', { used: formatInteger(used), left: formatInteger(room - used) });
+  const stored = (kind: 'sugar' | 'protein', mg: number, room: number, leaving: number) => {
+    const used = formatInteger(mg);
+    // What the chamber does not keep, or has too much of, is on its way out (M8-25b).
+    if (leaving > 0 && mg > 0) return t('chamber.leaving', { used });
+    if (plan && plan.keeps !== 'mixed' && plan.keeps !== kind) return t('chamber.noneKept');
+    if (mg >= room) return t('chamber.storedFull', { used });
+    return t('chamber.stored', { used, left: formatInteger(room - mg) });
+  };
+  const { sugarMg, sugarRoomMg, sugarLeavingMg } = food;
+  const { proteinMg, proteinRoomMg, proteinLeavingMg } = food;
   return (
     <>
-      <Fact name={t('chamber.sugar')} value={stored(food.sugarMg, food.sugarRoomMg)} />
-      <Fact name={t('chamber.protein')} value={stored(food.proteinMg, food.proteinRoomMg)} />
+      <Fact
+        name={t('chamber.sugar')}
+        value={stored('sugar', sugarMg, sugarRoomMg, sugarLeavingMg)}
+      />
+      <Fact
+        name={t('chamber.protein')}
+        value={stored('protein', proteinMg, proteinRoomMg, proteinLeavingMg)}
+      />
     </>
   );
 }
