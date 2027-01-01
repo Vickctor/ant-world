@@ -38,6 +38,7 @@ export const HU_SIGHTINGS = {
     webCatch: 'Ha pókháló feszül a fűben, várj mellette egy kicsit!',
     cricketEscape: 'Valaki rossz helyre ugrik: maradj a vörösbegy vagy a varangy közelében!',
     dragonflyHunt: 'Kövesd a tócsa fölött cikázó szitakötőt!',
+    fireflyPair: 'Nyári éjszakán keress egy fényt, amely a fűben marad!',
     toadStrike: 'A varangy mozdulatlan. Egészen addig, amíg arra nem jár egy hangya.',
     lizardStrike: 'A napozó gyík egyszer csak nekilódul.',
     antlionStrike: 'Várj a homoktölcsérnél, amíg egy hangya a pereméhez ér!',
@@ -73,6 +74,12 @@ export const HU_SIGHTINGS = {
       text: 'A szitakötő kinézett egy apró legyet, odacikázott, és a levegőben elkapta.',
       fact: 'Négy szitakötőfajt figyeltek meg, amint négyféle legyet és szúnyogot űztek. Minél nagyobb volt a zsákmány, annál ritkábban sikerült elkapni.',
       source: 'Combes és mtsai 2013, Integrative and Comparative Biology',
+    },
+    fireflyPair: {
+      name: 'Fényjel a fűben',
+      text: 'A szárnyatlan nőstény a fűben világított, a hím pedig leszállt mellé.',
+      fact: 'Finn kutatók párosával tettek ki egy fényesebb és egy halványabb lámpát a nagy szentjánosbogár hímjeinek: 286 hímből 248 a fényesebbhez repült. A fényesebb nőstények több petét is raktak.',
+      source: 'Hopkins és mtsai 2015, Biology Letters',
     },
     toadStrike: {
       name: 'Villámgyors nyelv',

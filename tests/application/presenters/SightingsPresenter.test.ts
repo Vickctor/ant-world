@@ -38,7 +38,7 @@ describe('SightingsPresenter (MV-06)', () => {
     const { presenter } = setUp({ made: [ROBIN, TOAD], unseen: 1 });
     presenter.refresh();
     const vm = presenter.getSnapshot();
-    expect([vm.made, vm.total, vm.unseen]).toEqual([2, 28, 1]);
+    expect([vm.made, vm.total, vm.unseen]).toEqual([2, 29, 1]);
     const place = (id: string) => vm.animals.find((one) => one.id === id);
     expect(place('robin')).toEqual({ id: 'robin', worldMs: 60_000, fresh: false });
     expect(place('toad')).toMatchObject({ fresh: true });

@@ -7,7 +7,14 @@ export const WATCHED_ANIMALS = [
 
 /** What they do to each other and to the ants. */
 export const WATCHED_SCENES = [
-  ...(['robinMeal', 'hedgehogMeal', 'webCatch', 'cricketEscape', 'dragonflyHunt'] as const),
+  ...([
+    'robinMeal',
+    'hedgehogMeal',
+    'webCatch',
+    'cricketEscape',
+    'dragonflyHunt',
+    'fireflyPair',
+  ] as const),
   ...(['toadStrike', 'lizardStrike', 'antlionStrike', 'ladybirdHunt'] as const),
 ] as const;
 

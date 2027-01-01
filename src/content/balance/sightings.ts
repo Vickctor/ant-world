@@ -17,7 +17,7 @@ export const SIGHTING_BALANCE = {
     ...{ firefly: MIDDLING, midges: SMALL, bushCricket: MIDDLING, snail: MIDDLING },
     ...{ earthworm: MIDDLING, woodlice: SMALL, millipede: SMALL, springtails: TINY },
     ...{ robinMeal: 1_200, hedgehogMeal: 1_800, webCatch: 1_100, cricketEscape: 1_500 },
-    dragonflyHunt: 1_100,
+    ...{ dragonflyHunt: 1_100, fireflyPair: 1_100 },
     ...{ toadStrike: 1_500, lizardStrike: 1_800, antlionStrike: MIDDLING, ladybirdHunt: SMALL },
   },
 } as const;

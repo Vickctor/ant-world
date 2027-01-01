@@ -1,4 +1,5 @@
 import { hawkPreyAt, overAt } from '@app/scene/forest/life/airWays';
+import { callAt, comeDown, nearAt } from '@app/scene/forest/life/courting';
 import { CRITTERS, type CritterKind, TRAITS } from '@app/scene/forest/life/critterKinds';
 import { critterShares } from '@app/scene/forest/life/critterShares';
 import { crawlerAt, flitAt, roamerAt } from '@app/scene/forest/life/critterWays';
@@ -144,6 +145,48 @@ describe('the small animals’ ways (M7-04)', () => {
     }
     expect(hunts).toBeGreaterThan(5);
     life.dispose();
+  });
+
+  it('brings the firefly down to the light in the grass, without a jump, and up again', () => {
+    const home = homes[0] as Home;
+    const [now, last] = [pose(), pose()];
+    let meets = 0;
+    let before = 0;
+    for (let t = 0; t < 1_200; t += 1 / 30) {
+      const near = nearAt(5, t);
+      overAt('firefly', home, 5, t, now);
+      comeDown(home, near, now);
+      const moved = Math.hypot(now.x - last.x, now.y - last.y, now.z - last.z);
+      if (t > 0) expect(moved).toBeLessThan(13);
+      Object.assign(last, now);
+      if (near > 0) expect(callAt(5, t)).toBeGreaterThan(0);
+      if (near === 1 && before < 1) meets++;
+      if (near === 1) expect(Math.hypot(now.x - home.x, now.z - home.z)).toBeLessThan(10);
+      before = near;
+    }
+    expect(meets).toBeGreaterThan(3);
+    expect(meets).toBeLessThan(22);
+  });
+
+  it('shows the journal the pair by night, and none by day', () => {
+    for (const [brightness, met] of [
+      [0.22, true],
+      [1, false],
+    ] as const) {
+      const life = new ForestLife(() => 0, null);
+      life.settle(4, { ...noHomes(), open: homes });
+      life.setBrightness(brightness);
+      const glimpses = new Glimpses();
+      let pairs = 0;
+      for (let s = 0; s < 120; s += 0.1) {
+        seen(life, 0.1, 0);
+        glimpses.clear();
+        life.glimpse(glimpses);
+        for (let k = 0; k < glimpses.count; k++) if (glimpses.idAt(k) === 'fireflyPair') pairs++;
+      }
+      expect(pairs > 0).toBe(met);
+      life.dispose();
+    }
   });
 
   it('leaps from place to place in an arch, and lands where the next leap begins', () => {

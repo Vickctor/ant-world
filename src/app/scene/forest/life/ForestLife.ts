@@ -7,6 +7,7 @@ import { type AirKind, glowAt, hawkPreyAt, overAt } from './airWays';
 import { type Critter, calmDown, crittersAt, isOff, startle } from './Critter';
 import type { CritterPose } from './CritterPose';
 import { CritterStage } from './CritterStage';
+import { callAt, comeDown, nearAt } from './courting';
 import { CRITTERS, type CritterKind, TRAITS } from './critterKinds';
 import { critterShares } from './critterShares';
 import { type BlossomFlyer, crawlerAt, flitAt, type Roamer, roamerAt } from './critterWays';
@@ -74,6 +75,8 @@ export class ForestLife {
   };
   /** A dragonfly that has just caught its fly (MV-06). */
   readonly #catch = { x: 0, y: 0, z: 0, seen: false };
+  /** A pair of fireflies that have just met. */
+  readonly #pair = { x: 0, y: 0, z: 0, seen: false };
   #seconds = 0;
 
   constructor(
@@ -158,8 +161,10 @@ export class ForestLife {
   /** Those in the garden now, for the journal (MV-06). */
   glimpse(into: Glimpses): void {
     this.#stage.glimpse(into);
-    const { x, y, z, seen } = this.#catch;
-    if (seen) into.add('dragonflyHunt', x, y, z);
+    const caught = this.#catch;
+    if (caught.seen) into.add('dragonflyHunt', caught.x, caught.y, caught.z);
+    const pair = this.#pair;
+    if (pair.seen) into.add('fireflyPair', pair.x, pair.y, pair.z);
   }
 
   /** The player clicked on the one at cylinder `k`: it leaps, flies up or freezes. */
@@ -196,6 +201,7 @@ export class ForestLife {
     critterShares(this.#now, this.#shares);
     this.#stage.begin();
     this.#catch.seen = false;
+    this.#pair.seen = false;
     let gone = false;
     for (const critter of this.#critters) {
       this.#stir(critter, dt, calm);
@@ -244,7 +250,13 @@ export class ForestLife {
     if (trodden && kind !== 'snail') startle(critter, false);
     if (many === 1) this.#stage.find(critter, pose.x, pose.y, pose.z);
     else this.#stage.find(critter, home.x, home.y + (flies ? SWARM_MM : 0), home.z);
-    if (kind === 'dragonfly' && here === 1) this.#hunt(critter);
+    if (here === 1) this.#act(critter);
+  }
+
+  /** What those wholly here do with another: the scenes of the small ones (MV-06). */
+  #act(critter: Critter): void {
+    if (critter.kind === 'dragonfly') this.#hunt(critter);
+    else if (critter.kind === 'firefly') this.#court(critter);
   }
 
   /** The fly a dragonfly is after, and its catch. */
@@ -258,6 +270,19 @@ export class ForestLife {
     this.#catch.y = pose.y;
     this.#catch.z = pose.z;
     this.#catch.seen = true;
+  }
+
+  /** The female that glows in the grass under a firefly, and whether he is with her. */
+  #court({ home, lostS }: Critter): void {
+    const t = this.#seconds - lostS;
+    const glow = callAt(home.seed, t);
+    if (glow === 0) return;
+    this.#stage.putCaller(home, glow);
+    if (nearAt(home.seed, t) < 1) return;
+    this.#pair.x = home.x;
+    this.#pair.y = home.y + 4;
+    this.#pair.z = home.z;
+    this.#pair.seen = true;
   }
 
   /** Whether bush crickets sit about now. */
@@ -276,8 +301,10 @@ export class ForestLife {
     const t = this.#seconds - lostS;
     const { way } = TRAITS[kind];
     if (way === 'blossoms') this.#flit(kind as BlossomFlyer, stops, home, calm);
-    else if (way === 'air') overAt(kind as AirKind, home, seed, t, pose);
-    else {
+    else if (way === 'air') {
+      overAt(kind as AirKind, home, seed, t, pose);
+      if (kind === 'firefly') comeDown(home, nearAt(seed, t), pose);
+    } else {
       if (isLeaper(kind)) leaperAt(kind, home, seed, critter, pose);
       else if (kind === 'ladybird' || kind === 'snail') crawlerAt(kind, home, seed, t, pose);
       else roamerAt(kind as Roamer, home, seed, t, pose);
