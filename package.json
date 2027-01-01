@@ -22,6 +22,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm assets:check && pnpm build",
+    "test:browsers": "playwright test --config playwright.browsers.config.ts",
     "test:perf": "playwright test --config playwright.perf.config.ts",
     "calibrate": "node tools/calibrate.ts",
     "balance": "node tools/balance.ts",

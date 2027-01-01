@@ -16,10 +16,11 @@ import { expect, type Page, test } from '@playwright/test';
  * Run: `pnpm test:perf gameView` (needs Google Chrome installed); `-g medium` measures one tier.
  * `HV_VIEWS=eye` measures only the views whose name starts so.
  * `HV_LOOK=film` measures the film look (ADR-0173), into files of its own.
+ * `HV_CPU=4` slows the processor to a weak laptop's (M11-04), into files of its own.
  * Never two at once: they would share the GPU. `HV_BACKEND=webgl2` measures the fallback.
  */
 const OUT_DIR = 'perf-results';
-const TIERS = ['low', 'medium', 'high'] as const;
+const TIERS = ['low', 'light', 'medium', 'high'] as const;
 const BACKEND = process.env.HV_BACKEND === 'webgl2' ? 'webgl2' : 'webgpu';
 /** `HV_ANTS=1000` measures the biggest colony (M8-05). */
 const ANTS = Number(process.env.HV_ANTS ?? 300);
@@ -28,6 +29,9 @@ const LOOK =
   process.env.HV_LOOK === 'film'
     ? { query: '&look=film', prefix: 'film-' }
     : { query: '', prefix: '' };
+/** How many times slower the processor is made. */
+const SLOWED = Number(process.env.HV_CPU ?? 1);
+const PREFIX = `${LOOK.prefix}${SLOWED > 1 ? `cpu${SLOWED}-` : ''}`;
 const SETTLE_MS = 1_200;
 const MEASURE_MS = 1_500;
 /** The camera's way between the garden and the nest. */
@@ -159,6 +163,10 @@ async function openGame(page: Page, tier: string, query: string): Promise<void> 
     await click(page, id);
   }
   await page.mouse.move(960, 400);
+  if (SLOWED > 1) {
+    const devtools = await page.context().newCDPSession(page);
+    await devtools.send('Emulation.setCPUThrottlingRate', { rate: SLOWED });
+  }
 }
 
 type Row = { readonly tier: string; readonly view: string; readonly gpu: string } & Reading;
@@ -173,7 +181,7 @@ function gpuCost(saturated: Reading): string {
 function report(name: string, rows: readonly Row[]): void {
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(
-    `${OUT_DIR}/${LOOK.prefix}${name}-${BACKEND}.json`,
+    `${OUT_DIR}/${PREFIX}${name}-${BACKEND}.json`,
     `${JSON.stringify(rows, null, 2)}\n`,
   );
   const lines = rows.map((r) =>
@@ -189,7 +197,7 @@ function report(name: string, rows: readonly Row[]): void {
     ].join(' | '),
   );
   const head = 'tier | view | frame p50 / p95 | CPU p50 / p95 | GPU ms | triangles | draws | MB';
-  process.stdout.write(`\n${LOOK.prefix}${name} (${BACKEND})\n${[head, ...lines].join('\n')}\n`);
+  process.stdout.write(`\n${PREFIX}${name} (${BACKEND})\n${[head, ...lines].join('\n')}\n`);
 }
 
 for (const tier of TIERS) {
@@ -208,7 +216,7 @@ for (const tier of TIERS) {
         views.push(await measure(page));
         if (repeat === 1) {
           await page.screenshot({
-            path: `${OUT_DIR}/${LOOK.prefix}${tier}-${view.name.replaceAll(' ', '-')}.png`,
+            path: `${OUT_DIR}/${PREFIX}${tier}-${view.name.replaceAll(' ', '-')}.png`,
           });
         }
       }
@@ -246,6 +254,6 @@ test('the explored forest, its bushes and young trees drawn', async ({ page }) =
   await page.keyboard.press('KeyD', { delay: 350 });
   await wheel(page, -2_800);
   rows.push({ tier: 'medium', view: 'explored, close', gpu: '–', ...(await measure(page)) });
-  await page.screenshot({ path: `${OUT_DIR}/${LOOK.prefix}explored-close.png` });
+  await page.screenshot({ path: `${OUT_DIR}/${PREFIX}explored-close.png` });
   report('explored', rows);
 });
