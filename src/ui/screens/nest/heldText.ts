@@ -1,13 +1,18 @@
 import { isStored, type NestChamber, type NestGauge } from '@application/presenters/nestOverview';
-import { formatInteger } from '../../i18n/format';
+import { formatDecimal, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
 /** From this much of its room on (%) a chamber is told to be full: the rest is rounding. */
 const FULL_PERCENT = 99;
 
+type Held = Pick<NestChamber, 'kind' | 'gauges' | 'restRoom' | 'wasteMg'>;
+
 /** What a chamber holds: "12%", "cukor 90 mg, tele", or that it is empty. */
-export function heldIn({ gauges, restRoom }: Pick<NestChamber, 'gauges' | 'restRoom'>): string {
+export function heldIn({ kind, gauges, restRoom, wasteMg }: Held): string {
   if (restRoom !== null) return t('nest.restRoom', { count: formatInteger(restRoom) });
+  if (wasteMg !== null) return t('nest.wasteMg', { mg: formatDecimal(wasteMg) });
+  if (kind === 'hollow') return t('nest.hollow');
+  if (kind === 'queen') return t('nest.queens');
   if (gauges.length === 0) return t('nest.resting');
   const held = gauges.filter(({ used }) => used > 0);
   if (held.length === 0) return t('nest.empty');

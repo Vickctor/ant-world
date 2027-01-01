@@ -41,6 +41,7 @@ import { Spoilage } from '@domain/rules/Spoilage';
 import { StoreClearing } from '@domain/rules/StoreClearing';
 import { SuccessionRule } from '@domain/rules/Succession';
 import { SugarPlenty } from '@domain/rules/SugarPlenty';
+import { WasteSorting } from '@domain/rules/WasteSorting';
 import { Waterlogging } from '@domain/rules/Waterlogging';
 import type { SimState } from '@domain/sim/SimState';
 import { growthLevels } from './growthLevels';
@@ -149,9 +150,16 @@ function surplusRules(world: RestoredWorld): readonly Rule[] {
   return [new ProjectWork(surplusLedger(world), plenty), plenty];
 }
 
-/** What a chamber keeps no more is carried to the others (M8-25b); one emptied turns (M8-23). */
+/**
+ * What a chamber keeps no more is carried to the others (M8-25b), the waste to its own (M8-24);
+ * one emptied turns (M8-23).
+ */
 function chamberRules({ nestZones, rooms }: RestoredWorld): readonly Rule[] {
-  return [new StoreClearing(nestZones, rooms.store, STORE_CLEARING), new ChamberTurning(nestZones)];
+  return [
+    new StoreClearing(nestZones, rooms.store, STORE_CLEARING),
+    new WasteSorting(nestZones.list, WASTE_BALANCE.sorting),
+    new ChamberTurning(nestZones),
+  ];
 }
 
 /** What a plenty of sugar is good for (M8-25). */

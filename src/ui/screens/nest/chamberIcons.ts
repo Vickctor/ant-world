@@ -9,6 +9,8 @@ export const CHAMBER_ICONS: Readonly<Record<NestChamberKind, CommandIcon>> = {
   store: 'honeydew',
   wintering: 'wintering',
   rest: 'rest',
+  queen: 'queen',
+  waste: 'waste',
   hollow: 'nest',
   treasury: 'treasury',
 };

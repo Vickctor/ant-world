@@ -258,8 +258,9 @@ export const HU_UPGRADES = {
     },
     wasteChamber: {
       name: 'Föld alatti szemétlerakó',
-      short: 'A hulladék külön kamrába kerül, így kevésbé rontja a fészek tisztaságát.',
-      more: 'A hangyák elkülönítik a hulladékot: kiviszik a szemétdombra, vagy külön kamrába rakják, és ott csak néhány dolgozó foglalkozik vele. Így a betegség kevésbé terjed. A játékban a hulladék szintenként feleannyira, majd negyedannyira rontja a tisztaságot. A kutatás egy rokon fajról szól, a mértékek becslések.',
+      short:
+        'A dolgozók elkülönítik a hulladékot, így kevésbé rontja a fészek tisztaságát. Hulladékkamrát is kijelölhetsz.',
+      more: 'A hangyák elkülönítik a hulladékot: kiviszik a szemétdombra, vagy külön kamrába rakják, és ott csak néhány dolgozó foglalkozik vele. Így a betegség kevésbé terjed. A játékban a hulladék szintenként feleannyira, majd negyedannyira rontja a tisztaságot. Az első szinttől hulladékkamrát is kijelölhetsz: ott a hulladéktól nem penészedik az élelem. A kutatás egy rokon fajról szól, a mértékek becslések.',
       source:
         'Hart, A. G. és Ratnieks, F. L. W. (2001): Task partitioning, division of labour and nest compartmentalisation collectively isolate hazardous waste in the leafcutting ant Atta cephalotes. Behavioral Ecology and Sociobiology 49.',
     },

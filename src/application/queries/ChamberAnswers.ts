@@ -15,6 +15,7 @@ import {
   type ChamberShape,
   isWhole,
   keepsStores,
+  livable,
   type StoredFood,
   type Zone,
 } from '@domain/world/Zone';
@@ -103,7 +104,7 @@ export class ChamberAnswers {
     if (!(waste.mouldMg > 0)) return null;
     const { mould } = this.#parts;
     const wasteFromMg = mouldyWasteFrom(workers, mould);
-    return { wetFrom: mould.wetFrom, wasteMg: waste.nestMg, wasteFromMg };
+    return { wetFrom: mould.wetFrom, wasteMg: waste.looseMg, wasteFromMg };
   }
 
   #zone(
@@ -137,12 +138,20 @@ export class ChamberAnswers {
     const { id, turning, purpose } = zone;
     return {
       chosen: colony.winterChoice === id,
-      pickable: purpose !== 'treasury' && !turning,
+      pickable: livable(zone) && !turning,
       turning: turning ? { to: turning, young: youngIn(colony.brood, id) } : null,
       stuck: this.#stuck(zone, colony),
       restRoom: purpose === 'rest' ? this.#parts.restRoom(zone) : null,
+      wasteMg: purpose === 'waste' ? this.#wasteIn(colony) : null,
       winter: colony.winterZone === id ? { ants: colony.workers, room: colony.winterRoom } : null,
     };
+  }
+
+  /** One waste chamber's share of the waste kept apart. */
+  #wasteIn({ waste }: Colony): number {
+    let chambers = 0;
+    for (const { purpose } of this.#parts.zones) if (purpose === 'waste') chambers++;
+    return waste.apartMg / chambers;
   }
 
   #young(zone: Zone, colony: Colony) {
@@ -220,6 +229,7 @@ export class ChamberAnswers {
       turns: [],
       stuck: false,
       restRoom: null,
+      wasteMg: null,
       moisture,
       tempC,
       state: 'ok',

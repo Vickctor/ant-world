@@ -10,6 +10,7 @@ import {
   keepsBrood,
   type Zone,
 } from '../world/Zone';
+import { isLocked } from './chamberLock';
 import { isSunZone } from './SunChamber';
 
 /** What a chamber's new use is decided from. */
@@ -54,7 +55,7 @@ export class ChamberTurns {
     const { colony, zones } = state;
     if (!CHAMBER_PURPOSES.includes(purpose)) return 'invalid-value';
     if (!colony || !zones || !this.canTurn(zones.list, id)) return 'not-found';
-    if (purpose === 'treasury' && colony.projects.level('treasury') < 1) return 'locked';
+    if (isLocked(purpose, colony.projects)) return 'locked';
     if (id < 0) return zones.list.length >= this.#maxZones ? 'too-many' : null;
     const zone = zones.list[id];
     if (!zone || (zone.turning ?? zone.purpose) === purpose) return 'no-change';

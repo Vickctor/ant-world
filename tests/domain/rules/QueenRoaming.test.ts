@@ -20,9 +20,9 @@ const climate = (...moisture: number[]): ClimateNow => ({
 });
 
 /** The chambers a queen is in over `SLOTS` stays, asked `steps` times in each. */
-function walk(now: ClimateNow | null, steps = 1, seed = 1): number[] {
+function walk(now: ClimateNow | null, steps = 1, seed = 1, zones = ZONES): number[] {
   const context = ruleContext(testColony(), now);
-  const rule = new QueenRoaming(QUEEN_BALANCE, ZONES, SOAKED, seed);
+  const rule = new QueenRoaming(QUEEN_BALANCE, zones, SOAKED, seed);
   const seen: number[] = [];
   for (let k = 0; k < SLOTS * steps; k++) {
     context.bioMs = bioMs((k * STAY) / steps);
@@ -52,6 +52,23 @@ describe('QueenRoaming', () => {
     expect(new Set(walk(climate(0.9, 0.4, SOAKED)))).toEqual(new Set([1]));
     // All of them under water: the least wet.
     expect(new Set(walk(climate(0.95, 0.9, 0.8)))).toEqual(new Set([2]));
+  });
+
+  it('stays in a chamber of her own while it is dry, and never goes among the waste (M8-24)', () => {
+    const own = ZONES.map((zone) =>
+      zone.id === 0 ? { ...zone, purpose: 'queen' as const } : zone,
+    );
+    expect(new Set(walk(climate(0.4, 0.4, 0.4), 1, 1, own))).toEqual(new Set([0]));
+    expect(new Set(walk(climate(0.9, 0.4, 0.4), 1, 1, own))).toEqual(new Set([1, 2]));
+    // It is being made into something else: she walks about again.
+    const turning = own.map((zone) =>
+      zone.id === 0 ? { ...zone, turning: 'rest' as const } : zone,
+    );
+    expect(new Set(walk(climate(0.4, 0.4, 0.4), 1, 1, turning))).toEqual(new Set([0, 1, 2]));
+    const waste = ZONES.map((zone) =>
+      zone.id === 0 ? { ...zone, purpose: 'waste' as const } : zone,
+    );
+    expect(new Set(walk(climate(0.4, 0.4, 0.4), 1, 1, waste))).toEqual(new Set([1, 2]));
   });
 
   it('goes with the young rescued, and winters with the colony', () => {

@@ -1,7 +1,7 @@
 import type { Colony } from '../colony/Colony';
 import { drawRng } from '../core/drawRng';
 import { type BioMs, MS_PER_HOUR } from '../core/units';
-import { keepsBrood, type Zone } from '../world/Zone';
+import { keepsBrood, serves, type Zone } from '../world/Zone';
 import type { ClimateNow, Rule, RuleContext } from './Rule';
 
 /** How the queen walks about (content/balance/queen.ts). */
@@ -16,7 +16,8 @@ const ROAM_SALT = 0x51ee7;
 /**
  * The queen walks from chamber to chamber (M8-21, ADR-0165), brood chambers more often, and
  * never stays in a waterlogged one while there is a drier. While the young are rescued she goes
- * with them; in winter she keeps to the colony's winter chamber.
+ * with them; in winter she keeps to the colony's winter chamber. With a chamber of her own (M8-24,
+ * ADR-0183) she stays in that, unless it is waterlogged. She goes among the waste last.
  *
  * Which chamber is hers depends only on the seed, the slot of the biological time and which
  * chambers are dry, so nothing more is saved, and it is the same live and away: every slot draws
@@ -64,9 +65,17 @@ export class QueenRoaming implements Rule {
     for (let z = 0; z < this.#zones.length; z++) {
       if (moistureOf(climate, z) < moistureOf(climate, driest)) driest = z;
       if (!this.#dry(climate, z, now)) continue;
-      if (first < 0 || (this.#rank[z] ?? 0) < (this.#rank[first] ?? 0)) first = z;
+      if (first < 0 || this.#before(z, first)) first = z;
     }
     return first < 0 ? driest : first;
+  }
+
+  /** Whether she would rather be in chamber `a` than in `b`: her own, then the slot's order. */
+  #before(a: number, b: number): boolean {
+    const liking = likes(this.#zones[a]);
+    const other = likes(this.#zones[b]);
+    if (liking !== other) return liking > other;
+    return (this.#rank[a] ?? 0) < (this.#rank[b] ?? 0);
   }
 
   /** Dry enough to stay in; to enter, by a margin, so she does not go to and fro at the edge. */
@@ -87,6 +96,12 @@ export class QueenRoaming implements Rule {
       this.#rank[z] = -Math.log(1 - rng.float()) / weight;
     }
   }
+}
+
+/** Her own chamber before any other, the waste's after them all. */
+function likes(zone: Zone | undefined): number {
+  if (!zone || zone.purpose === 'waste') return 0;
+  return serves(zone, 'queen') ? 2 : 1;
 }
 
 /** Where she is called: the rescue's chamber, else the winter's; −1 without either. */

@@ -39,6 +39,8 @@ export const HU_RESCUE = {
     wintering: 'a legmélyebb kamrába, a telelőkamrába',
     treasury: 'a legmélyebb kamrába, a kincskamrába',
     rest: 'a legmélyebb kamrába, a pihenőkamrába',
+    queen: 'a legmélyebb kamrába, a királynőkamrába',
+    waste: 'a legmélyebb kamrába, a hulladékkamrába',
     founding: 'az alapítókamrába',
   },
   stopHint: 'A fiókák visszakerülnek a helyükre, és a hangyák visszatérnek a munkájukhoz (M).',

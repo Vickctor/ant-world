@@ -730,6 +730,8 @@ export const hu = {
       wintering: 'a telelőkamrában',
       treasury: 'a kincskamrában',
       rest: 'a pihenőkamrában',
+      queen: 'a királynőkamrában',
+      waste: 'a hulladékkamrában',
       founding: 'az alapítókamrában',
     },
   },
@@ -833,6 +835,8 @@ export const hu = {
         wintering: '{count} telelőkamra',
         treasury: '{count} kincskamra',
         rest: '{count} pihenőkamra',
+        queen: '{count} királynőkamra',
+        waste: '{count} hulladékkamra',
         plain: '{count} kijelölt hely',
       },
       soil: 'Az ásók {soil} mm³ földet hordtak ki a kupacra.',
@@ -1078,6 +1082,8 @@ export const hu = {
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
         rest: 'Pihenőkamra',
+        queen: 'Királynőkamra',
+        waste: 'Hulladékkamra',
         entrance: 'Második bejárat',
       },
       about: {
@@ -1085,6 +1091,10 @@ export const hu = {
         store: 'Ide hordják a begyűjtött élelmet.',
         wintering: 'Télen ide húzódik a kolónia, mélyen, a fagy alá.',
         rest: 'Ide húzódnak a dolgozók, akiknek nincs dolguk. Sokkal több hangyának ad helyet, mint a többi kamra.',
+        queen:
+          'A királynő itt marad, és nem jár kamráról kamrára. Mélyre érdemes ásni, ahová az esővíz nem ér le.',
+        waste:
+          'Ide hordják a hulladékot az élelem mellől, így a hulladéktól nem penészedik az élelem. Csak a Föld alatti szemétlerakó fejlesztés után jelölhető ki.',
         treasury:
           'Ide hordják az osztagok a ritka anyagokat: gyantát, fenyőtűt, ibolyamagot és csillogó kitint. Csak a Kincskamra fejlesztés után jelölhető ki.',
         entrance: 'Új kijárat az erdőbe: a hangyák azon járnak, amelyiken rövidebb az útjuk.',
@@ -1099,6 +1109,8 @@ export const hu = {
         wintering: 'Telelőkamra',
         treasury: 'Kincskamra',
         rest: 'Pihenőkamra',
+        queen: 'Királynőkamra',
+        waste: 'Hulladékkamra',
         plain: 'Kijelölt hely',
         entrance: 'Második bejárat',
         sunChamber: 'Napkamra (fejlesztés)',

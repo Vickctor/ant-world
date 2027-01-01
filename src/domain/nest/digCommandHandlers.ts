@@ -3,6 +3,7 @@ import type { CommandHandlers } from '../sim/CommandHandler';
 import type { SimState } from '../sim/SimState';
 import type { EntranceMound } from '../world/EntranceMound';
 import { CHAMBER_PURPOSES } from '../world/Zone';
+import { isLocked } from './chamberLock';
 import type { NestArchitect } from './NestArchitect';
 import { isSunBox } from './SunChamber';
 
@@ -117,9 +118,7 @@ function chamberHandler(architect: NestArchitect | null): CommandHandlers['MarkC
       const { purpose, x, y } = command;
       if (!CHAMBER_PURPOSES.includes(purpose)) return 'invalid-value';
       if (!Number.isInteger(x) || !Number.isInteger(y)) return 'invalid-value';
-      // The treasury waits for its upgrade (M5-05a).
-      if (purpose === 'treasury' && !(state.colony?.projects.level('treasury') ?? 0))
-        return 'locked';
+      if (isLocked(purpose, state.colony?.projects)) return 'locked';
       const { digging, zones } = state;
       if (!architect || !digging || !zones) return 'no-change';
       return architect.check(digging, zones, purpose, x, y);

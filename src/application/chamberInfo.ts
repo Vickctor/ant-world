@@ -64,6 +64,8 @@ export interface ChamberInfo {
   readonly stuck: boolean;
   /** How many ants a rest chamber gives room for (M8-23); null in every other. */
   readonly restRoom: number | null;
+  /** What lies in a waste chamber (M8-24), mg; null elsewhere. */
+  readonly wasteMg: number | null;
   /** The soil's moisture, 0 … 1; null where it is not followed. */
   readonly moisture: number | null;
   readonly tempC: number | null;

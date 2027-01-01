@@ -45,6 +45,8 @@ export interface NestChamber {
   readonly queen: boolean;
   /** How many ants a rest chamber gives room for (M8-23); null in every other. */
   readonly restRoom: number | null;
+  /** What lies in a waste chamber (M8-24), mg; null in every other. */
+  readonly wasteMg: number | null;
 }
 
 /** The chambers of one kind, the shallowest first. */
@@ -73,8 +75,8 @@ export interface NestAdvice {
 
 /** The order the kinds of chamber are listed in. */
 const KINDS: readonly NestChamberKind[] = [
-  ...(['founding', 'brood', 'sun', 'store'] as const),
-  ...(['rest', 'wintering', 'treasury', 'hollow'] as const),
+  ...(['founding', 'queen', 'brood', 'sun', 'store'] as const),
+  ...(['rest', 'wintering', 'treasury', 'waste', 'hollow'] as const),
 ];
 
 /** `plenty`: the colony thrives on so much of it, a full store is no trouble (M8-25). */
@@ -172,10 +174,10 @@ function chamberOf(
   materials: NestGauge | null,
   whole: readonly NestGauge[],
 ): NestChamber {
-  const { id, x, y, radiusX, radiusY, queen, restRoom } = chamber;
+  const { id, x, y, radiusX, radiusY, queen, restRoom, wasteMg } = chamber;
   const gauges = gaugesOf(chamber, materials, whole);
   return {
-    ...{ id, x, y, radiusX, radiusY, queen, restRoom, gauges },
+    ...{ id, x, y, radiusX, radiusY, queen, restRoom, wasteMg, gauges },
     kind: chamber.sunny ? 'sun' : chamber.use,
     depthCm: Math.round(chamber.depthMm / 10),
     state: fullest(gauges),

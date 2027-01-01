@@ -558,9 +558,9 @@ describe('golden saves', () => {
       );
       const stores = expected.colony.stores;
       expect(colony?.stores).toEqual(stores ? { water: null, ...stores } : null);
-      // Before schema 63 (M10-03) none of it was mould.
+      // Before schema 63 (M10-03) none of it was mould, before 83 (M8-24) none lay apart.
       const waste = expected.colony.waste;
-      expect(colony?.waste).toEqual(waste ? { mouldMg: 0, ...waste } : null);
+      expect(colony?.waste).toEqual(waste ? { mouldMg: 0, apartMg: 0, ...waste } : null);
       expect(colony?.treasury).toEqual(
         // Before schema 54 (M5-05b) there was no chitin.
         { resin: 0, needles: 0, violetSeed: 0, chitin: 0, ...expected.colony.treasury },

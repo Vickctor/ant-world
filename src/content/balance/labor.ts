@@ -155,6 +155,8 @@ export const LABOR_BALANCE = {
         wintering: [5, 2],
         treasury: [4, 2],
         rest: [7, 3],
+        queen: [5, 3],
+        waste: [5, 2],
       },
       wallVoxels: 2,
       maxStoneShare: 0.25,

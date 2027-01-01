@@ -30,11 +30,16 @@ export function InfoCard({ label, testId, data, title, onClose, children }: Info
       >
         ×
       </button>
-      <h2 className={styles.name}>{title}</h2>
+      <h2 className={styles.name} ref={toTop}>
+        {title}
+      </h2>
       {children}
     </section>
   );
 }
+
+/** What scrolls round the card may still be where the one before it was read. */
+const toTop = (title: HTMLElement | null) => title?.scrollIntoView?.({ block: 'nearest' });
 
 export interface FactProps {
   readonly name: string;

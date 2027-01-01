@@ -18,7 +18,7 @@ const chamber = (id: number, x: number, changes: Partial<ChamberInfo> = {}): Cha
   queen: false,
   young: null,
   food: null,
-  ...{ plan: null, turning: null, turns: [], stuck: false, restRoom: null },
+  ...{ plan: null, turning: null, turns: [], stuck: false, wasteMg: null, restRoom: null },
   moisture: 0.404,
   tempC: 23,
   state: 'ok',

@@ -14,6 +14,8 @@ export const HU_GROWTH = {
     wintering: 'telelőkamra',
     treasury: 'kincseskamra',
     rest: 'pihenőkamra',
+    queen: 'királynőkamra',
+    waste: 'hulladékkamra',
     guards: 'őr az Őrség sorban',
     grounds: 'a gyűjtők a fészektől távolabbi területre járnak',
     points: 'fejlesztési pont',

@@ -34,6 +34,8 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
   const kind = card.sunny ? 'sun' : card.use;
   return (
     <InfoCard
+      // Another chamber's card begins at its top.
+      key={card.id}
       label={t('chamber.label')}
       testId="chamber-card"
       data={{ 'data-use': kind, 'data-state': card.state }}
@@ -63,6 +65,12 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
             value={t('chamber.ants', { count: formatInteger(card.restRoom) })}
           />
         )}
+        {card.wasteMg !== null && (
+          <Fact
+            name={t('chamber.waste')}
+            value={t('chamber.materialMg', { mg: formatDecimal(card.wasteMg) })}
+          />
+        )}
       </dl>
       {card.winter && card.winter.ants > card.winter.room && (
         <p className={styles.state} data-testid="chamber-card-winter-crowded">
@@ -70,7 +78,7 @@ export function ChamberCard({ card: source, controller }: ChamberCardProps) {
         </p>
       )}
       <StoreKeepsPick card={card} controller={controller} />
-      <ChamberTurnPick key={card.id} card={card} controller={controller} />
+      <ChamberTurnPick card={card} controller={controller} />
       {card.pickable && <WinterPick chosen={card.chosen} controller={controller} />}
       <State card={card} />
       <Surroundings card={card} />

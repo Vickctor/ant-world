@@ -182,6 +182,8 @@ export interface WasteInfo {
   readonly middenMg: number;
   /** The mouldy part of what lies in the nest (M10-03). */
   readonly mouldMg: number;
+  /** What of it lies in the waste chambers (M8-24). */
+  readonly apartMg: number;
 }
 
 /** Serializable read requests, so the simulation can later move to a worker unchanged. */

@@ -60,6 +60,8 @@ export interface ChamberCardModel {
   readonly stuck: boolean;
   /** How many ants a rest chamber gives room for; null elsewhere. */
   readonly restRoom: number | null;
+  /** What lies in a waste chamber; null elsewhere. */
+  readonly wasteMg: number | null;
   readonly moisturePercent: number | null;
   readonly tempC: number | null;
   /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
@@ -150,7 +152,7 @@ function cardOf(
   mould: MouldCause | null,
 ): ChamberCardModel {
   const { id, use, sunny, queen, state, young, food, moisture, tempC, winter } = chamber;
-  const { chosen, pickable, turning, turns, stuck, restRoom } = chamber;
+  const { chosen, pickable, turning, turns, stuck, restRoom, wasteMg } = chamber;
   return {
     id,
     use,
@@ -169,6 +171,7 @@ function cardOf(
     },
     plan: chamber.plan,
     ...{ turning, turns, stuck, restRoom },
+    wasteMg: wasteMg === null ? null : Math.round(wasteMg * 10) / 10,
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
     winter,

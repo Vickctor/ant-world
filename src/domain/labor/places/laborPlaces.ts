@@ -13,7 +13,7 @@ import { depthToY } from '../../soil/NestBlueprint';
 import type { VoxelGrid } from '../../soil/VoxelGrid';
 import type { GardenGround } from '../../world/GardenGround';
 import type { SurfaceNav } from '../../world/SurfaceNav';
-import { keepsBrood, serves, takesStores, type Zone } from '../../world/Zone';
+import { type ChamberPurpose, keepsBrood, serves, takesStores, type Zone } from '../../world/Zone';
 import type { BroodPlaces, LaborPlaces, MiddenPlaces, PlantPlaces } from '../brain/LaborPlaces';
 
 /** What the places are worked out from. */
@@ -33,6 +33,8 @@ export interface GrowingPlaces {
   readonly store: number[];
   /** The rest chambers' floors (M8-23). */
   readonly rest: number[];
+  /** The waste chambers' floors (M8-24). */
+  readonly waste: number[];
   /** The store chambers' floors by Zone.id, null for the others (M3-02c). */
   readonly pantries: (readonly number[] | null)[];
   readonly brood: (BroodPlaces | null)[];
@@ -55,6 +57,8 @@ export function colonyPlaces(
   const { nest: grid, colony, zones } = input;
   const home = homeSpots(input, nest);
   const spotsOf = (zone: Zone | null | undefined) => (zone ? zoneSpots(nest, grid, zone) : home);
+  const floorsFor = (purpose: ChamberPurpose) =>
+    zones.flatMap((zone) => (serves(zone, purpose) ? zoneSpots(nest, grid, zone) : []));
   const queen = colony.queen;
   const { x: ex, z: ez } = input.ground.blueprint.entrance;
   // From the seed alone, not the game's streams: the same garden every time it loads.
@@ -75,7 +79,8 @@ export function colonyPlaces(
   return {
     home,
     store: storeSpots(nest, grid, zones, home),
-    rest: zones.flatMap((zone) => (serves(zone, 'rest') ? zoneSpots(nest, grid, zone) : [])),
+    rest: floorsFor('rest'),
+    waste: floorsFor('waste'),
     pantries: zones.map((zone) => (takesStores(zone) ? zoneSpots(nest, grid, zone) : null)),
     queen: spotsOf(queen ? zones.find((z) => z.id === queen.chamber) : null),
     patrol,
