@@ -76,8 +76,9 @@ export const LIZARD_STONES = { leastMm: 14, withinMm: 300 } as const;
  */
 export const ROAM_BALANCE = {
   hedgehog: {
-    slotMs: 60 * MS_PER_MINUTE,
-    chance: 0.35,
+    // A few minutes of watching at night should bring one (MV-06b).
+    slotMs: 12 * MS_PER_MINUTE,
+    chance: 0.45,
     hoursMin: [21 * 60, 5 * 60],
     yearDays: [85, 315],
     fromMm: 2_000,
@@ -87,7 +88,8 @@ export const ROAM_BALANCE = {
     mmPerS: 95,
     searchMs: [6_000, 10_000],
     sitMs: [1_500, 3_000],
-    leaves: { kind: 'insect', chance: 0.2, share: 0.5 },
+    // Comes often, so it leaves seldom: one insect in some six hours of the night.
+    leaves: { kind: 'insect', chance: 0.03, share: 0.5 },
     scares: { nearMm: 130, forMs: 4 * MS_PER_MINUTE },
   },
   squirrel: {

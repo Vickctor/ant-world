@@ -9,7 +9,7 @@ A tulajdonos szerint az erdőben kevés a mozgás: a lepke, a katica és a csiga
 
 ## Döntés
 
-Új mérföldkő: **MV – Eleven erdő**, még az MVP-ben. A sorrend: **MV → M8-17 → M11-01 – M11-04 → M6 → M11-05, M11-06.** Ez módosítja az [ADR-0126](0126-naszrepules-a-vegen.md) sorrendjét: a nászrepülés a legutolsó játéktartalom, csak a kiegyensúlyozás és az átvétel követi, mert azok a nászrepülésig játsszák végig a játékot.
+Új mérföldkő: **MV – Eleven erdő**, még az MVP-ben. A sorrend: **MV → M8-17 (2027-01-01-jén elvetve) → M11-01 – M11-04 → M6 → M11-05, M11-06.** Ez módosítja az [ADR-0126](0126-naszrepules-a-vegen.md) sorrendjét: a nászrepülés a legutolsó játéktartalom, csak a kiegyensúlyozás és az átvétel követi, mert azok a nászrepülésig játsszák végig a játékot.
 
 A tulajdonos döntései:
 

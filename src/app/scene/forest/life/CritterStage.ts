@@ -7,6 +7,7 @@ import type { Glimpses } from '../../watch/Glimpses';
 import type { Critter } from './Critter';
 import type { CritterPose } from './CritterPose';
 import { CRITTERS, type CritterKind, TRAITS } from './critterKinds';
+import type { Home } from './homes';
 import { noise } from './noise';
 import { SHAPE_OF } from './shapeOf';
 
@@ -22,6 +23,9 @@ const WINGS = [
   [0.72, 0.24, 0.04],
 ] as const;
 const CLEAR = [1, 1, 1] as const;
+/** The female firefly looks like a small pale woodlouse. */
+const CALLER_SIZE = 0.7;
+const PALE = [1.7, 1.5, 1.1] as const;
 /** A fly is so many times a midge. */
 const FLY_SIZE = 2;
 /** How far a firefly's shine reaches (mm). */
@@ -33,7 +37,8 @@ export class CritterStage {
   /** Where they are now, as cylinders a click finds (uprightPick.ts), in `#drawn`'s order. */
   readonly cylinders = new Float64Array(FOUND * UPRIGHT_FLOATS);
   readonly #crowds: Readonly<Record<CritterKind, CritterCrowd>>;
-  readonly #glow = new GlowView(TRAITS.firefly.capacity);
+  /** The males' lights and the females'. */
+  readonly #glow = new GlowView(TRAITS.firefly.capacity * 2);
   readonly #drawn: Critter[] = [];
 
   constructor(veil: GroundVeil | null) {
@@ -68,6 +73,13 @@ export class CritterStage {
   putFly({ x, y, z, yaw, wings }: CritterPose): void {
     const at = this.#crowds.midges.add(x, y, z, yaw, FLY_SIZE, wings);
     if (at >= 0) this.#crowds.midges.tint(at, CLEAR);
+  }
+
+  /** The wingless female firefly in the grass, glowing. */
+  putCaller({ x, y, z, seed }: Home, glow: number): void {
+    const at = this.#crowds.woodlice.add(x, y + 1, z, noise(seed, 9) * 6.3, CALLER_SIZE, 0);
+    if (at >= 0) this.#crowds.woodlice.tint(at, PALE);
+    this.#glow.add(x, y + 4, z, SHINE_MM, glow);
   }
 
   /** …and a click finds it round (x, z), from `y` up. */

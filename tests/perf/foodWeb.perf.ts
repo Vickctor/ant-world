@@ -131,6 +131,18 @@ test('a dragonfly and its fly', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('a pair of fireflies', async ({ page }) => {
+  await setClock(page, 22);
+  const errors = await open(page);
+  await click(page, 'debug-time-midnight');
+  const from = Date.now();
+  await record(page, 30, 20);
+  await noted(page, 'fireflyPair', 170_000);
+  process.stdout.write(`the pair after ${Math.round((Date.now() - from) / 1_000)} s\n`);
+  await develop(page, 'fireflies');
+  expect(errors).toEqual([]);
+});
+
 test('the robin and its caterpillar', async ({ page }) => {
   const errors = await open(page);
   await expect(async () => {

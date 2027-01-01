@@ -85,6 +85,21 @@ export const SCENE_ART: Readonly<Record<Scene, ReactNode>> = {
       <ellipse cx="67" cy="17" rx="4" ry="2" fill="#3a3128" />
     </>
   ),
+  fireflyPair: (
+    <>
+      {GROUND}
+      {at(SMALL_ART.firefly, 42, -4, 0.8)}
+      <circle cx="18" cy="30" r="9" fill="#d8ee6a" opacity="0.45" />
+      <circle cx="18" cy="31" r="5" fill="#ecf98f" />
+      <path d="M9 32c4-4 13-4 18 0-4 3-14 3-18 0z" fill="#8a7452" />
+      <path
+        d="M4 35c0-8 1-12 4-16M32 35c0-7-1-10-3-13"
+        stroke="#6f8f3a"
+        strokeWidth="1.6"
+        fill="none"
+      />
+    </>
+  ),
   toadStrike: (
     <>
       {GROUND}
