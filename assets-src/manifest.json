@@ -4,7 +4,7 @@
     "ant_queen": {
       "recipe": "recipes/ant_queen.py",
       "mode": "generated",
-      "sourceHash": "76c11357e87de6574b2ceb55aad4cd8204095f5e173959ca535eb8b4b7962280",
+      "sourceHash": "ef724779bbd3ec130ed3bd8ab615b1dad05254cf78df376ae76c59c7637414ff",
       "outputs": {
         "model": "raw/ant_queen.glb",
         "preview": "previews/ant_queen.png"
@@ -125,7 +125,7 @@
     "ant_worker": {
       "recipe": "recipes/ant_worker.py",
       "mode": "generated",
-      "sourceHash": "9158ddfa87a1bad74b71726a9ee58eb9cae41df39b5b007d38acb8b3d44b6c15",
+      "sourceHash": "fa22538228192608e2223aaa53892214f10ad3045ba8f2fb0faa893355b03c82",
       "outputs": {
         "model": "raw/ant_worker.glb",
         "preview": "previews/ant_worker.png"
@@ -230,6 +230,13 @@
               "loop": true,
               "minFeetDown": 6,
               "footSlip": 0
+            },
+            "fight": {
+              "frames": 60,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 6,
+              "footSlip": 0
             }
           },
           "strideLength": 2.259,
@@ -253,7 +260,7 @@
     "brood": {
       "recipe": "recipes/brood.py",
       "mode": "generated",
-      "sourceHash": "d52b960d3e324dacef1ee35f8b5f72ce7fe8fabc3a238122059796e33514ed8c",
+      "sourceHash": "650d71c190d76eab8023a765fd54f857f0cc7742e569481704801812fa684254",
       "outputs": {
         "model": "raw/brood.glb",
         "preview": "previews/brood.png"
@@ -294,7 +301,7 @@
     "forest_bushes": {
       "recipe": "recipes/forest_bushes.py",
       "mode": "generated",
-      "sourceHash": "bf5a2ddcc3e5b4dc0a4bd7622412432b9192b3cecae98a61d5db66f0fbe5e73e",
+      "sourceHash": "276d0ac4b1bf0ae6c59b08672a7036d647b50c908f53df0c6737fcfa10c0275f",
       "outputs": {
         "model": "raw/forest_bushes.glb",
         "preview": "previews/forest_bushes.png"
@@ -355,7 +362,7 @@
     "forest_deadwood": {
       "recipe": "recipes/forest_deadwood.py",
       "mode": "generated",
-      "sourceHash": "6f254467ea29cbfb7470c69c99c72da7749135222f9ac365b6662a9485a781f3",
+      "sourceHash": "2caf625b8c34453d0f93d88a95d4e2a2d028c11bd99baf57518c0ffe2f2f5b1c",
       "outputs": {
         "model": "raw/forest_deadwood.glb",
         "preview": "previews/forest_deadwood.png"
@@ -416,7 +423,7 @@
     "forest_litter": {
       "recipe": "recipes/forest_litter.py",
       "mode": "generated",
-      "sourceHash": "af93e3f8cd121e967fddd40f772400695cecf1fcae8e65f7674a0407364c5fee",
+      "sourceHash": "ff811956e2057d3947da72b791db10523627c12c323f25d262c6e8d2a853a608",
       "outputs": {
         "model": "raw/forest_litter.glb",
         "preview": "previews/forest_litter.png"
@@ -477,7 +484,7 @@
     "forest_saplings": {
       "recipe": "recipes/forest_saplings.py",
       "mode": "generated",
-      "sourceHash": "4e20d4e9b81ef588ef6a670dfdc98b6caa8b464ed61be729bbfc5b593ef1e91b",
+      "sourceHash": "673b725abffc37150d2fefacb2b759ab9c96e7b888153af615cde2ba566ab848",
       "outputs": {
         "model": "raw/forest_saplings.glb",
         "preview": "previews/forest_saplings.png"
@@ -528,7 +535,7 @@
     "forest_trees": {
       "recipe": "recipes/forest_trees.py",
       "mode": "generated",
-      "sourceHash": "3e64cb47aa0447eb567f838d068578e6d35a000db6768dbb44a6976d8156b0aa",
+      "sourceHash": "9970363bc921bacd498d6192c710eff270d6d3f55a245baa9fdbe0e2d2613884",
       "outputs": {
         "model": "raw/forest_trees.glb",
         "preview": "previews/forest_trees.png"
@@ -579,7 +586,7 @@
     "fruit": {
       "recipe": "recipes/fruit.py",
       "mode": "generated",
-      "sourceHash": "22c4c99ed2079a6c12b2d2a48c8cbd474d60528fe7a7cccda2756e8d5906769f",
+      "sourceHash": "8f354e38b770a1a8ab39246d6c78df7acea456d948d4be42c7ef66af25d14f67",
       "outputs": {
         "model": "raw/fruit.glb",
         "preview": "previews/fruit.png"
@@ -680,7 +687,7 @@
     "garden_props": {
       "recipe": "recipes/garden_props.py",
       "mode": "generated",
-      "sourceHash": "f5e772c5d78b067b2f16dae48e2735fd2e21bec7d1ed6bea73be87e7aeb140a4",
+      "sourceHash": "354081c76091da616c7e825369910c11bd007b2fd722d597441a82fab1e44760",
       "outputs": {
         "model": "raw/garden_props.glb",
         "preview": "previews/garden_props.png"
@@ -771,7 +778,7 @@
     "palette": {
       "recipe": "recipes/palette.py",
       "mode": "generated",
-      "sourceHash": "76d4b798466790368cb51919089a8d8c294863dd55a5d1d206773bcb9880cf64",
+      "sourceHash": "9c617043b5a40fa3c9ee87df394ee2184b16dab3fa34ab545e5e5523f73c3580",
       "outputs": {
         "texture:palette": "raw/palette.png"
       },
@@ -786,7 +793,7 @@
     "prey_beetle": {
       "recipe": "recipes/prey_beetle.py",
       "mode": "generated",
-      "sourceHash": "bc54ad9f98956e13fcae1ce7d7febdca8e844f38917d448ee5b329e3d0de8220",
+      "sourceHash": "f9659942d04824cdfc0f756c8452d74bf6446adb16d17dc551534b8c1b338273",
       "outputs": {
         "model": "raw/prey_beetle.glb",
         "preview": "previews/prey_beetle.png"
@@ -842,6 +849,13 @@
               "loop": true,
               "minFeetDown": 3,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0.00454
             }
           },
           "strideLength": 2.7714,
@@ -865,7 +879,7 @@
     "prey_carabus": {
       "recipe": "recipes/prey_carabus.py",
       "mode": "generated",
-      "sourceHash": "bdc6a77137a0922eb4f8584c2f17672a61477fd0d7bff941845f7e6f19dcf8d3",
+      "sourceHash": "347eefd3dc11f6239fb9fa17bc3f3bc729c9fa52f53537a497f9b523dec6e746",
       "outputs": {
         "model": "raw/prey_carabus.glb",
         "preview": "previews/prey_carabus.png"
@@ -921,6 +935,13 @@
               "loop": true,
               "minFeetDown": 3,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0
             }
           },
           "strideLength": 4.4454,
@@ -944,7 +965,7 @@
     "prey_caterpillar": {
       "recipe": "recipes/prey_caterpillar.py",
       "mode": "generated",
-      "sourceHash": "69d3963d8343cb4450cec41977b75dde4facbeba360aa647b3496e8ecb86345a",
+      "sourceHash": "ec7ccc49ebd8906d5d5efc570b1b7a9de7369c30b6ef1ec7025d6def247a9daf",
       "outputs": {
         "model": "raw/prey_caterpillar.glb",
         "preview": "previews/prey_caterpillar.png"
@@ -990,6 +1011,13 @@
               "loop": true,
               "minFeetDown": 10,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 4,
+              "footSlip": 0
             }
           },
           "strideLength": 1.0596,
@@ -1017,7 +1045,7 @@
     "prey_dead": {
       "recipe": "recipes/prey_dead.py",
       "mode": "generated",
-      "sourceHash": "1ac72d2bdb0db88eb6b70c393172485c5a4f1fb3201365e696c41de1ab8de151",
+      "sourceHash": "926d269f8cdedbef5bbbecb98f7ee068c56e27d9a0a68b941fc0b4070bc26d56",
       "outputs": {
         "model": "raw/prey_dead.glb",
         "preview": "previews/prey_dead.png"
@@ -1078,7 +1106,7 @@
     "prey_elater": {
       "recipe": "recipes/prey_elater.py",
       "mode": "generated",
-      "sourceHash": "dc03fb1b79b048c3ab47c00723d13167453238edfce36609583e6e96e6bc10f6",
+      "sourceHash": "36f936d2ac6c6807f065e8885e9402eb90e029f834f47e556eade496fad28df7",
       "outputs": {
         "model": "raw/prey_elater.glb",
         "preview": "previews/prey_elater.png"
@@ -1134,6 +1162,13 @@
               "loop": true,
               "minFeetDown": 3,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0.00704
             }
           },
           "strideLength": 2.4864,
@@ -1157,7 +1192,7 @@
     "prey_grub": {
       "recipe": "recipes/prey_grub.py",
       "mode": "generated",
-      "sourceHash": "5e43a3b23a968a07fbee187de8aa41fbcf8e463bf2f5ef1ce6f2590a68819307",
+      "sourceHash": "6fac7aaf6a70faa6637994023f69981d5143404c5da7d34cf93b053c92e36b7c",
       "outputs": {
         "model": "raw/prey_grub.glb",
         "preview": "previews/prey_grub.png"
@@ -1203,6 +1238,13 @@
               "loop": true,
               "minFeetDown": 10,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 4,
+              "footSlip": 0
             }
           },
           "strideLength": 0.7742,
@@ -1230,7 +1272,7 @@
     "prey_larva": {
       "recipe": "recipes/prey_larva.py",
       "mode": "generated",
-      "sourceHash": "41a305527b66740974dde1c4ee5c7f584365788dd7471591efd131740f4882f1",
+      "sourceHash": "02caf9c0ddfa21a33ffe7a7fe11408711fc44428a35926d12f4f22d7b2923505",
       "outputs": {
         "model": "raw/prey_larva.glb",
         "preview": "previews/prey_larva.png"
@@ -1293,6 +1335,13 @@
               "loop": true,
               "minFeetDown": 6,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0.01005
             }
           },
           "strideLength": 1.9152,
@@ -1316,7 +1365,7 @@
     "prey_nymph": {
       "recipe": "recipes/prey_nymph.py",
       "mode": "generated",
-      "sourceHash": "ce0ae740614d709bb264b68cfe4af0e3d5e26526d7bc28ccd26b2535c3bf1e8a",
+      "sourceHash": "07f8bab63bd19cb99e7260fd5f913013e3fdd71ae8e5f908ef303732748e6728",
       "outputs": {
         "model": "raw/prey_nymph.glb",
         "preview": "previews/prey_nymph.png"
@@ -1372,6 +1421,13 @@
               "loop": true,
               "minFeetDown": 3,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 3,
+              "footSlip": 0.0067
             }
           },
           "strideLength": 1.7304,
@@ -1395,7 +1451,7 @@
     "prey_rare": {
       "recipe": "recipes/prey_rare.py",
       "mode": "generated",
-      "sourceHash": "b5b09d91283d172153251b165eb84e164d6c65cf76af634aa4f9b8154fa5caf7",
+      "sourceHash": "70f99e6cd2d8d31e491444e3a18b704302cd67e56a39919ce9dbe34d190918bc",
       "outputs": {
         "model": "raw/prey_rare.glb",
         "preview": "previews/prey_rare.png"
@@ -1446,7 +1502,7 @@
     "prey_spider": {
       "recipe": "recipes/prey_spider.py",
       "mode": "generated",
-      "sourceHash": "a86408bd384cdf84b55c6a8ccbdcade80d8fd589c38b4ce84818f988b02013ea",
+      "sourceHash": "3118eb0d70fd462835fb2fa8171841a6e4c75ccf0812c6cec19aa12295d03613",
       "outputs": {
         "model": "raw/prey_spider.glb",
         "preview": "previews/prey_spider.png"
@@ -1509,6 +1565,13 @@
               "loop": true,
               "minFeetDown": 8,
               "footSlip": 0
+            },
+            "struggle": {
+              "frames": 54,
+              "fps": 30,
+              "loop": true,
+              "minFeetDown": 4,
+              "footSlip": 0.00454
             }
           },
           "strideLength": 3.441,
@@ -1534,7 +1597,7 @@
     "props": {
       "recipe": "recipes/props.py",
       "mode": "generated",
-      "sourceHash": "5b217712fb9be6c99335da42fe34edb3985770245fcd073ef92bc992cbd2f0dd",
+      "sourceHash": "27f10912053dddda9aa60fa77bb4e674dc1cfbe1e49f7d1b4e93f5795d0f9275",
       "outputs": {
         "model": "raw/props.glb",
         "preview": "previews/props.png"

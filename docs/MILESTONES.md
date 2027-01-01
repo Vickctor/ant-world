@@ -1117,6 +1117,10 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-25 Cukorbőség** · `m8-25-sugar-plenty` ([ADR-0172](adr/0172-cukorboseg.md))
   - A fölös cukor hasznot hajt: több pete, gyorsabb fejlesztés. A tele cukorkamra zöld, és csak valódi helyhiánynál jön új kamra javaslata.
   - Kipróbálás: `/?debug&nest=ready&ants=150`, majd a „Fészek” lap és a készletkamra kártyája.
+- [x] **M8-26 Vergődő zsákmány, rángatott falat** · `m8-26-struggle` ([ADR-0178](adr/0178-vergodo-zsakmany.md))
+  - A harcoló hangyák cibálják, harapják és savval fecskendezik a rovart, az pedig rohamokban vergődik, kifulladva egyre ritkábban; elejtve még rángatózik egy kicsit.
+  - A könnyű falat megmozdul, ahogy a hangyák tépik. A tetem úgy marad fekve, ahogy a rovar állt.
+  - Kipróbálás: `/?debug&nest=ready&ants=120`, hívj egy hernyót a debug-panelen, küldj rá 12 hangyát, és nézd közelről.
 - [x] **M8-27 Egyértelmű panelek** · `m8-27-clear-panels` ([ADR-0179](adr/0179-egyertelmu-panelek.md))
   - Az ételnek egy százaléka van, a fészekben mg áll; csak a valóban elkezdhető fejlesztés „Elkezdhető”; az őrhely is számít a két csoportos küldetésbe; a farkaspók körül piros gyűrű van.
   - Kipróbálás: két őrhelyet jelölsz, és nézed a küldetést; megnyitod a „Fejlesztések” oldalt, majd a jobb felső „Bezárás” gombbal kilépsz.

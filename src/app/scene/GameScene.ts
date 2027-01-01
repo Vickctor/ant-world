@@ -119,7 +119,7 @@ export class GameScene {
     this.#crowdsIn = { garden: [this.#surfaceAnts], slice: [this.#sliceAnts, this.#sliceQueen] };
     this.root = new SceneRoot(GARDEN_HAZE, frameNow);
     this.#garden = new GardenLayer(ground, loader, this.#surfaceAnts, {
-      ...quality,
+      ...{ ...quality, ants, prey: prey?.snapshots },
       haze: [GARDEN_HAZE.r, GARDEN_HAZE.g, GARDEN_HAZE.b],
     });
     this.#prey = prey

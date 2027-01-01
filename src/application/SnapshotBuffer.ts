@@ -13,13 +13,16 @@ export {
   ANT_CLIP_CARRY_WALK,
   ANT_CLIP_DRINK,
   ANT_CLIP_FEED,
+  ANT_CLIP_FIGHT,
   ANT_CLIP_IDLE,
+  ANT_CLIP_STRUGGLE,
   ANT_CLIP_TEND,
   ANT_CLIP_WALK,
   ANT_CLIPS,
   SNAPSHOT_POSE_FLOATS,
   SNAPSHOT_VISUAL_BYTES,
 } from '@domain/sim/RenderSnapshot';
+export { REGION_SURFACE } from '@domain/world/Region';
 
 /**
  * The last two render snapshots (docs/ARCHITECTURE.md "Pillanatkép"). Two buffers swap

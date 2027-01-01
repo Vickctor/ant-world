@@ -1494,6 +1494,8 @@ export const hu = {
       curl: 'összegömbölyödik',
       bite: 'harap',
       drink: 'iszik',
+      fight: 'harcol',
+      struggle: 'vergődik',
     },
     items: 'Elemek',
     status: { placeholder: 'helyettesítő', ready: 'kész', failed: 'hiba, helyettesítő' },

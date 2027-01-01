@@ -134,7 +134,7 @@ A **csontozott modellekre** (lények, `kind: "creature"`) ezen felül:
 | --- | --- |
 | Csontváz | Egyetlen skin, pontosan a szerződés csontjaival (a lenti lista, a `src/view3d/crowd/antRig.ts` sorrendjében); a csontváz neve `<id>_rig` |
 | Részletességi szintek | Mindhárom szint ugyanahhoz a csontvázhoz kötött, egységnyi transzformációval; a LOD1 egyszerűbb, mint a LOD0, a LOD2, mint a LOD1 |
-| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03), a dolgozónál `bite` és `drink` is (M8-19, `ownClips`); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
+| Klipek | Kötelező: `idle`, `walk`, `carry_walk`, `feed`, `tend` (M1-07), `rest` (M1-12), `dead` (M2-03), a dolgozónál `bite`, `drink` (M8-19) és `fight` (M8-26) is (`ownClips`); az élő zsákmánynál csak amit csinál (`preyClips`: `idle`, `walk`, `struggle`, a katicalárvánál és a póknál `tend`, a hernyónál `curl`); 30 fps; az action 0..N képkockán, az utolsó kulcs egyezik az elsővel (1e-4-es tűrés a `.glb`-ben) |
 | Talajkontaktus | A csonttáblán lejátszva minden képkockán legalább három láb a földön, a talpcsúszás a lépéshossz 2%-a alatt; a talppontokat (`feet`) a manifest adja |
 | Manifest | Csontok, foglalatok, klipek (képkocka, fps, a mért legkevesebb talajon lévő láb és csúszás), lépéshossz, testhossz, talppontok, helyettesítő |
 
@@ -202,6 +202,8 @@ Az MR-03 óta ([ADR-0115](adr/0115-hangya-alakja-kodbol.md)) a hangya látható 
 | `tend` | 48 | Levéltetű fejése: csápdobolás a levéltetű potrohán |
 | `bite` | 72 | Csak a dolgozónál (M8-19): három harapás kinyíló rágóval, majd hátradőlés és fejrázás, ahogy a falatot letépi |
 | `drink` | 72 | Csak a dolgozónál (M8-19): lehajtott fej, szürcsölő bólintások, pumpáló potroh |
+| `fight` | 60 | Csak a dolgozónál (M8-26): kétszer hátrafeszül fejrázva, majd újra harap, és a potrohát maga alá hajlítja (savfecskendezés) |
+| `struggle` | 54 | Csak a zsákmánynál (M8-26, `anim/throes.py`): rúgó lábak és csavarodó test; a hernyónál és a pajornál szétcsapódó gyűrű |
 
 ### A járás generálása
 
