@@ -212,7 +212,7 @@ export class ForestLayer {
     this.#dress();
     this.#wood?.update(this.#nearMaterials?.wood ?? null);
     this.#plants?.update(this.#nearMaterials?.leaves ?? null, this.#season);
-    this.#far?.update(dt, camera, this.windSeconds, this.#farMaterials);
+    this.#far?.update(dt, camera, this.windSeconds, this.#farMaterials, focus ?? camera.position);
   }
 
   dispose(): void {

@@ -13,6 +13,8 @@ export interface GardenPickParts {
   readonly stalks: Pick<UprightPicker, 'pick'>;
   readonly prey: Pick<PreyLayer, 'pick' | 'pickMark' | 'reach'> | null;
   readonly food: Pick<FoodPins, 'pick' | 'reach'>;
+  /** Half the side of the forest round the nest (mm), where trails and depots may go. */
+  readonly nearMm: number;
 }
 
 /**
@@ -52,6 +54,15 @@ export class GardenPicks {
     if (fruit) return fruit;
     const point = this.#groundPoint;
     return this.#p.garden.pickGround(this.#p.root.camera, ndcX, ndcY, point) ? point : null;
+  }
+
+  /** The bare ground within the 2 m forest round the nest; null farther out (M8-28). */
+  nearGround(ndcX: number, ndcY: number): Float32Array | null {
+    const point = this.ground(ndcX, ndcY, true);
+    if (!point) return null;
+    return Math.max(Math.abs(point[0] ?? 0), Math.abs(point[1] ?? 0)) <= this.#p.nearMm
+      ? point
+      : null;
   }
 
   /** `meant`: the player clicked, and does not only point. */

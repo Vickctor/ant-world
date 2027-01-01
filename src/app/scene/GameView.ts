@@ -89,7 +89,7 @@ export class GameView {
     this.#cards = new GroundCards(input.cards ?? {});
     this.#squadPointer = new SquadPointer(input.squads, input.selection);
     this.#postPointer = new PostPointer(input.guards);
-    this.#depotPointer = new PostPointer(input.works.controller);
+    this.#depotPointer = new PostPointer(input.works.controller, true);
     this.#trailPointer = new TrailPointer(input.drawing, () => this.#scene);
     this.#foePointer = new FoePointer(input.prey.foes, input.squads, () => this.#scene);
     this.#chamberSigns = new ChamberSignPlacer(input.chambers, input.stores);
@@ -226,7 +226,7 @@ export class GameView {
   #click(scene: GameScene, ndcX: number, ndcY: number): void {
     const directives = this.#input.directives;
     if (directives.tool) {
-      const point = scene.pickGround(ndcX, ndcY);
+      const point = scene.pickGround(ndcX, ndcY, directives.tool === 'avoid');
       if (point) directives.placeMark(point[0] ?? 0, point[1] ?? 0);
       return;
     }
@@ -276,7 +276,7 @@ export class GameView {
     const { tool } = this.#input.directives;
     if (tool) {
       scene.aimMark(tool, ndcX, ndcY, this.#input.markRadiusMm);
-      return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
+      return scene.pickGround(ndcX, ndcY, tool === 'avoid') ? 'crosshair' : 'not-allowed';
     }
     const aiming =
       this.#postPointer.hover(scene, ndcX, ndcY) ??

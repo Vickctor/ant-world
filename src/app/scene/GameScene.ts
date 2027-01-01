@@ -141,6 +141,7 @@ export class GameScene {
     this.#picks = new GardenPicks({
       ...{ root: this.root, switcher: this.#switcher, garden, prey: this.#prey },
       ...{ stalks: new UprightPicker(plantStalks(ground)), food: this.#foodPins },
+      nearMm: ground.halfMm,
     });
     this.#director = new CameraDirector(this.#switcher, gardenRig, slice.rig, entrance);
     this.#selection = this.#selectionView(selection);
@@ -179,10 +180,11 @@ export class GameScene {
 
   /**
    * The garden's ground under (ndcX, ndcY), as [x, z] mm in a reused array; null in the nest
-   * slice or off the garden. A fruit's pin means where the fruit lies (M8-18), unless `bare`.
+   * slice or off the forest. A fruit's pin means where the fruit lies (M8-18); `near`: only the
+   * bare ground of the 2 m forest (M8-28).
    */
-  pickGround(ndcX: number, ndcY: number, bare = false): Float32Array | null {
-    return this.#picks.ground(ndcX, ndcY, bare);
+  pickGround(ndcX: number, ndcY: number, near = false): Float32Array | null {
+    return near ? this.#picks.nearGround(ndcX, ndcY) : this.#picks.ground(ndcX, ndcY, false);
   }
 
   /** The forest thing under (ndcX, ndcY) (M5-02e): a tree, a snail; null where there is none. */

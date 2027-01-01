@@ -16,15 +16,18 @@ export interface PlacingTool {
  */
 export class PostPointer {
   readonly #tool: PlacingTool;
+  readonly #near: boolean;
 
-  constructor(tool: PlacingTool) {
+  /** `near`: the thing may only stand in the 2 m forest round the nest. */
+  constructor(tool: PlacingTool, near = false) {
     this.#tool = tool;
+    this.#near = near;
   }
 
   /** Handles the click at (ndcX, ndcY); false when the tool is not armed. */
   tap(scene: PostScene, ndcX: number, ndcY: number): boolean {
     if (!this.#tool.armed) return false;
-    const point = scene.pickGround(ndcX, ndcY);
+    const point = scene.pickGround(ndcX, ndcY, this.#near);
     if (point) this.#tool.place(point[0] ?? 0, point[1] ?? 0);
     return true;
   }
@@ -32,6 +35,6 @@ export class PostPointer {
   hover(scene: PostScene, ndcX: number, ndcY: number): 'crosshair' | 'not-allowed' | null {
     if (!this.#tool.armed) return null;
     scene.aimMark('post', ndcX, ndcY, this.#tool.radiusMm);
-    return scene.pickGround(ndcX, ndcY) ? 'crosshair' : 'not-allowed';
+    return scene.pickGround(ndcX, ndcY, this.#near) ? 'crosshair' : 'not-allowed';
   }
 }

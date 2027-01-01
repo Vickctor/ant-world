@@ -87,6 +87,7 @@ describe('FoodPins (M8-18)', () => {
 describe('GardenPicks (M8-18)', () => {
   const picks = (insectPin: number, fruit: boolean, visible: 'garden' | 'slice' = 'garden') =>
     new GardenPicks({
+      nearMm: 1_000,
       root: { camera: new PerspectiveCamera(), viewportHeight: HEIGHT_PX },
       switcher: { switching: false, visible },
       garden: {

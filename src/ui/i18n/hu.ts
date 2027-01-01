@@ -1104,7 +1104,7 @@ export const hu = {
     marks: 'Jelölések az erdőben',
     toolHint: {
       gather:
-        'Kattints az erdőben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők meg a keresgélő gyűjtők is arra járnak, akkor is, ha messze van.',
+        'Kattints az erdőben oda, ahol gyűjtsenek. Az ottani élelem elsőbbséget kap, és a felderítők meg a keresgélő gyűjtők is arra járnak, akkor is, ha messze van, vagy még sötét.',
       avoid:
         'Kattints az erdőben oda, amit kerüljenek. Az ottani élelmet nem hordják, és kikerülik a helyet.',
     },

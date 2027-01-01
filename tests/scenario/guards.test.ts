@@ -163,7 +163,7 @@ describe('the guard posts', () => {
     const run = boot(2, 30);
     const refused: string[] = [];
     run.game.port.on('CommandRejected', ({ reason }) => refused.push(reason));
-    order(run, post(9_000, 0), { type: 'RemovePost', slot: 0 });
+    order(run, post(11_000, 0), { type: 'RemovePost', slot: 0 });
     order(run, post(40, 40), post(50, 40), post(60, 40), post(70, 40));
     expect(refused).toEqual(['outside-garden', 'not-found', 'too-many']);
     expect(REJECTION_CODES).toContain('too-many');

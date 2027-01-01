@@ -10,7 +10,7 @@ import {
   MeshBasicNodeMaterial,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
-import { POST_COLOR, squadColor } from './squadColors';
+import { PLAN_COLOR, POST_COLOR, squadColor } from './squadColors';
 
 /** Points round a mark's rim, and rings from its centre out (the fill follows the ground). */
 const SEGMENTS = 64;
@@ -40,7 +40,7 @@ export interface Circle {
 const STYLE: Readonly<Record<ShownKind, { readonly color: Color }>> = {
   gather: { color: new Color(0.42, 0.78, 0.3) },
   avoid: { color: new Color(0.86, 0.26, 0.2) },
-  plan: { color: new Color(0.98, 0.94, 0.8) },
+  plan: { color: PLAN_COLOR },
   post: { color: POST_COLOR },
   squad1: { color: squadColor(1) },
   squad2: { color: squadColor(2) },

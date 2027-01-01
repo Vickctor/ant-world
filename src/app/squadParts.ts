@@ -26,17 +26,24 @@ export function orderGround(ground: GardenGround) {
   };
 }
 
+/** How far out the ground goes either way (mm): the 20 m forest's edge, or the garden's own. */
+function farthestMm(ground: GardenGround): number {
+  return ground.outer?.halfMm ?? ground.halfMm;
+}
+
 /**
  * The commands of what ants are sent to do by name: the player's squads (MS-05b), the
  * pheromone trails (MS-06) and the guard posts (MS-10).
  */
 export function freeAntCommands(species: SpeciesProfile, ground: GardenGround) {
   const garden = orderGround(ground);
+  // Squads and posts go out into the 20 m forest, unknown ground too (M8-28); trails do not.
+  const forest = { ...garden, halfMm: farthestMm(ground) };
   const recruits = new SquadRecruits(species);
   return {
-    ...squadCommandHandlers(DIRECTIVES_BALANCE.squads, garden, recruits),
+    ...squadCommandHandlers(DIRECTIVES_BALANCE.squads, forest, recruits),
     ...trailCommandHandlers(DIRECTIVES_BALANCE.trails, garden, recruits),
-    ...guardCommandHandlers(garden),
+    ...guardCommandHandlers(forest),
   };
 }
 

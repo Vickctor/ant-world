@@ -19,10 +19,11 @@ import {
   Mesh,
   type PerspectiveCamera,
 } from '@view3d/gfx/three';
+import type { ViewFocus } from '@view3d/scene/ViewFocus';
 import { buildFarGround, farPropGround } from '../farForestMesh';
 import type { PropGround } from '../groundProps';
 import type { ForestLife } from '../life/ForestLife';
-import { noHomes } from '../life/homes';
+import { type Homes, noHomes } from '../life/homes';
 import { bakeModels } from '../models/bakeModels';
 import { FarPlantsView } from '../models/FarPlantsView';
 import { FarWoodView } from '../models/FarWoodView';
@@ -32,6 +33,7 @@ import { addStone } from '../undergrowth/shapes';
 import { FarGrass } from './FarGrass';
 import { type InnerRegions, veilField } from './farVeil';
 import { ForestPlots } from './forestPlots';
+import { KnownRegions } from './KnownRegions';
 import { buildUndergrowth, regionLitter, type UndergrowthPlan } from './undergrowth';
 
 /** Regions along a side of a chunk, drawn (and built again) as one mesh. */
@@ -42,6 +44,8 @@ interface Growth {
   readonly object: Group;
   /** The plants, and the litter among them. */
   readonly meshes: readonly Mesh[];
+  /** Where its small animals live, when ants are there. */
+  readonly homes: Homes;
   grown: number;
   leaving: boolean;
 }
@@ -70,9 +74,9 @@ export interface FarForestLook {
 /**
  * The 20 m forest beyond the 2 m one, drawn by what the colony sees of it (M7-02c3, ADR-0090,
  * ADR-0103). Everywhere: the ground, the big trees and the logs, under `ForestVeil`. Where an
- * ant has been: saplings, bushes and stones too, merged by chunk. Where ants are now: the
- * undergrowth and patches of grass, which go again with them. At most one mesh is built per
- * frame, so an exploring colony does not make the picture stutter.
+ * ant has been: saplings, bushes and stones too, merged by chunk, and near the place looked at
+ * the undergrowth and patches of grass (M8-28). Where ants are now: the small animals. At most
+ * one mesh is built per frame, so an exploring colony does not make the picture stutter.
  */
 export class FarForestView {
   readonly object = new Group();
@@ -88,7 +92,9 @@ export class FarForestView {
   readonly #chunks = new Map<number, Mesh>();
   readonly #staleChunks = new Set<number>();
   readonly #levels: Uint8Array;
-  readonly #now = new Set<number>();
+  readonly #known: KnownRegions;
+  /** The regions whose floor is drawn, or soon will be. */
+  readonly #floors = new Set<number>();
   readonly #toGrow = new Set<number>();
   readonly #growths = new Map<number, Growth>();
   readonly #grass: FarGrass | null;
@@ -106,6 +112,10 @@ export class FarForestView {
     const { layoutSeed } = forest.blueprint;
     this.#plan = { plots: this.#plots, ground: this.#ground, layoutSeed, areas };
     this.#levels = new Uint8Array(this.#plots.side ** 2);
+    this.#known = new KnownRegions(
+      this.#plots,
+      FOREST_DETAIL.floors[grass === 'low' ? 'few' : 'most'],
+    );
     this.veil = new ForestVeil(forest.halfMm, this.#plots.side);
     this.#field = {
       lit: new Float32Array(this.#levels.length),
@@ -145,7 +155,6 @@ export class FarForestView {
 
   #syncLevels(far: FarSightInfo): void {
     this.#version = far.version;
-    let moved = false;
     for (let region = 0; region < this.#levels.length; region++) {
       const level = far.levels[region] ?? DETAIL_UNSEEN;
       const was = this.#levels[region];
@@ -154,12 +163,11 @@ export class FarForestView {
       if (was === DETAIL_UNSEEN) {
         this.#staleChunks.add(this.#chunkOf(region));
         this.#plants.reveal(region);
+        this.#known.add(region);
       }
-      if (level === DETAIL_NOW) this.#enter(region);
-      else this.#leave(region);
-      moved = moved || level === DETAIL_NOW || was === DETAIL_NOW;
+      if (level === DETAIL_NOW) this.#animate(region);
+      else this.#life?.leave(region);
     }
-    if (moved) this.#grass?.show(this.#now);
   }
 
   /** Once per frame while the garden is in sight; `materials`: the models', once they have come. */
@@ -168,7 +176,9 @@ export class FarForestView {
     camera: PerspectiveCamera,
     windSeconds: number,
     materials: ForestMaterials | null,
+    focus: Pick<ViewFocus, 'x' | 'z'> = camera.position,
   ): void {
+    this.#spread(focus);
     this.veil.update(dt);
     this.#wood.update(dt, camera, materials?.wood ?? null);
     this.#plants.update(dt, camera, materials?.leaves ?? null);
@@ -201,21 +211,41 @@ export class FarForestView {
     return row * Math.ceil(side / CHUNK_REGIONS) + col;
   }
 
+  /** The floor near the place looked at grows, and what lies too far sinks away. */
+  #spread({ x, z }: Pick<ViewFocus, 'x' | 'z'>): void {
+    const nearest = this.#known.nearest(x, z);
+    if (!nearest) return;
+    const wanted = new Set(nearest);
+    for (const region of this.#floors) if (!wanted.has(region)) this.#leave(region);
+    for (const region of nearest) if (!this.#floors.has(region)) this.#enter(region);
+    // Those still to be built: the nearest first.
+    for (const region of nearest) if (this.#toGrow.delete(region)) this.#toGrow.add(region);
+    this.#grass?.show(nearest.slice(0, FOREST_DETAIL.grass.regions));
+  }
+
   #enter(region: number): void {
-    this.#now.add(region);
+    this.#floors.add(region);
     const growth = this.#growths.get(region);
-    if (growth) {
-      growth.leaving = false;
-      this.#life?.stay(region);
-    } else this.#toGrow.add(region);
+    if (!growth) {
+      this.#toGrow.add(region);
+      return;
+    }
+    growth.leaving = false;
+    if (this.#levels[region] === DETAIL_NOW) this.#animate(region);
   }
 
   #leave(region: number): void {
-    this.#now.delete(region);
+    this.#floors.delete(region);
     this.#toGrow.delete(region);
     const growth = this.#growths.get(region);
     if (growth) growth.leaving = true;
     this.#life?.leave(region);
+  }
+
+  /** Ants have come to `region`: its small animals show, once its floor is there. */
+  #animate(region: number): void {
+    const growth = this.#growths.get(region);
+    if (growth && !growth.leaving) this.#life?.settle(region, growth.homes);
   }
 
   /** Builds one waiting mesh: a chunk first, it is the larger change. */
@@ -267,7 +297,6 @@ export class FarForestView {
   #sprout(region: number, { wood, floor }: ForestMaterials): void {
     const homes = noHomes();
     const plants = buildUndergrowth(this.#plan, region, homes);
-    this.#life?.settle(region, homes);
     const copies = regionLitter(this.#plots, region, this.#plan.layoutSeed);
     const litter = bakeModels(copies, 1, this.#models, this.#ground.heightAt);
     const meshes = [plants && lying(plants, floor), litter && lying(litter, wood)].filter(
@@ -275,7 +304,8 @@ export class FarForestView {
     );
     const object = new Group();
     object.add(...meshes);
-    this.#growths.set(region, { object, meshes, grown: 0, leaving: false });
+    this.#growths.set(region, { object, meshes, homes, grown: 0, leaving: false });
+    if (this.#levels[region] === DETAIL_NOW) this.#animate(region);
     this.#place(region, object, 0);
     this.object.add(object);
   }

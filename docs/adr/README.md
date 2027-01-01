@@ -182,6 +182,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0177](0177-taplaleklanc-es-meglesett-jelenetek.md) | Tápláléklánc és meglesett jelenetek: négy közös jelenet a nézetben, „Meglesve” naplólap, 80-as séma | Elfogadva |
 | [0178](0178-vergodo-zsakmany.md) | Vergődő zsákmány, rángatott falat: `fight` és `struggle` klip, a könnyű élelem enged a rántásnak, csak nézet | Elfogadva |
 | [0179](0179-egyertelmu-panelek.md) | Egy szám egy jelentéssel: készlet mg-ban, valóban elkezdhető fejlesztés, megálló küldetésidő, jelölt farkaspók | Elfogadva |
+| [0180](0180-felderites-az-egesz-erdoben.md) | Osztag, őrhely és gyűjtőjelölés az egész 20 m-es erdőben; a bejárt terület részletes marad | Elfogadva |
 
 ## Sablon
 

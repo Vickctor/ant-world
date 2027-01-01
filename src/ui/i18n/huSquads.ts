@@ -11,7 +11,8 @@ export const HU_SQUADS = {
     hint: 'Egy kedvenced az osztag élén: a csapata erősebben fogja a rovart, és minden sikeres úttal tapasztaltabb. El is veszhet.',
     led: 'Sikeres utak a vezetővel: {count}',
   },
-  armed: 'Kattints az erdőben egy élelemre vagy egy helyre.',
+  armed:
+    'Kattints az erdőben egy élelemre vagy egy helyre. A sötét részre is küldheted: amerre jár, felderíti.',
   target: 'Új osztag: {target}',
   food: {
     honeydew: 'mézharmatcsepp',

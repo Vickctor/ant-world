@@ -64,7 +64,7 @@ import { groundWetArea } from './wetAreas';
  * Where the garden's ground lies (mm, the relief, the lawn and the entrance mound with room
  * to spare), and the step a pointer's ray is walked in over it to find the ground (M1-08).
  */
-const GROUND_BAND = { lowMm: -35, highMm: 48, stepMm: 1 } as const;
+const GROUND_BAND = { lowMm: -60, highMm: 60, stepMm: 1 } as const;
 /** The horizon's circle round the clearing, and round the 20 m forest: past its corners. */
 const HORIZON_MM = 6_000;
 const HORIZON_PAST_CORNER = 1.5;
@@ -194,7 +194,8 @@ export class GardenLayer {
       mgPerPiece: WASTE_BALANCE.midden.mgPerPiece,
       maxPieces: WASTE_BALANCE.midden.maxPieces,
     });
-    this.#picker = new GroundPicker(heightAt, { halfMm: blueprint.sizeMm / 2, ...GROUND_BAND });
+    const halfMm = ground.outer?.halfMm ?? ground.halfMm;
+    this.#picker = new GroundPicker(heightAt, { halfMm, ...GROUND_BAND });
     const outerMm = (ground.outer?.halfMm ?? 0) * HORIZON_PAST_CORNER;
     this.#horizon = new ForestHorizon(Math.max(HORIZON_MM, outerMm), this.#look);
     this.#grass = buildLawn(
@@ -301,6 +302,7 @@ export class GardenLayer {
     fromAbove.value = this.atEye ? 0 : 1;
     this.#weather.update(dt);
     this.crumbs?.update(camera.position);
+    this.#signs.lookFrom(camera.position);
     this.forest.update(dt, camera, focus, calm, this.#guests.seen);
     this.#grass?.setTime(this.forest.windSeconds);
     this.#grass?.update(camera);

@@ -28,6 +28,8 @@ const REACH_PX = 14;
 const GRIP_FROM_MM = 18;
 /** The selected squad's flag is this much bigger. */
 const SELECTED_SCALE = 1.3;
+/** From farther than this (mm) a flag grows, to look as big as from here: it shows across the forest. */
+const FULL_SIZE_MM = 1_400;
 /** The pennant's middle line, from the pole out to its tip (mm). */
 const PENNANT_AXIS = [
   0,
@@ -64,6 +66,7 @@ export class SquadFlags {
   readonly #materials: readonly MeshBasicNodeMaterial[];
   readonly #a = new Vector3();
   readonly #b = new Vector3();
+  #selected: number | null = null;
 
   /** `colors`: a flag for each slot, from 1. */
   constructor(heightAt: HeightAt, colors: readonly Color[]) {
@@ -91,7 +94,16 @@ export class SquadFlags {
       flag.visible = squad !== undefined;
       if (!squad) return;
       flag.position.set(squad.x, this.#heightAt(squad.x, squad.z), squad.z);
-      flag.scale.setScalar(squad.slot === selected ? SELECTED_SCALE : 1);
+    });
+    this.#selected = selected;
+  }
+
+  /** Once per frame: each flag's size, seen from `eye` (M8-28). */
+  lookFrom(eye: Vector3): void {
+    this.#flags.forEach((flag, k) => {
+      if (!flag.visible) return;
+      const size = k + 1 === this.#selected ? SELECTED_SCALE : 1;
+      flag.scale.setScalar(size * farScale(flag.position.distanceTo(eye)));
     });
   }
 
@@ -142,6 +154,11 @@ export class SquadFlags {
     this.#pennant.dispose();
     for (const made of this.#materials) made.dispose();
   }
+}
+
+/** How much bigger a sign is drawn from `distanceMm` away. */
+export function farScale(distanceMm: number): number {
+  return Math.max(1, distanceMm / FULL_SIZE_MM);
 }
 
 /** How far (px) the point (x, y) is from the segment a–b, all in NDC. */

@@ -47,6 +47,15 @@ describe('mark commands', () => {
     expect(state.marks.marks.map((m) => m.id)).toEqual([2]);
   });
 
+  it('lets a gather mark lie out in the 20 m forest, an avoid mark not (M8-28)', () => {
+    const { run } = setup(
+      markCommandHandlers(DIRECTIVES_BALANCE.marks, { ...GARDEN, gatherHalfMm: 10_000 }),
+    );
+    expect(run(mark('gather', 6_000, -4_000))).toBeNull();
+    expect(run(mark('gather', 10_500, 0))).toBe('outside-garden');
+    expect(run(mark('avoid', 6_000, -4_000))).toBe('outside-garden');
+  });
+
   it('keeps an avoid mark clear of the entrance, but not a gather mark', () => {
     const { run } = setup(handlers);
     // Its edge 25 mm from the entrance: too near.

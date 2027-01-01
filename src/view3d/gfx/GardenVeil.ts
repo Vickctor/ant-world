@@ -8,7 +8,7 @@ import { createMoistureTexture, writeMoisture } from './moistureTexture';
  * Where no ant is in sight the ground keeps this much less of its own colour (M5-02b,
  * ADR-0086: a little more than the MS-04 veil's 0.34)…
  */
-const VEIL = 0.4;
+const VEIL = 0.16;
 /** …and turns this way: paler and dustier, but still warm soil (M9-01b). */
 const PALE = [0.5, 0.41, 0.28] as const;
 const PALE_SHARE = 0.6;
