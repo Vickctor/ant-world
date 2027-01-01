@@ -12,6 +12,14 @@ export type ChamberPurpose = (typeof CHAMBER_PURPOSES)[number];
  */
 export type ZonePurpose = ChamberPurpose | 'founding';
 
+export const STORE_KEEPS = ['mixed', 'sugar', 'protein'] as const;
+/** What the player has a store chamber keep (M8-25b): both foods, or only one of them. */
+export type StoreKeeps = (typeof STORE_KEEPS)[number];
+/** The foods that take up room in the store chambers; water is not kept there. */
+export type StoredFood = 'sugar' | 'protein';
+/** mg of each food a chamber has too much of, until the ants have carried it out. */
+export type LeavingFood = Record<StoredFood, number>;
+
 /** A chamber with a purpose, in nest grid coordinates (voxels; y grows upwards). */
 export interface Zone {
   /** Index in the nest's zone list. */
@@ -21,6 +29,10 @@ export interface Zone {
   readonly y: number;
   readonly radiusX: number;
   readonly radiusY: number;
+  /** What a store chamber keeps, where the player chose (M8-25b); absent: both foods. */
+  readonly keeps?: StoreKeeps;
+  /** What is still to be carried out of it since; absent when nothing is. */
+  readonly leaving?: LeavingFood;
 }
 
 /**
@@ -81,6 +93,11 @@ export function keepsBrood(zone: Zone): boolean {
 /** Whether food is stored in `zone`: a store chamber, or the founding one (M3-04). */
 export function keepsStores(zone: Zone): boolean {
   return zone.purpose === 'store' || zone.purpose === 'founding';
+}
+
+/** Whether `zone` is all `food`'s by now: nothing else is left in it (M8-25b). */
+export function isWhole(zone: Zone, food: StoredFood): boolean {
+  return zone.keeps === food && !zone.leaving;
 }
 
 /** The first zone the young are kept in, or null. */

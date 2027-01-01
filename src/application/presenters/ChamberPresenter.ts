@@ -3,6 +3,7 @@ import type {
   ChamberState,
   ChambersInfo,
   ChamberUse,
+  StorePlan,
   TreasuryInfo,
 } from '../chamberInfo';
 import type { ChamberController } from '../controllers/ChamberController';
@@ -45,7 +46,12 @@ export interface ChamberCardModel {
     readonly sugarRoomMg: number;
     readonly proteinMg: number;
     readonly proteinRoomMg: number;
+    /** What is being carried out of it (M8-25b). */
+    readonly sugarLeavingMg: number;
+    readonly proteinLeavingMg: number;
   } | null;
+  /** What a store chamber keeps, and what it cannot give up; null elsewhere. */
+  readonly plan: StorePlan | null;
   readonly moisturePercent: number | null;
   readonly tempC: number | null;
   /** The colony winters here (M4-02b): its workers, the room, and whether it is crowded. */
@@ -150,7 +156,10 @@ function cardOf(
       sugarRoomMg: Math.round(food.sugar.roomMg),
       proteinMg: Math.round(food.protein.mg),
       proteinRoomMg: Math.round(food.protein.roomMg),
+      sugarLeavingMg: Math.ceil(food.sugar.leavingMg),
+      proteinLeavingMg: Math.ceil(food.protein.leavingMg),
     },
+    plan: chamber.plan,
     moisturePercent: moisture === null ? null : Math.round(moisture * 100),
     tempC,
     winter,

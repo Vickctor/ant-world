@@ -110,7 +110,11 @@ export function hydrate(save: SaveGame): SimState {
       ? new SurfaceRaise(save.world.mound, LABOR_BALANCE.dig.mound.recentPellets)
       : null,
     zones: save.world.zones
-      ? new NestZones(nestZones(startBlueprint(save.config.nest)), save.world.zones)
+      ? new NestZones(
+          nestZones(startBlueprint(save.config.nest)),
+          save.world.zones,
+          save.world.chamberPlans,
+        )
       : null,
     weather: save.world.weather
       ? new Weather(save.world.weather, WEATHER_BALANCE.historySlots)

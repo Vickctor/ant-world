@@ -4,7 +4,7 @@ import { ENTRANCE_BALANCE } from '@content/balance/entrance';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { MOULD_BALANCE } from '@content/balance/mould';
-import { NEEDS_BALANCE } from '@content/balance/needs';
+import { NEEDS_BALANCE, STORE_CLEARING } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { PLENTY_BALANCE } from '@content/balance/plenty';
 import { QUEEN_BALANCE } from '@content/balance/queen';
@@ -37,6 +37,7 @@ import type { Rule } from '@domain/rules/Rule';
 import { RuleSystem } from '@domain/rules/RuleSystem';
 import type { SoldierRearing } from '@domain/rules/SoldierRearing';
 import { Spoilage } from '@domain/rules/Spoilage';
+import { StoreClearing } from '@domain/rules/StoreClearing';
 import { SuccessionRule } from '@domain/rules/Succession';
 import { SugarPlenty } from '@domain/rules/SugarPlenty';
 import { Waterlogging } from '@domain/rules/Waterlogging';
@@ -89,6 +90,8 @@ export function economy(
       new Privation(MORTALITY_BALANCE, ENTRANCE_BALANCE.soaked.from),
       // After the colony has eaten: what is left above a full meter spoils (M1-10).
       new Spoilage({ ...WASTE_BALANCE.spoilage, fullBioDays: NEEDS_BALANCE.fullBioDays }),
+      // What a chamber keeps no more is carried to the others (M8-25b).
+      new StoreClearing(world.nestZones, world.rooms.store, STORE_CLEARING),
       // A wet chamber or piled up waste breeds mould (M10-03).
       new Mould(MOULD_BALANCE),
       // The treasury's resin is spent keeping the nest clean (M5-05a).

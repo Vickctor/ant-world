@@ -203,8 +203,9 @@ function gaugesOf(
   const gauges: NestGauge[] = [];
   if (young) gauges.push(nestGauge('young', young.egg + young.larva + young.pupa, young.room));
   if (food) {
-    gauges.push(foodGauge('sugar', food.sugar, whole));
-    gauges.push(foodGauge('protein', food.protein, whole));
+    // A food the chamber does not keep has no room there (M8-25b).
+    if (food.sugar.roomMg > 0) gauges.push(foodGauge('sugar', food.sugar, whole));
+    if (food.protein.roomMg > 0) gauges.push(foodGauge('protein', food.protein, whole));
   }
   // The treasuries share what they keep.
   if (chamber.use === 'treasury' && materials) gauges.push(materials);

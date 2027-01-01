@@ -3,7 +3,7 @@ import { NEST_SLICE } from '@content/blueprints/nestSlice';
 import type { BroodStage } from '@domain/colony/Brood';
 import { AIR } from '@domain/soil/SoilMaterial';
 import type { VoxelGridView } from '@domain/soil/VoxelGrid';
-import { keepsBrood, keepsStores, nestZones, type Zone } from '@domain/world/Zone';
+import { isWhole, keepsBrood, keepsStores, nestZones, type Zone } from '@domain/world/Zone';
 import type { BroodChamberLayout, BroodLayout } from '@view3d/nest/BroodView';
 import type { FloorPile } from '@view3d/nest/Heap';
 import type { Good, StoreChamberLayout } from '@view3d/nest/StoresView';
@@ -85,6 +85,8 @@ function floorOf(nest: VoxelGridView, zone: Zone, z: number): (x: number) => num
   };
 }
 
+/** How a store chamber or a treasury is laid out: kept for one food, it is a single heap. */
+type PileKind = 'store' | 'sugar' | 'protein' | 'founding' | 'treasury';
 /** Where a good's pile lies and how far it spreads (shares of the chamber's half width). */
 type StorePile = readonly [at: number, spread: number];
 type StorePiles = Readonly<Partial<Record<Good, StorePile>>>;
@@ -96,8 +98,10 @@ const LITTER = { waste: [-0.76, 0.2], mould: [-0.58, 0.2] } as const satisfies S
  * the floor and reach over the ants. In the founding chamber the young lie beside the stores, so
  * those stay low.
  */
-const STORE_PILES: Readonly<Record<'store' | 'founding' | 'treasury', StorePiles>> = {
+const STORE_PILES: Readonly<Record<PileKind, StorePiles>> = {
   store: { ...LITTER, sugar: [-0.32, 0.46], protein: [0.5, 0.33] },
+  sugar: { ...LITTER, sugar: [0.05, 0.78] },
+  protein: { ...LITTER, protein: [0.05, 0.78] },
   founding: { ...LITTER, sugar: [-0.3, 0.27], protein: [0.38, 0.27] },
   treasury: {
     resinMg: [-0.55, 0.15],
@@ -133,7 +137,8 @@ export function storeLayout(
 /** The piles of store chamber or treasury `zone`, `z` mm back in the slice. */
 function storePiles(zone: Zone, z: number): Partial<Record<Good, FloorPile>> {
   const voxel = NEST_SLICE.voxelMm;
-  const kind = zone.purpose === 'treasury' || zone.purpose === 'founding' ? zone.purpose : 'store';
+  const kind = pileKind(zone);
+  const heapedUp = kind !== 'treasury' && kind !== 'founding';
   const piles: Partial<Record<Good, FloorPile>> = {};
   for (const [good, [at, spread]] of Object.entries(STORE_PILES[kind]) as [Good, StorePile][]) {
     const litter = good in LITTER;
@@ -144,10 +149,16 @@ function storePiles(zone: Zone, z: number): Partial<Record<Good, FloorPile>> {
       spreadX: spread * zone.radiusX * voxel,
       spreadZ: BROOD_PILES.spreadZMm,
       ...STORE_PIECE,
-      ...(kind === 'store' && !litter
+      ...(heapedUp && !litter
         ? { ...heaped, highMm: highShare * (2 * zone.radiusY + 1) * voxel }
         : {}),
     };
   }
   return piles;
+}
+
+function pileKind(zone: Zone): PileKind {
+  if (zone.purpose === 'treasury' || zone.purpose === 'founding') return zone.purpose;
+  if (isWhole(zone, 'sugar')) return 'sugar';
+  return isWhole(zone, 'protein') ? 'protein' : 'store';
 }

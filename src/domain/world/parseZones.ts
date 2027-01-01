@@ -1,6 +1,13 @@
-import { list, nonNegative, oneOf, record, SaveFormatError } from '../sim/saveFields';
-import type { SavedZone } from './NestZones';
-import { CHAMBER_PURPOSES } from './Zone';
+import {
+  list,
+  nonNegative,
+  nonNegativeInteger,
+  oneOf,
+  record,
+  SaveFormatError,
+} from '../sim/saveFields';
+import type { SavedChamberPlan, SavedZone } from './NestZones';
+import { CHAMBER_PURPOSES, STORE_KEEPS } from './Zone';
 
 /** The chambers a save's colony dug (M3-02, schema 27); null where there is no colony. */
 export function parseZones(raw: unknown): SavedZone[] | null {
@@ -17,6 +24,20 @@ export function parseZones(raw: unknown): SavedZone[] | null {
       y: nonNegative(zone.y, `${path}.y`),
       radiusX,
       radiusY,
+    };
+  });
+}
+
+/** What the player changed on the chambers (M8-25b, schema 81). */
+export function parseChamberPlans(raw: unknown): SavedChamberPlan[] {
+  return list(raw, 'world.chamberPlans').map((value, k): SavedChamberPlan => {
+    const path = `world.chamberPlans.${k}`;
+    const plan = record(value, path);
+    return {
+      zone: nonNegativeInteger(plan.zone, `${path}.zone`),
+      keeps: oneOf(plan.keeps, STORE_KEEPS, `${path}.keeps`),
+      sugarMg: nonNegative(plan.sugarMg, `${path}.sugarMg`),
+      proteinMg: nonNegative(plan.proteinMg, `${path}.proteinMg`),
     };
   });
 }

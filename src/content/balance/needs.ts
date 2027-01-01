@@ -38,3 +38,10 @@ export const STORE_ROOM = {
    */
   materialMgPerMm3: 0.1,
 } as const;
+
+/**
+ * Carrying food from one chamber to another (M8-25b, estimate): a worker moves a few cropfuls an
+ * hour besides her work. Forty of them empty a full chamber in about one and a half biological
+ * hours, some five minutes of the game; ten in a quarter of an hour.
+ */
+export const STORE_CLEARING = { mgPerWorkerBioHour: 2, mostWorkers: 40 } as const;

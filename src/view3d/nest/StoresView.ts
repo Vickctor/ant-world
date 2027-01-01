@@ -116,7 +116,7 @@ export class StoresView {
   #syncFood(zone: number, info: ChambersInfo | null): void {
     const food = info?.chambers.find((chamber) => chamber.id === zone)?.food;
     for (const good of FOODS)
-      this.#fill(zone, good, food?.[good].mg ?? 0, food?.[good].roomMg ?? 0);
+      this.#fill(zone, good, food?.[good].mg ?? 0, food?.[good].heapMg ?? 0);
   }
 
   /** The rare materials are kept in common: every treasury shows them as full. */

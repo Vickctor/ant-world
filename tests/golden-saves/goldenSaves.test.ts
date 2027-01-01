@@ -213,6 +213,7 @@ interface Expected {
   readonly birds?: object | null;
   /** From schema 78 (MV-04): those that lie in wait and the ladybirds; none came before. */
   readonly ambushes?: object | null;
+  readonly chamberPlans?: readonly object[];
   readonly ladybirds?: object | null;
   /** From schema 73 (M8-03): the earthworks, the second entrance from 74; older ones built none. */
   readonly works?: object | null;
@@ -748,6 +749,8 @@ describe('golden saves', () => {
     const garden = game.world.story !== null;
     const noAmbushes = garden ? { nextId: 1, seenTo: null, nextAt: {}, list: [] } : null;
     expect(game.world.ambushes).toEqual(expected.ambushes ?? noAmbushes);
+    // Before schema 81 (M8-25b) every store chamber kept both foods.
+    expect(game.world.chamberPlans).toEqual(expected.chamberPlans ?? []);
     const noLadybirds = garden ? { slot: null, nextId: 1, guest: null } : null;
     expect(game.world.ladybirds).toEqual(expected.ladybirds ?? noLadybirds);
     const unbuilt = { rampart: null, depots: [], robbedDay: null, secondEntrance: null };

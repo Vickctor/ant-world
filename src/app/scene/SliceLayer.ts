@@ -61,7 +61,8 @@ export class SliceLayer {
   /** The second way out's (M8-04), once it is dug. */
   #secondPlug: SoilPlug | null = null;
   /** The brood chambers the piles are laid out for. */
-  #broodChambers: number;
+  /** The chambers as they were when the piles were laid out; a changed one is a new object. */
+  #laidOut: readonly Zone[];
   readonly #digMarks: DigMarkView;
   /** The garden's flat stone over the sun chamber (M3-02b). */
   readonly #stone: GardenDecorView;
@@ -97,7 +98,7 @@ export class SliceLayer {
     const layout = zones ? broodLayout(nest, zones) : broodLayout(nest);
     this.#brood = new BroodView(layout);
     this.#stores = new StoresView(zones ? storeLayout(nest, zones) : storeLayout(nest));
-    this.#broodChambers = layout.chambers.length;
+    this.#laidOut = [...(zones ?? [])];
     this.#digMarks = new DigMarkView(
       voxel,
       NEST_SLICE.thicknessVoxels * voxel,
@@ -181,19 +182,19 @@ export class SliceLayer {
     this.#stores.sync(chambers, waste);
   }
 
-  /** A brood chamber dug (M3-02): the piles are laid out again, with its own. */
+  /** A chamber dug (M3-02) or given another use (M8-25b): the piles are laid out again. */
   #followChambers(): void {
     const zones = this.#zones;
     if (!zones) return;
     // Every chamber has its piles (MS-07b): the young may be rescued into any.
-    const chambers = zones.length;
-    if (chambers === this.#broodChambers) return;
+    const laid = this.#laidOut;
+    if (laid.length === zones.length && laid.every((zone, k) => zone === zones[k])) return;
     this.object.remove(this.#brood.object, this.#stores.object);
     this.#brood.dispose();
     this.#stores.dispose();
     this.#brood = new BroodView(broodLayout(this.#nest, zones));
     this.#stores = new StoresView(storeLayout(this.#nest, zones));
-    this.#broodChambers = chambers;
+    this.#laidOut = [...zones];
     this.object.add(this.#brood.object, this.#stores.object);
   }
 

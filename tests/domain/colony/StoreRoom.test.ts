@@ -74,4 +74,49 @@ describe('StoreRoom', () => {
     zones.push(zone(1, 'store', 9));
     expect(store.closed(full, 'sugar')).toBe(false);
   });
+
+  it('gives a chamber kept for one food both its halves (M8-25b)', () => {
+    const sweet: Zone = { ...zone(0, 'store', 5), keeps: 'sugar' };
+    const store = room([sweet, zone(1, 'store', 9)]);
+    expect(store.capacity('sugar')).toBeCloseTo(FACE * 3);
+    expect(store.capacity('protein')).toBeCloseTo(FACE / 10);
+    expect(store.lyingIn(stores(0, 1), sweet, 'protein')).toBe(0);
+    // A load of insects goes past it, honeydew and waste do not.
+    expect(store.filling(stores(0), 'protein')).toBe(1);
+    expect(store.filling(stores(0), 'sugar')).toBe(0);
+    expect(store.filling(stores(0))).toBe(0);
+    expect(store.filling(stores(FACE * 2))).toBe(1);
+  });
+
+  it('knows the last chamber that keeps a food', () => {
+    const sweet: Zone = { ...zone(0, 'store', 5), keeps: 'sugar' };
+    const mixed = zone(1, 'store', 9);
+    const store = room([sweet, mixed]);
+    expect(store.onlyOne(mixed, 'protein')).toBe(true);
+    expect(store.onlyOne(mixed, 'sugar')).toBe(false);
+    expect(store.onlyOne(sweet, 'protein')).toBe(false);
+  });
+
+  it('never has room for less than there is, whatever the player changes', () => {
+    const order = ['sugar', 'protein', 'mixed', 'protein', 'sugar', 'mixed'] as const;
+    for (const fill of [0.2, 0.7, 1]) {
+      const zones: Zone[] = [zone(0, 'store', 5), zone(1, 'store', 9)];
+      const store = room(zones);
+      const held = stores(store.capacity('sugar') * fill, store.capacity('protein') * fill);
+      for (const keeps of order) {
+        const { leaving: _, ...plain } = zones[0] as Zone;
+        zones[0] = {
+          ...plain,
+          keeps,
+          leaving: store.leavingFor(held, zones[0] as Zone, keeps),
+        };
+        for (const food of ['sugar', 'protein'] as const) {
+          const there = held.amount(food);
+          expect(store.capacity(food)).toBeGreaterThanOrEqual(there - 1e-9);
+          const lying = zones.map((one) => store.lyingIn(held, one, food));
+          expect((lying[0] ?? 0) + (lying[1] ?? 0)).toBeCloseTo(there, 9);
+        }
+      }
+    }
+  });
 });

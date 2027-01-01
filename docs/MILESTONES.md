@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**176 lépés kész a 187-ből, 11 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**177 lépés kész a 187-ből, 10 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -32,7 +32,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
 | [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
-| [M8 Építkezés](#m8--építkezés) | 29 | 3 | M8-25b, M8-23 és M8-24 van hátra; az M8-17 elvetve |
+| [M8 Építkezés](#m8--építkezés) | 30 | 2 | az M8-23 és az M8-24 van hátra; az M8-17 elvetve |
 | [MV Eleven erdő](#mv--eleven-erdő) | 6 | 0 | kész ([ADR-0167](adr/0167-eleven-erdo.md)) |
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
@@ -1128,8 +1128,8 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-28 Felderítés az egész erdőben** · `m8-28-far-scouting` ([ADR-0180](adr/0180-felderites-az-egesz-erdoben.md))
   - Osztag, őrhely és „Gyűjtsetek itt” a sötét, távoli részre is küldhető, és amerre a hangyák járnak, az kiderül. A bejárt területen megmarad a fű és az aljnövényzet, a fátyol halványabb; a zászlók messziről is látszanak.
   - Kipróbálás: kizoomolsz, az „Új osztag” gombbal a sötét részre kattintasz, és nézed, ahogy az osztag útja kivilágosodik.
-- [ ] **M8-25b Kamránként cukor vagy fehérje** · `m8-25b-store-contents`
-  - A készletkamra kártyáján beállítható: cukor, fehérje vagy vegyes. Új mentési séma, ezért az MV-02 után.
+- [x] **M8-25b Kamránként cukor vagy fehérje** · `m8-25b-store-contents` ([ADR-0181](adr/0181-a-kamrak-beallitasa.md))
+  - A készletkamra kártyáján beállítható: vegyes, csak cukor vagy csak fehérje; egyféléből kétszer annyi fér bele. Ami nem odavaló, azt átviszik a többi kamrába. Mentési séma: 81.
   - Kipróbálás: két készletkamra közül az egyiket fehérjére állítod, és nézed, mi kerül bele.
 - [ ] **M8-23 Pihenőkamra és átalakítás** · `m8-23-rest-chamber`
   - Új kamratípus, amely sokkal több hangyának ad helyet; egy meglévő kamra új célt kaphat, a tartalmát előbb kihordják. Új mentési séma.

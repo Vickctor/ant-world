@@ -47,7 +47,7 @@ import type { FoodItemData } from '../world/FoodItem';
 import type { SavedGrounds } from '../world/ForageGrounds';
 import type { SavedSight } from '../world/GardenSight';
 import type { SavedMarks } from '../world/MarkRegistry';
-import type { SavedZone } from '../world/NestZones';
+import type { SavedChamberPlan, SavedZone } from '../world/NestZones';
 import type { SavedRaise } from '../world/SurfaceRaise';
 import type { SavedYear } from '../year/YearBook';
 import type { GameConfig } from './GameConfig';
@@ -58,7 +58,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 80;
+export const SAVE_SCHEMA_VERSION = 81;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays
@@ -186,6 +186,8 @@ export interface SavedWorld {
    * starting nest's; null without a colony. Older saves have none.
    */
   readonly zones: readonly SavedZone[] | null;
+  /** What the player changed on the nest's chambers, dug or starting (M8-25b, schema 81). */
+  readonly chamberPlans: readonly SavedChamberPlan[];
   /**
    * The garden's weather (M1-09, schema 8); null without a garden, or in older saves, whose
    * weather starts afresh.

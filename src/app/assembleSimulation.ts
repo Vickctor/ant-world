@@ -8,81 +8,58 @@ import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { CHRONICLE_BALANCE } from '@content/balance/chronicle';
 import { DAY_BALANCE } from '@content/balance/day';
-import { DIRECTIVES_BALANCE } from '@content/balance/directives';
 import { FOOD_BALANCE } from '@content/balance/food';
 import { GAUGE_BALANCE } from '@content/balance/gauges';
-import { LABOR_BALANCE } from '@content/balance/labor';
 import { MORTALITY_BALANCE } from '@content/balance/mortality';
 import { NEEDS_BALANCE } from '@content/balance/needs';
 import { NOTES_BALANCE } from '@content/balance/notes';
 import { STAMP_BOOK } from '@content/balance/stamps';
 import { START_BALANCE } from '@content/balance/start';
 import { MOISTURE_BALANCE, WATER_BALANCE, WEATHER_BALANCE } from '@content/balance/weather';
-import { FOREST } from '@content/blueprints/forest';
 import { OBSERVATION_BOOK } from '@content/observations/observationBook';
 import type { BirdSystem } from '@domain/bird/BirdSystem';
 import { ClimateSystem } from '@domain/climate/ClimateSystem';
-import { WEATHER_COMMAND_HANDLERS } from '@domain/climate/weatherCommandHandlers';
-import { COLONY_COMMAND_HANDLERS } from '@domain/colony/colonyCommandHandlers';
-import { WINTER_COMMAND_HANDLERS } from '@domain/colony/winterCommandHandlers';
 import { EventBus } from '@domain/core/EventBus';
 import type { DifficultyPolicy } from '@domain/difficulty/DifficultyPolicy';
-import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { ChronicleScribe } from '@domain/journal/ChronicleScribe';
 import { ChronicleSystem } from '@domain/journal/ChronicleSystem';
 import { GaugeSystem } from '@domain/journal/GaugeSystem';
-import { JOURNAL_COMMAND_HANDLERS } from '@domain/journal/journalCommandHandlers';
 import { CrewSystem } from '@domain/labor/CrewSystem';
 import { Shelter } from '@domain/labor/Shelter';
-import { WORK_SHARE_COMMAND_HANDLERS } from '@domain/labor/workShareCommandHandlers';
-import { digCommandHandlers, type SoilDrop } from '@domain/nest/digCommandHandlers';
-import { doorCommandHandlers } from '@domain/nest/doorCommandHandlers';
-import type { NestArchitect } from '@domain/nest/NestArchitect';
 import { SunChamberWorks } from '@domain/nest/SunChamberWorks';
 import { DirectiveLens } from '@domain/notes/DirectiveLens';
 import type { NoteOccasions } from '@domain/notes/NoteOccasions';
-import { noteCommandHandlers } from '@domain/notes/noteCommandHandlers';
 import { MilestoneSystem } from '@domain/progress/MilestoneSystem';
 import { ObservationDealer } from '@domain/progress/ObservationDealer';
 import { ObservationSystem } from '@domain/progress/ObservationSystem';
 import { observationCommandHandlers } from '@domain/progress/observationCommandHandlers';
-import { PROGRESS_COMMAND_HANDLERS } from '@domain/progress/progressCommandHandlers';
 import type { BroodDevelopment } from '@domain/rules/BroodDevelopment';
 import { PrivationPace } from '@domain/rules/PrivationPace';
 import type { QueenLaying } from '@domain/rules/QueenLaying';
-import { CommandProcessor } from '@domain/sim/CommandProcessor';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import type { SimState } from '@domain/sim/SimState';
 import { Simulation } from '@domain/sim/Simulation';
 import { SystemScheduler } from '@domain/sim/SystemScheduler';
 import { BASE_STEP_MS } from '@domain/sim/timing';
-import type { SoilMaterialTable } from '@domain/soil/SoilMaterial';
-import { soilCommandHandlers } from '@domain/soil/soilCommandHandlers';
 import { type Calendar, FixedOffsetCalendar } from '@domain/time/Calendar';
 import { CalendarDays } from '@domain/time/CalendarDays';
 import { DaySystem } from '@domain/time/DaySystem';
-import { DAY_COMMAND_HANDLERS } from '@domain/time/dayCommandHandlers';
 import { ALWAYS_SUMMER } from '@domain/time/Season';
 import { StartPhases } from '@domain/time/StartPhases';
-import { TIME_COMMAND_HANDLERS } from '@domain/time/timeCommandHandlers';
 import type { WebSystem } from '@domain/web/WebSystem';
 import type { WildSystem } from '@domain/wilds/WildSystem';
 import { RobberySystem } from '@domain/works/RobberySystem';
 import { AphidSystem } from '@domain/world/AphidSystem';
 import { ExploredBand } from '@domain/world/ExploredBand';
 import { FoodSpawner } from '@domain/world/FoodSpawner';
-import { foodCommandHandlers } from '@domain/world/foodCommandHandlers';
-import { GROUND_COMMAND_HANDLERS } from '@domain/world/groundCommandHandlers';
-import { markCommandHandlers } from '@domain/world/markCommandHandlers';
-import { SIGHT_COMMAND_HANDLERS } from '@domain/world/sightCommandHandlers';
 import { economy, surplusLedger } from './assembleEconomy';
 import { barnLumps } from './barnLumps';
 import { type BeastParts, beastParts } from './beastParts';
 import { birdAnswers, birdSystem, birdVisits } from './birdParts';
 import { chronicleRecorder, stampGroup } from './chronicleRecorder';
-import { PELLET_MM3 } from './colonyLabor';
 import type { ColonyWork } from './colonyWork';
-import { DIRECTIVE_HANDLERS, directiveSystems } from './directiveSystems';
+import { commandHandlers, digParts } from './commandParts';
+import { directiveSystems } from './directiveSystems';
 import { gardenFood } from './gardenFood';
 import { growthLevels } from './growthLevels';
 import { gaugeReading, queenAge } from './journalReadings';
@@ -90,17 +67,17 @@ import { type MissionParts, missionParts } from './missionParts';
 import { nestAnswers } from './nestAnswers';
 import { noteOccasions } from './noteOccasions';
 import { nurseryRules } from './nurseryRules';
-import { type PlayerCommands, playerCommands } from './playerCommands';
+import { playerCommands } from './playerCommands';
 import { playerAnswers } from './playerParts';
 import { type PreyParts, preyParts } from './preyParts';
 import type { RestoredWorld } from './restoreWorld';
-import { entranceSystems, rescueDepth } from './sealParts';
+import { entranceSystems } from './sealParts';
 import { sightSystem } from './sightParts';
-import { freeAntSystems, orderGround } from './squadParts';
+import { freeAntSystems } from './squadParts';
 import { feastSystem, weatherSystems } from './storyParts';
 import { webSystem } from './webParts';
 import { wildSystem } from './wildParts';
-import { liveBroodChambers, nestArchitect } from './zoneFollowers';
+import { liveBroodChambers } from './zoneFollowers';
 
 /** The simulation and its port, put together (M2-02b: apart from `GameContainer`). */
 export interface AssembledSimulation {
@@ -180,19 +157,6 @@ export function assembleSimulation(inputs: SimulationInputs): AssembledSimulatio
   return { simulation, port, prey };
 }
 
-/** Where the player's dug soil goes, and who plans the chambers. */
-function digParts(world: SimulationInputs['world'], work: ColonyWork): DigCommandParts {
-  const { dry } = orderGround(world.ground);
-  return {
-    soil: soilDrop(world, work),
-    architect: nestArchitect(world.nest, world.materials),
-    free(x, z) {
-      const shore = dry(x, z);
-      return shore.x === x && shore.z === z && work.surface.nearestWalkable(x, z, 1) >= 0;
-    },
-  };
-}
-
 /** What the port answers from besides the simulation. */
 function portParts(
   { world, work, snapshots }: SimulationInputs,
@@ -220,16 +184,6 @@ function portParts(
     observationDay,
     upgrades: new UpgradeAnswers(surplusLedger(world), growthLevels(world)),
     ...nestAnswers(world, work),
-  };
-}
-
-/** Where the debug panel's soil goes: the mound around the entrance (M3-01b). */
-function soilDrop(world: RestoredWorld, work: ColonyWork): SoilDrop {
-  return {
-    mound: work.mound,
-    pelletMm3: PELLET_MM3,
-    entrance: world.ground.blueprint.entrance,
-    ringMm: LABOR_BALANCE.dig.ringMm,
   };
 }
 
@@ -348,46 +302,3 @@ function daySystem(world: RestoredWorld, calendar: Calendar, state: SimState): D
 }
 
 /** What the digging's commands need of the world. */
-interface DigCommandParts {
-  readonly soil: SoilDrop;
-  readonly architect: NestArchitect;
-  /** Whether an ant can stand at (x, z) in the garden, on dry ground (M8-04). */
-  free(x: number, z: number): boolean;
-}
-
-function commandHandlers(
-  materials: SoilMaterialTable,
-  spawner: FoodSpawner,
-  occasions: NoteOccasions,
-  own: ReturnType<typeof observationCommandHandlers> &
-    PlayerCommands &
-    PreyParts['commands'] &
-    MissionParts['commands'],
-  dig: DigCommandParts,
-): CommandProcessor {
-  return new CommandProcessor({
-    ...TIME_COMMAND_HANDLERS,
-    ...soilCommandHandlers(materials),
-    ...COLONY_COMMAND_HANDLERS,
-    ...JOURNAL_COMMAND_HANDLERS,
-    ...PROGRESS_COMMAND_HANDLERS,
-    ...own,
-    ...SIGHT_COMMAND_HANDLERS,
-    ...GROUND_COMMAND_HANDLERS,
-    ...foodCommandHandlers(spawner, FOOD_BALANCE.slotMs),
-    ...WEATHER_COMMAND_HANDLERS,
-    ...DAY_COMMAND_HANDLERS,
-    ...WORK_SHARE_COMMAND_HANDLERS,
-    ...DIRECTIVE_HANDLERS,
-    ...WINTER_COMMAND_HANDLERS,
-    ...rescueCommandHandlers(rescueDepth()),
-    ...noteCommandHandlers(occasions, NOTES_BALANCE.shift.maxMs, NOTES_BALANCE.alarmMs),
-    ...digCommandHandlers(LABOR_BALANCE.dig.marks, dig.soil, dig.architect),
-    ...doorCommandHandlers(dig.architect, dig.free),
-    ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
-      halfMm: FOREST.sizeMm / 2,
-      gatherHalfMm: (FOREST.outer?.sizeMm ?? FOREST.sizeMm) / 2,
-      entrance: FOREST.entrance,
-    }),
-  });
-}

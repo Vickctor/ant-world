@@ -183,6 +183,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0178](0178-vergodo-zsakmany.md) | Vergődő zsákmány, rángatott falat: `fight` és `struggle` klip, a könnyű élelem enged a rántásnak, csak nézet | Elfogadva |
 | [0179](0179-egyertelmu-panelek.md) | Egy szám egy jelentéssel: készlet mg-ban, valóban elkezdhető fejlesztés, megálló küldetésidő, jelölt farkaspók | Elfogadva |
 | [0180](0180-felderites-az-egesz-erdoben.md) | Osztag, őrhely és gyűjtőjelölés az egész 20 m-es erdőben; a bejárt terület részletes marad | Elfogadva |
+| [0181](0181-a-kamrak-beallitasa.md) | Készletkamránként vegyes, csak cukor vagy csak fehérje; a fölösleget átviszik a többi kamrába | Elfogadva |
 
 ## Sablon
 
