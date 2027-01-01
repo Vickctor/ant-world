@@ -1,8 +1,10 @@
 /**
- * What the 20 m forest shows where the ants are now (M7-02c3, ADR-0103), per square metre: the
- * 2 m forest's undergrowth, and grass in patches between the bare litter.
+ * What the 20 m forest shows where the ants have been (M7-02c3, ADR-0103; M8-28, ADR-0180), per
+ * square metre: the 2 m forest's undergrowth, and grass in patches between the bare litter.
  */
 export const FOREST_DETAIL = {
+  /** The most regions whose floor is drawn at once, the nearest to the place looked at. */
+  floors: { most: 120, few: 48 },
   perM2: { mushrooms: 10, ferns: 12, moss: 8, flowerClumps: 9, leaves: 60 },
   /** The share of the flower clumps that are wild strawberries (`FOREST.forest.species`). */
   strawberryShare: 0.3,
@@ -57,7 +59,7 @@ export const FOREST_DETAIL = {
     from: 0.45,
     /** …at up to this share of the lawn's density. */
     share: 0.45,
-    /** The most regions with grass at once; more ants than that spread thin anyway. */
+    /** The most regions with grass at once: the nearest ones. */
     regions: 48,
     seed: 0x9ea55,
   },

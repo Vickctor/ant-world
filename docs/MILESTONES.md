@@ -1124,6 +1124,9 @@ A kolónia látványosan formálja a kertet, és erősebb dolgozókat nevel.
 - [x] **M8-27 Egyértelmű panelek** · `m8-27-clear-panels` ([ADR-0179](adr/0179-egyertelmu-panelek.md))
   - Az ételnek egy százaléka van, a fészekben mg áll; csak a valóban elkezdhető fejlesztés „Elkezdhető”; az őrhely is számít a két csoportos küldetésbe; a farkaspók körül piros gyűrű van.
   - Kipróbálás: két őrhelyet jelölsz, és nézed a küldetést; megnyitod a „Fejlesztések” oldalt, majd a jobb felső „Bezárás” gombbal kilépsz.
+- [x] **M8-28 Felderítés az egész erdőben** · `m8-28-far-scouting` ([ADR-0180](adr/0180-felderites-az-egesz-erdoben.md))
+  - Osztag, őrhely és „Gyűjtsetek itt” a sötét, távoli részre is küldhető, és amerre a hangyák járnak, az kiderül. A bejárt területen megmarad a fű és az aljnövényzet, a fátyol halványabb; a zászlók messziről is látszanak.
+  - Kipróbálás: kizoomolsz, az „Új osztag” gombbal a sötét részre kattintasz, és nézed, ahogy az osztag útja kivilágosodik.
 - [ ] **M8-25b Kamránként cukor vagy fehérje** · `m8-25b-store-contents`
   - A készletkamra kártyáján beállítható: cukor, fehérje vagy vegyes. Új mentési séma, ezért az MV-02 után.
   - Kipróbálás: két készletkamra közül az egyiket fehérjére állítod, és nézed, mi kerül bele.

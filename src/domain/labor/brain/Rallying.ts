@@ -2,14 +2,21 @@ import { isWatch } from '../../guard/Post';
 import type { SquadOrder } from '../../squad/Squad';
 import type { FoodItem } from '../../world/FoodItem';
 import { REGION_SURFACE } from '../../world/Region';
-import { STATE_IDLE, STEP_TO_RALLY, TASK_GUARD, TASK_NEST, TASK_RALLY } from '../AntAgents';
+import {
+  STATE_IDLE,
+  STATE_MOVING,
+  STEP_TO_RALLY,
+  TASK_GUARD,
+  TASK_NEST,
+  TASK_RALLY,
+} from '../AntAgents';
 import type { DemandPlanner } from '../DemandPlanner';
 import type { BrainContext } from './BrainContext';
 import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 import type { Foraging } from './Foraging';
 import type { Hunting } from './Hunting';
-import type { SurfaceCells } from './LaborPlaces';
+import { type FarPlaces, farAt, type SurfaceCells } from './LaborPlaces';
 import { onDuty } from './onDuty';
 
 /**
@@ -106,20 +113,41 @@ export class Rallying implements Errand {
     return true;
   }
 
-  /** Off to a spot of its own in the circle. */
+  /** Off to a spot of its own in the circle, out in the 20 m forest too (M8-28). */
   #toPlace(i: number, { x, z, radiusMm }: SquadOrder): void {
     const kit = this.#kit;
     const angle = kit.rng.float() * 2 * Math.PI;
     const r = radiusMm * Math.sqrt(kit.rng.float());
-    const cell = this.#surface.nearestWalkable(
-      x + Math.cos(angle) * r,
-      z + Math.sin(angle) * r,
-      Math.ceil(radiusMm / this.#surface.cellMm),
-    );
-    if (cell < 0) kit.abort(i);
-    else kit.goTo(i, STEP_TO_RALLY, REGION_SURFACE, cell);
+    const toX = x + Math.cos(angle) * r;
+    const toZ = z + Math.sin(angle) * r;
+    const far = farAt(kit.places, toX, toZ);
+    if (far) this.#toFar(i, far, toX, toZ);
+    else {
+      const reach = Math.ceil(radiusMm / this.#surface.cellMm);
+      const cell = this.#surface.nearestWalkable(toX, toZ, reach);
+      if (cell < 0) kit.abort(i);
+      else kit.goTo(i, STEP_TO_RALLY, REGION_SURFACE, cell);
+    }
+  }
+
+  /** To (x, z) on the 20 m forest's ground; beside the trunk or the log that stands there. */
+  #toFar(i: number, { cells, region }: FarPlaces, x: number, z: number): void {
+    const kit = this.#kit;
+    const cell = cells.nearestWalkable(x, z, FAR_SEARCH);
+    if (cell < 0) {
+      kit.abort(i);
+      return;
+    }
+    kit.agents.step[i] = STEP_TO_RALLY;
+    kit.agents.state[i] = STATE_MOVING;
+    kit.route.setGoalNear(i, region, cell, x, z, FAR_STOP_MM, kit.rng.int(1 << 16));
   }
 }
+
+/** How far round a far place a free coarse cell is looked for: past the thickest trunk. */
+const FAR_SEARCH = 6;
+/** An ant stops this near its own spot in the 20 m forest (mm). */
+const FAR_STOP_MM = 3;
 
 function usable(item: FoodItem, ctx: BrainContext): boolean {
   return !item.spoiled && !item.eaten && !ctx.marks?.covers('avoid', item.x, item.z);

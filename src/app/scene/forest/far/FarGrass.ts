@@ -25,13 +25,13 @@ function grassPatch(x: number, z: number): number {
   return Math.min(1, Math.max(0, (wave - FOREST_DETAIL.grass.from) * 4));
 }
 
-/** The grass patches of the regions where ants are now (M7-02c3), in one draw call. */
+/** The grass patches of the known regions nearest to the place looked at (M8-28), in one draw call. */
 export class FarGrass {
   readonly field: GrassField;
   readonly #plots: ForestPlots;
   readonly #ground: PropGround;
   readonly #perRegion: number;
-  /** By region seen now: its tufts, scattered once. */
+  /** By region shown: its tufts, scattered once. */
   readonly #tufts = new Map<number, Tufts>();
   readonly #data: Float32Array;
   readonly #rank: Float32Array;
@@ -56,10 +56,11 @@ export class FarGrass {
     this.field = new GrassField(grassTufts(), capacity, veil, look, parting);
   }
 
-  /** The regions seen now changed: their grass, as much of it as there is room for. */
-  show(regions: ReadonlySet<number>): void {
+  /** The regions shown changed: their grass, as much of it as there is room for. */
+  show(regions: readonly number[]): void {
+    const shown = new Set(regions);
     for (const region of this.#tufts.keys()) {
-      if (!regions.has(region)) this.#tufts.delete(region);
+      if (!shown.has(region)) this.#tufts.delete(region);
     }
     let count = 0;
     for (const region of regions) {

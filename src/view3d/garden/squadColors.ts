@@ -14,5 +14,9 @@ export const SQUAD_COLORS: readonly Color[] = [
 export const POST_COLOR = new Color(0xf2e04a);
 export const POST_COLORS: readonly Color[] = [POST_COLOR, POST_COLOR, POST_COLOR];
 
+/** The squad being planned (M8-28). */
+export const PLAN_COLOR = new Color(0.98, 0.94, 0.8);
+export const PLAN_COLORS: readonly Color[] = [PLAN_COLOR];
+
 export const squadColor = (slot: number): Color =>
   SQUAD_COLORS[(slot - 1) % SQUAD_COLORS.length] ?? new Color(1, 1, 1);

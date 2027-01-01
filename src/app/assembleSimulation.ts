@@ -386,6 +386,7 @@ function commandHandlers(
     ...doorCommandHandlers(dig.architect, dig.free),
     ...markCommandHandlers(DIRECTIVES_BALANCE.marks, {
       halfMm: FOREST.sizeMm / 2,
+      gatherHalfMm: (FOREST.outer?.sizeMm ?? FOREST.sizeMm) / 2,
       entrance: FOREST.entrance,
     }),
   });

@@ -14,7 +14,6 @@ export const SIZE_SUPPRESSIONS: Readonly<Record<string, number>> = {
   'src/app/debug/saveBench.ts': 1,
   'src/app/spike/SpikePanel.tsx': 1,
   'src/domain/labor/ColonyLabor.ts': 1,
-  'src/domain/world/markCommandHandlers.ts': 1,
   'src/view3d/picking/GroundPicker.ts': 1,
   'src/view3d/picking/pickInstance.ts': 1,
   'tools/assets/bakeAnim.ts': 1,

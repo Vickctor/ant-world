@@ -1,4 +1,4 @@
-import { distancePx, SquadFlags } from '@view3d/garden/SquadFlags';
+import { distancePx, farScale, SquadFlags } from '@view3d/garden/SquadFlags';
 import { SQUAD_COLORS } from '@view3d/garden/squadColors';
 import { PerspectiveCamera, Vector3 } from '@view3d/gfx/three';
 import { describe, expect, it } from 'vitest';
@@ -41,6 +41,16 @@ describe('SquadFlags', () => {
     expect(flags.pick(camera, foot.x, foot.y, VIEW)).toBeNull();
     const cloth = new Vector3(20, 35, 0).project(camera);
     expect(flags.pick(camera, cloth.x, cloth.y, VIEW)).toBe(1);
+    flags.dispose();
+  });
+
+  it('grows with the distance, so it shows across the 20 m forest (M8-28)', () => {
+    expect(farScale(300)).toBe(1);
+    expect(farScale(14_000)).toBeCloseTo(farScale(7_000) * 2);
+    const flags = new SquadFlags(() => 0, SQUAD_COLORS);
+    flags.sync([{ slot: 1, x: 0, z: 0 }], null);
+    flags.lookFrom(new Vector3(0, 7_000, 0));
+    expect(flags.object.children[0]?.scale.x).toBeCloseTo(farScale(7_000));
     flags.dispose();
   });
 });
