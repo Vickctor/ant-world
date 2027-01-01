@@ -21,7 +21,8 @@ import type { BrainKit } from './BrainKit';
 import type { Errand } from './Errand';
 
 /**
- * Cleaning the nest (M1-10): to the store chamber, where the waste lies, a load of it out to
+ * Cleaning the nest (M1-10): to where most of the waste lies (beside the food in the store
+ * chamber, or in the waste chamber, M8-24), a load of it out to
  * the midden, and back for another while the nest needs cleaning and the share has room. In
  * rain, or with the midden marked to be avoided, the load goes back into the nest.
  *
@@ -48,13 +49,20 @@ export class Cleaning implements Errand {
     this.#trips = parts.trips;
   }
 
-  /** To a body in the nest nobody is going for, or to the store chamber, where the waste lies. */
+  /** To a body in the nest nobody is going for, or to where most of the waste lies. */
   goToWaste(i: number, ctx: BrainContext): void {
     const kit = this.#kit;
     const body = this.#freeBody(ctx.colony.corpses);
     kit.agents.item[i] = body ? body.id : -1;
     if (body) kit.goTo(i, STEP_TO_WASTE, REGION_NEST, body.cell);
-    else kit.goTo(i, STEP_TO_WASTE, REGION_NEST, kit.pick(kit.places.store));
+    else kit.goTo(i, STEP_TO_WASTE, REGION_NEST, kit.pick(this.#wasteFloor(ctx)));
+  }
+
+  /** The waste chambers' floor once more of it lies there than beside the food. */
+  #wasteFloor({ colony }: BrainContext): readonly number[] {
+    const { waste = [], store } = this.#kit.places;
+    const { apartMg, looseMg } = colony.waste;
+    return waste.length > 0 && apartMg > looseMg ? waste : store;
   }
 
   /** The first body in the nest no cleaner is on its way to. */

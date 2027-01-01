@@ -209,6 +209,7 @@ function parseWaste(raw: unknown): WasteAmounts | null {
     nestMg: nonNegative(waste.nestMg, 'world.colony.waste.nestMg'),
     middenMg: nonNegative(waste.middenMg, 'world.colony.waste.middenMg'),
     mouldMg: nonNegative(waste.mouldMg, 'world.colony.waste.mouldMg'),
+    apartMg: nonNegative(waste.apartMg, 'world.colony.waste.apartMg'),
   };
 }
 

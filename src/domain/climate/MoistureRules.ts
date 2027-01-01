@@ -136,6 +136,8 @@ export function moistureLayout(
       wintering: new Int32Array(0),
       treasury: new Int32Array(0),
       rest: new Int32Array(0),
+      queen: new Int32Array(0),
+      waste: new Int32Array(0),
     },
     zones: [],
     inflow: shaftCells(slice.entranceXVoxel, balance, nestCols),

@@ -1,11 +1,15 @@
 import { depthToY, type NestBlueprint } from '../soil/NestBlueprint';
 
 /** Append only: saves and state hashes go by the names and their places. */
-export const CHAMBER_PURPOSES = ['brood', 'store', 'wintering', 'treasury', 'rest'] as const;
+export const CHAMBER_PURPOSES = [
+  ...(['brood', 'store', 'wintering', 'treasury', 'rest'] as const),
+  ...(['queen', 'waste'] as const),
+] as const;
 /**
  * What the colony keeps in a chamber the player marks (docs/ARCHITECTURE.md "Irányítás és
  * fejlődés"); the treasury (M5-05a) keeps the forest's rare materials, opened by an upgrade;
- * the rest chamber (M8-23) is for the workers, packed along its walls.
+ * the rest chamber (M8-23) is for the workers, packed along its walls; the queen stays in hers,
+ * and the waste lies in its own, away from the food (M8-24).
  */
 export type ChamberPurpose = (typeof CHAMBER_PURPOSES)[number];
 /**
@@ -135,4 +139,9 @@ export function isWhole(zone: Zone, food: StoredFood): boolean {
 /** The first zone the young are kept in, or null. */
 export function broodZone(zones: readonly Zone[]): Zone | null {
   return zones.find(keepsBrood) ?? null;
+}
+
+/** Whether the colony can winter in `zone`: not among its treasures, nor its waste. */
+export function livable(zone: Zone): boolean {
+  return zone.purpose !== 'treasury' && zone.purpose !== 'waste';
 }

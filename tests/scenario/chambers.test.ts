@@ -265,4 +265,42 @@ describe('chambers', () => {
     const again = boot((game.port as LocalSimulationPort).save());
     expect(again.game.world.zones).toEqual(game.world.zones);
   });
+
+  it('keeps the queen in her own chamber, and the waste in its own (M8-24)', () => {
+    const { game, frames } = boot(undefined, 60);
+    const chambers = () => game.port.query({ type: 'Chambers' })?.chambers ?? [];
+    const turn = (purpose: 'queen' | 'waste') => {
+      const hollow = chambers().find(({ use }) => use === 'hollow');
+      game.port.send({ type: 'TurnChamber', zone: hollow?.id ?? 0, purpose });
+      frames.frames(2);
+      return chambers().find(({ use }) => use === purpose);
+    };
+    expect(turn('queen')).toBeDefined();
+    frames.frames(2 * FPS);
+    expect(chambers().find(({ queen }) => queen)?.use).toBe('queen');
+    // The waste's waits for its upgrade.
+    expect(turn('waste')).toBeUndefined();
+    const save = structuredClone((game.port as LocalSimulationPort).save());
+    const colony = save.world.colony;
+    if (!colony) throw new Error('a colony expected');
+    Object.assign(colony.projects.levels, { wasteChamber: 1 });
+    Object.assign(colony, { waste: { nestMg: 6, middenMg: 0, mouldMg: 0, apartMg: 0 } });
+
+    const again = boot(save);
+    const port = again.game.port;
+    const all = () => port.query({ type: 'Chambers' })?.chambers ?? [];
+    expect(all().find(({ queen }) => queen)?.use).toBe('queen');
+    const last = all().find(({ use }) => use === 'hollow');
+    port.send({ type: 'TurnChamber', zone: last?.id ?? 0, purpose: 'waste' });
+    again.frames.frames(5 * FPS);
+    const waste = () => all().find(({ use }) => use === 'waste')?.wasteMg ?? 0;
+    const first = waste();
+    expect(first).toBeGreaterThan(0);
+    again.frames.frames(60 * FPS);
+    expect(waste()).toBeGreaterThan(first);
+    // The cleaners still take it out to the midden.
+    for (let s = 0; s < 600 && !port.query({ type: 'Waste' })?.middenMg; s++)
+      again.frames.frames(FPS);
+    expect(port.query({ type: 'Waste' })?.middenMg).toBeGreaterThan(0);
+  });
 });

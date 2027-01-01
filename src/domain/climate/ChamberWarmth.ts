@@ -101,6 +101,8 @@ export class ChamberWarmth {
     let wintering = Number.NEGATIVE_INFINITY;
     let warmest = -1;
     for (const zone of this.#zones) {
+      // Nobody winters among the waste (M8-24).
+      if (zone.purpose === 'waste') continue;
       const c = this.#soil.seasonSoilAt(this.depthMm(zone), worldMs);
       if (c > this.#winterC) {
         this.#winterC = c;

@@ -185,6 +185,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0180](0180-felderites-az-egesz-erdoben.md) | Osztag, őrhely és gyűjtőjelölés az egész 20 m-es erdőben; a bejárt terület részletes marad | Elfogadva |
 | [0181](0181-a-kamrak-beallitasa.md) | Készletkamránként vegyes, csak cukor vagy csak fehérje; a fölösleget átviszik a többi kamrába | Elfogadva |
 | [0182](0182-pihenokamra-es-atalakitas.md) | Pihenőkamra sok hangyának; egy kamra új célt kaphat, előbb kiürítik | Elfogadva |
+| [0183](0183-kiralynokamra-es-hulladekkamra.md) | A királynő a saját kamrájában marad, a hulladék külön kamrába kerül | Elfogadva |
 
 ## Sablon
 

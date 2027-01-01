@@ -58,7 +58,7 @@ function Sign(props: { chamber: NestChamber; anchor: ScreenAnchor; open: boolean
         data-open={open || undefined}
       >
         <CommandGlyph icon={CHAMBER_ICONS[chamber.kind]} size={16} />
-        {chamber.queen && <CommandGlyph icon="queen" size={14} />}
+        {chamber.queen && chamber.kind !== 'queen' && <CommandGlyph icon="queen" size={14} />}
         {chamber.gauges.length > 0 && (
           <span className={styles.gauges}>
             {chamber.gauges.map(({ kind, used, percent, state }) => (

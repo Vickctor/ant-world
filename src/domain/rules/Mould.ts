@@ -57,7 +57,8 @@ export class Mould implements Rule {
 
   #breeds({ colony, climate }: RuleContext): boolean {
     const { wetFrom } = this.#balance;
-    if (colony.waste.nestMg > mouldyWasteFrom(colony.workers, this.#balance)) return true;
+    // What lies in a chamber of its own breeds none on the food (M8-24).
+    if (colony.waste.looseMg > mouldyWasteFrom(colony.workers, this.#balance)) return true;
     const zones = climate?.zoneMoisture;
     if (!zones) return false;
     for (let z = 0; z < zones.length; z++) if ((zones[z] ?? 0) >= wetFrom) return true;

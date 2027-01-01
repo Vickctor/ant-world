@@ -58,7 +58,7 @@ import type { SystemTiming } from './SystemScheduler';
  * refused (ADR-0018). Raising it needs a migration and a golden save of the old version
  * (`tests/golden-saves`).
  */
-export const SAVE_SCHEMA_VERSION = 82;
+export const SAVE_SCHEMA_VERSION = 83;
 
 /**
  * The whole model as plain data: what `serialize` writes and `hydrate` reads. Typed arrays

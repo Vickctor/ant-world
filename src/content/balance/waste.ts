@@ -16,6 +16,12 @@ export const WASTE_BALANCE = {
     wastePerMg: 1,
   },
   /**
+   * Carrying the waste into its own chamber (M8-24, estimate): forty workers set the waste of a
+   * dirty nest of a hundred ants apart in a biological hour, some three minutes of the game: a
+   * few times faster than the cleaners take it out.
+   */
+  sorting: { mgPerWorkerBioHour: 1, mostWorkers: 40 },
+  /**
    * The cleanliness meter is empty with this much waste in the nest per ant (estimate: about
    * the remains of one fly for every two or three workers).
    */

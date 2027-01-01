@@ -8,11 +8,11 @@ const floorAt = () => 20;
 const LAYOUT = [
   {
     zone: 0,
-    treasury: false,
+    kind: 'store' as const,
     piles: { sugar: pile, protein: pile, waste: pile, mould: pile },
     floorAt,
   },
-  { zone: 3, treasury: true, piles: { resinMg: pile, chitinMg: pile }, floorAt },
+  { zone: 3, kind: 'treasury' as const, piles: { resinMg: pile, chitinMg: pile }, floorAt },
 ];
 
 function stores(sugar: number, protein: number, resinMg = 0): ChambersInfo {
@@ -47,7 +47,7 @@ describe('StoresView (MR-03)', () => {
 
   it('fills a pile of a set height through, only adding pieces as it grows', () => {
     const heaped = { ...pile, spreadX: 5, spreadZ: 2.4, spacing: 1.1, layer: 0.75, highMm: 5.8 };
-    const layout = [{ zone: 0, treasury: false, piles: { sugar: heaped }, floorAt }];
+    const layout = [{ zone: 0, kind: 'store' as const, piles: { sugar: heaped }, floorAt }];
     const view = new StoresView(layout);
     const at = () => {
       const mesh = view.object.children[0] as InstancedMesh;
@@ -70,12 +70,20 @@ describe('StoresView (MR-03)', () => {
     view.dispose();
   });
 
+  it('heaps up in the waste chamber what lies apart from the food (M8-24)', () => {
+    const dump = { zone: 7, kind: 'waste' as const, piles: { waste: pile }, floorAt };
+    const view = new StoresView([...LAYOUT, dump]);
+    view.sync(null, { version: 1, nestMg: 5, middenMg: 0, mouldMg: 0, apartMg: 5 });
+    expect([view.count('waste', 0), view.count('waste', 7)]).toEqual([0, 10]);
+    view.dispose();
+  });
+
   it('shows the waste left in the nest until the cleaners carry it out', () => {
     const view = new StoresView(LAYOUT);
-    view.sync(stores(10, 10), { version: 1, nestMg: 5, middenMg: 0, mouldMg: 1 });
+    view.sync(stores(10, 10), { version: 1, nestMg: 5, middenMg: 0, mouldMg: 1, apartMg: 0 });
     // The mould is drawn apart from the rest.
     expect([view.count('waste', 0), view.count('mould', 0)]).toEqual([8, 5]);
-    view.sync(stores(10, 10), { version: 2, nestMg: 0, middenMg: 5, mouldMg: 0 });
+    view.sync(stores(10, 10), { version: 2, nestMg: 0, middenMg: 5, mouldMg: 0, apartMg: 0 });
     expect(view.count('waste', 0)).toBe(0);
     view.dispose();
   });

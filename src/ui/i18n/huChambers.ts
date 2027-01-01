@@ -7,6 +7,8 @@ export const HU_CHAMBERS = {
     wintering: 'Telelőkamra',
     treasury: 'Kincskamra',
     rest: 'Pihenőkamra',
+    queen: 'Királynőkamra',
+    waste: 'Hulladékkamra',
     hollow: 'Üreg',
     sun: 'Napkamra',
     founding: 'Alapítókamra',
@@ -18,6 +20,10 @@ export const HU_CHAMBERS = {
     treasury:
       'Itt tartja a kolónia az osztagok által hozott ritka anyagokat. A gyanta tisztábban tartja a fészket: kevésbé árt a benne maradt hulladék.',
     rest: 'A dolgozók a falain sorakozva pihennek, így sokkal több hangyának ad helyet, mint bármelyik másik kamra.',
+    queen:
+      'A királynő itt marad, és nem jár a többi kamrába. Csak akkor megy máshová, ha ez a kamra beázik, télen vagy mentéskor. A petéit a dajkák a fiókakamrába viszik.',
+    waste:
+      'A dolgozók ide hordják a hulladékot az élelem mellől, így a hulladéktól nem penészedik az élelem. Innen viszik ki a takarítók.',
     hollow: 'Ennek a kamrának még nincs célja: a dolgozók csak járkálnak benne.',
     founding:
       'Ezt a kis kamrát a királynő ásta a nászrepülés után. Itt fekszenek a fiókák és az élelem is, amíg a kolónia nem ás nekik saját kamrát.',
@@ -34,7 +40,7 @@ export const HU_CHAMBERS = {
     wetOther:
       'Penész nő, mert beázott egy másik kamra ({name}, {cm} cm mélyen): a nedvessége {percent}%, és {from}%-tól penészedik a fészek. Esőben zárd le a bejáratot; eső után néhány óra alatt kiszárad.',
     waste:
-      'Penész nő, mert sok a hulladék: {waste} mg van a fészekben, és {from} mg-tól penészedik. A takarítók hordják ki, ha kimehetnek.',
+      'Penész nő, mert sok a hulladék: {waste} mg hever az élelem mellett, és {from} mg-tól penészedik. A takarítók hordják ki, ha kimehetnek; egy hulladékkamra meg is előzi.',
     left: 'Penész maradt a hulladék között, de most nem nő: nincs beázott kamra, és kevés a hulladék. A takarítók kihordják, ha kimehetnek.',
   },
   pickWinter: 'Itt teleljünk',
@@ -68,6 +74,7 @@ export const HU_CHAMBERS = {
   stuck:
     'A többi kamrában most nincs több hely. Ami itt maradt, azt akkor viszik át, ha felszabadul a hely.',
   restRoom: 'Férőhely',
+  waste: 'Hulladék',
   ants: '{count} hangya',
   /** Making a chamber into another kind (M8-23). */
   turn: {

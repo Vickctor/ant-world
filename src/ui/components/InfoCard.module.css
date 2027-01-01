@@ -138,6 +138,11 @@
   cursor: pointer;
 }
 
+/* Side by side without a fieldset round them. */
+.card > .pick {
+  margin-right: var(--space-1);
+}
+
 .pick[aria-pressed="true"] {
   font-weight: 700;
 }
