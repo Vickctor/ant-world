@@ -7,8 +7,11 @@ import { FULL, SEEDS, type WeekMode } from '../support/summerWeekCheck';
  * allows and plentiful laying, all week. It costs workers, never the colony's stores.
  */
 const MODES: readonly WeekMode[] = FULL ? ['kid', 'normal', 'realistic'] : ['normal'];
-/** The dearest week measured with seeds 11 and 23 still grew to 61 ants. */
-const LEAST_ANTS = 50;
+/**
+ * The dearest week measured grew to 61–138 ants with seeds 11 and 23; in the poor garden of
+ * seed 37 it costs a third of the workers, and grew to 43 (ADR-0189).
+ */
+const LEAST_ANTS = 40;
 
 describe('a summer week of many soldiers', () => {
   it.each(MODES.flatMap((mode) => SEEDS.map((seed) => [mode, seed] as const)))(

@@ -7,22 +7,27 @@
 export const FLIGHT_BALANCE = {
   /** What the colony needs before it raises winged ants. */
   needs: {
-    workers: { kid: 60, normal: 100, realistic: 150 },
+    workers: { kid: 60, normal: 80, realistic: 80 },
+    /**
+     * The winters the colony has lived through (ADR-0189): a young colony does not fly in its
+     * first summer, however well it does; in kid mode it may.
+     */
+    winters: { kid: 0, normal: 1, realistic: 1 },
     /** The queen's strength, and how old she is at least (biological days). */
     queen: { strength: 0.8, ageDays: 365 },
     /** Both store meters stay over this for so many garden hours on end. */
-    plenty: { level: 60, hours: 12 },
+    plenty: { level: 35, hours: 4 },
     /** Chambers for the young, and what the colony has learnt. */
     broodChambers: 2,
     upgrades: ['larvaFeast', 'queenCare'],
   },
   /** The days of the year (from 0) on which raising may begin, and those of the flight. */
-  rearing: { fromDay: 59, toDay: 181 },
+  rearing: { fromDay: 59, toDay: 235 },
   flying: { fromDay: 151, toDay: 272 },
   /** How many are raised: a share of the workers, and how many of them are queens. */
   brood: { share: 0.15, least: 8, most: 60, queens: 0.4 },
   /** From egg to wings, well fed in the warmth (biological days), and a cold nest's pace. */
-  growDays: 60,
+  growDays: 40,
   /** What one eats a day (mg): while it grows, and once it has wings. */
   food: {
     young: { sugar: 0.02, protein: 0.012 },

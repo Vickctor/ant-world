@@ -17,10 +17,13 @@ const HOUR = 60 * MS_PER_MINUTE;
 const noon = (day: number) => day * MS_PER_DAY + 12 * HOUR;
 const SPRING = 90;
 const SUMMER = 200;
+const PLENTY_MS = BALANCE.needs.plenty.hours * HOUR;
 
 interface Setup {
   readonly day?: number;
   readonly workers?: number;
+  /** The colony's year: one more than its winters. */
+  readonly year?: number;
   readonly mode?: 'kid' | 'normal' | 'realistic';
   /** Both meters, and how many guards stand by. */
   readonly stores?: number;
@@ -56,7 +59,7 @@ function setup(asked: Setup = {}) {
     },
     zones: { list: [{ purpose: 'brood' }, { purpose: 'brood' }, { purpose: 'store' }] },
     temporary: { seal: { shut: false } },
-    year: { data: { year: 2 } },
+    year: { data: { year: asked.year ?? 2 } },
   } as unknown as SimState;
   colony.projects.done = () => true;
   const setTime = (worldMs: number, bio = 400 * MS_PER_DAY) =>
@@ -99,32 +102,33 @@ describe('what the colony needs', () => {
     const { state, alates, run, flight } = setup();
     run(alates, noon(SPRING));
     expect(flightNeeds(state, BALANCE)).toMatchObject({
-      workers: { met: true, count: 120, goal: 100 },
+      workers: { met: true, count: 120, goal: BALANCE.needs.workers.normal },
       queen: { met: true },
       plenty: { met: false, hours: 0 },
       nursery: { met: true, chambers: 2, missing: [] },
     });
-    run(alates, noon(SPRING) + 11 * HOUR);
+    run(alates, noon(SPRING) + PLENTY_MS - HOUR);
     expect(flight.alates).toBeNull();
-    run(alates, noon(SPRING) + 12 * HOUR);
+    run(alates, noon(SPRING) + PLENTY_MS);
     expect(flight.alates).toEqual({ queens: 7, males: 11, grown: 0 });
   });
 
   it('starts counting the plenty again after a lack', () => {
     const { alates, run, flight, level } = setup();
     run(alates, noon(SPRING));
-    level.now = 30;
-    run(alates, noon(SPRING) + 6 * HOUR);
+    level.now = BALANCE.needs.plenty.level - 5;
+    run(alates, noon(SPRING) + HOUR);
     expect(flight.plentySince).toBeNull();
     level.now = 90;
-    run(alates, noon(SPRING) + 7 * HOUR);
-    run(alates, noon(SPRING) + 13 * HOUR);
+    run(alates, noon(SPRING) + 2 * HOUR);
+    run(alates, noon(SPRING) + PLENTY_MS + HOUR);
     expect(flight.alates).toBeNull();
   });
 
   it.each<[string, Setup]>([
     ['too few workers', { workers: 60 }],
-    ['not in summer', { day: SUMMER }],
+    ['no winter lived through yet', { year: 1 }],
+    ['not when it is too late for them to grow up', { day: BALANCE.rearing.toDay }],
     ['not in winter', { day: 20 }],
   ])('raises none: %s', (_name, asked) => {
     const { alates, run, flight } = setup(asked);
@@ -132,6 +136,13 @@ describe('what the colony needs', () => {
     run(alates, from);
     run(alates, from + 20 * HOUR);
     expect(flight.alates).toBeNull();
+  });
+
+  it('needs no winter in kid mode', () => {
+    const { alates, run, flight } = setup({ year: 1, mode: 'kid' });
+    run(alates, noon(SPRING));
+    run(alates, noon(SPRING) + PLENTY_MS);
+    expect(flight.alates).not.toBeNull();
   });
 
   it('raises none when the player does not want any, or the colony has flown this year', () => {
@@ -158,7 +169,7 @@ describe('raising winged ants', () => {
       run(alates, noon(SPRING), 1_000, 30);
       return flight.alates?.grown ?? 0;
     };
-    expect(grown(100)).toBeCloseTo(0.5);
+    expect(grown(100)).toBeCloseTo(30 / BALANCE.growDays);
     expect(grown(5)).toBeGreaterThan(0);
     expect(grown(5)).toBeLessThan(0.3);
     expect(grown(0)).toBe(0);

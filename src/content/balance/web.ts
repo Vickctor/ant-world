@@ -25,7 +25,7 @@ export const WEB_BALANCE = {
   awayMost: 2,
   /** The most ants one web takes, and never more than this share of the workers. */
   atMost: 6,
-  atMostShare: 0.06,
+  atMostShare: 0.03,
   /** The ants stick to the threads within this share of its radius. */
   stickShare: 0.7,
   /** This many ants together (a soldier counts for two) tear it down in this time. */

@@ -21,11 +21,12 @@ export const HU_FLIGHT = {
   },
   needs: {
     title: 'Mi kell hozzá?',
+    winters: 'Átvészelt tél: {count} / {goal}',
     workers: 'Elég dolgozó: {count} / {goal}',
     queen: 'Érett, erős királynő',
     queenAge: 'A királynő legyen legalább egyéves',
     queenStrength: 'A királynő szedje össze magát (legalább 80% erő)',
-    plenty: 'Tartós bőség: cukor és fehérje is 60% fölött, {count} / {goal} órája',
+    plenty: 'Tartós bőség: a cukor és a fehérje sem alacsony, {count} / {goal} órája',
     nursery: 'Fiókakamra: {count} / {goal}',
     nurseryMissing: 'Fiókakamra: {count} / {goal}, és hiányzik: {upgrades}',
     met: 'megvan',

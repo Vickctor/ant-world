@@ -870,6 +870,8 @@ A **kalibrációs teszt** ugyanabból a mentésből fél órát futtat mindkét 
 
 A **nyári hét** (M2-09, [ADR-0050](adr/0050-kiegyensulyozas-egy-nyari-het.md), `tests/scenario/summerWeek.<mód>.test.ts`, a határok a `tests/support/summerWeekCheck.ts`-ben) egy új játékot futtat módonként hét napig: naponta negyedóra élőben, a többi távollétként, négyóránként ránézéssel. Elvárja, hogy a létszám a 7. napon a mód sávjában legyen, a fehérje és a cukor ritkán legyen üres, és a cukortöbblet ne szaladjon el. A `pnpm test` egy seedet, a `pnpm balance` (`tools/balance.ts`) hármat futtat, és kiírja a napi görbét. A hangolható számok a `content/balance` alatt vannak.
 
+A **teljes játék** (M11-05, [ADR-0189](adr/0189-kiegyensulyozas-egy-teljes-jatek.md), `tests/scenario/wholeGame.<mód>.test.ts`) egy szimulált játékossal az alapítástól a nászrepülésig és legalább egy kerti évig fut, csak a `pnpm balance game` paranccsal.
+
 ## NPC-hangyák
 
 - **Feladatválasztás:** csak tétlen hangya választ, hasznossági pontszám alapján: `igény(munka) × faj.workAffinity(munka, kor, kaszt) × arány(munka) ÷ (1 + távolság)`, ahol az arány a játékos munkamegosztása (M1-08). Ez egyetlen görbéből adja a kor szerinti munkamegosztást (fiatal dajka → idős gyűjtögető).

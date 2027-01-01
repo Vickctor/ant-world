@@ -9,14 +9,14 @@ Az M6 a játék célja: nyáronta egyszer szárnyas királynők és hímek repü
 
 ## Döntés
 
-- **Feltételek:** elég dolgozó (gyerek 60, normál 100, realisztikus 150), legalább egyéves, erős királynő, 12 kerti órán át 60% fölötti cukor és fehérje, két fiókakamra, valamint a Lárvalakoma és a Királynői udvartartás. A királynő lapja sorolja fel őket.
-- **Nevelés:** tavasztól nyár elejéig indul el magától, ha minden megvan; a játékos kikapcsolhatja. A dolgozók 15%-ának megfelelő szárnyas nő (8–60), ötből kettő királynő. Kb. 60 biológiai nap alatt nőnek fel, és esznek.
+- **Feltételek:** egy átvészelt tél (gyerekmódban nem kell), elég dolgozó (gyerek 60, normál és realisztikus 80), legalább egyéves, erős királynő, 4 kerti órán át 35% fölötti cukor és fehérje, két fiókakamra, valamint a Lárvalakoma és a Királynői udvartartás. A királynő lapja sorolja fel őket.
+- **Nevelés:** tavasztól augusztus végéig indul el magától, ha minden megvan; a játékos kikapcsolhatja. A dolgozók 15%-ának megfelelő szárnyas nő (8–60), ötből kettő királynő. Kb. 40 biológiai nap alatt nőnek fel, és esznek.
 - **A nap:** a repülést a játékos indítja, júniustól szeptemberig, nappal, esőmentes időben. Három jó jel van: meleg, pára eső után, szélcsend. Két jó jelnél a játék kártyán is felajánlja.
 - **A kirepülés:** 3 perc gyülekezés és 7 perc felszállás. A dombon az őrök és az osztagok védenek, különben a pók és a többi ragadozó visz belőlük; a levegőben a jó jelek száma dönt.
 - **Csillagok:** egy jár, ha legalább egy királynő messzire jut, kettő 40%-tól, három 70%-tól. Az eredmény a győzelmi oldalra, a krónikába és az év-albumba kerül. Ha egy évben nem volt repülés, az „nehéz év”, büntetés nélkül.
 - **Utána:** az öreg királynő marad, a kolónia él tovább, jövő nyáron újra lehet.
 - Őszig itthon maradt szárnyasok elpusztulnak; ez nem veszteség a dolgozók között.
-- A számok a balanszfájlban vannak (`src/content/balance/flight.ts`), az M11-05 hangolja őket. A kirepülés ideje és a fejlődés irodalmi adat, a többi becslés.
+- A számok a balanszfájlban vannak (`src/content/balance/flight.ts`), az M11-05 hangolta őket ([ADR-0189](0189-kiegyensulyozas-egy-teljes-jatek.md)). A kirepülés ideje és a fejlődés irodalmi adat, a többi becslés.
 
 ## Következmények
 

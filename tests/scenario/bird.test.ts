@@ -82,14 +82,25 @@ describe('the hungry bird', () => {
   );
 
   it(
-    'finds nobody when the alarm calls them home in time',
+    'finds hardly anybody when the alarm calls them home in time',
     () => {
-      const run = boot(1);
-      call(run);
-      play(run.frames, 30);
-      run.game.port.send({ type: 'SetAlarm', on: true });
-      untilGone(run);
-      expect(run.of('BirdLeft')).toMatchObject([{ caught: 0 }]);
+      // One far out may still be caught on its way home: told over four gardens.
+      const caughtWith = (alarm: boolean) => {
+        let caught = 0;
+        for (const seed of [1, 2, 3, 4]) {
+          const run = boot(seed);
+          call(run);
+          play(run.frames, 30);
+          if (alarm) run.game.port.send({ type: 'SetAlarm', on: true });
+          untilGone(run);
+          expect(run.of('BirdLeft')).toHaveLength(1);
+          caught += run.of('BirdStruck').length;
+        }
+        return caught;
+      };
+      const unwarned = caughtWith(false);
+      expect(unwarned).toBeGreaterThanOrEqual(8);
+      expect(caughtWith(true)).toBeLessThanOrEqual(unwarned / 4);
     },
     SLOW_MS,
   );

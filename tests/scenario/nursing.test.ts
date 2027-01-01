@@ -60,6 +60,19 @@ const OUTSIDE_TASKS: readonly number[] = [
 
 describe('nursing', () => {
   it(
+    'tends a small brood in a big colony, whose other nurses have settled down',
+    () => {
+      const { game, frames } = boot(7, { workers: 120 });
+      game.port.send({ type: 'DebugAddBrood', stage: 'egg', count: 3 });
+      frames.frames(12 * 60 * FPS);
+      let feedings = 0;
+      for (const ant of game.work.labor.agents.ants) feedings += ant?.life.feedings ?? 0;
+      expect(feedings).toBeGreaterThanOrEqual(3);
+    },
+    SLOW_MS,
+  );
+
+  it(
     'keeps the young workers mostly inside, nursing, and the old ones mostly outside',
     () => {
       const { game, frames } = boot();

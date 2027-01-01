@@ -206,7 +206,9 @@ function pageOf(info: FlightInfo): FlightPage {
   return {
     stage: stageOf(info),
     wanted,
-    needs: FLIGHT_NEEDS.map((id) => needLine(id, needs)),
+    needs: FLIGHT_NEEDS.filter((id) => id !== 'winters' || needs.winters.goal > 0).map((id) =>
+      needLine(id, needs),
+    ),
     alates: alates && {
       queens: alates.queens,
       males: alates.males,
@@ -226,14 +228,15 @@ function stageOf(info: FlightInfo): FlightStage {
   if (info.alates) return info.alates.grown >= 1 ? 'waiting' : 'growing';
   if (info.flownThisYear) return 'flown';
   if (!info.wanted) return 'off';
-  return info.rearingTime ? 'preparing' : 'resting';
+  return info.rearingTime && info.needs.winters.met ? 'preparing' : 'resting';
 }
 
 function needLine(id: FlightNeed, needs: FlightInfo['needs']): NeedLine {
   const line = { id, met: needs[id].met, upgrades: [], lacks: null };
   switch (id) {
+    case 'winters':
     case 'workers':
-      return { ...line, count: needs.workers.count, goal: needs.workers.goal };
+      return { ...line, count: needs[id].count, goal: needs[id].goal };
     case 'plenty': {
       const { hours, goal } = needs.plenty;
       return { ...line, count: Math.min(goal, Math.floor(hours)), goal };

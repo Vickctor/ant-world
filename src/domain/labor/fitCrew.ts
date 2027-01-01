@@ -39,7 +39,8 @@ export function countOut(
  * - **More workers:** each newcomer goes where the player's `ratio` is owed the most (the
  *   Sainte-Laguë divisors), the free ones included; a kind at 0 gets none. One at a time or
  *   many at once end the same, and nobody is moved who was already assigned.
- * - **Fewer:** the free ones make up for the lost first, then the largest group gives.
+ * - **Fewer:** the free ones make up for the lost first, then the group that has the most for its
+ *   share of the `ratio` (ADR-0189), so a colony that shrinks keeps the player's split.
  *
  * In integers; allocates nothing.
  */
@@ -51,7 +52,7 @@ export function fitCrew(crew: Int32Array, ratio: Readonly<Int32Array>, workers: 
     crew[k] = (crew[k] ?? 0) + 1;
   }
   for (; total > workers; total--) {
-    const k = (crew[RESERVE] ?? 0) > 0 ? RESERVE : largest(crew);
+    const k = (crew[RESERVE] ?? 0) > 0 ? RESERVE : leastOwed(crew, ratio);
     crew[k] = (crew[k] ?? 0) - 1;
   }
 }
@@ -69,8 +70,17 @@ function mostOwed(crew: Int32Array, ratio: Readonly<Int32Array>): number {
   return best < 0 ? RESERVE : best;
 }
 
-function largest(crew: Int32Array): number {
-  let best = 0;
-  for (let k = 1; k < KINDS; k++) if ((crew[k] ?? 0) > (crew[best] ?? 0)) best = k;
-  return best;
+/**
+ * The kind with the most workers for its `ratio`, the largest `(2 × crew − 1) / ratio`, the
+ * earlier on a tie: the newcomers' way back. One the ratio gives nothing goes first.
+ */
+function leastOwed(crew: Int32Array, ratio: Readonly<Int32Array>): number {
+  let best = -1;
+  for (let k = 0; k < KINDS; k++) {
+    const many = 2 * (crew[k] ?? 0) - 1;
+    if (many < 0) continue;
+    const most = 2 * (crew[best] ?? 0) - 1;
+    if (best < 0 || many * (ratio[best] ?? 0) > most * (ratio[k] ?? 0)) best = k;
+  }
+  return Math.max(0, best);
 }

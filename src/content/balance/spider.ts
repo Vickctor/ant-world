@@ -16,7 +16,7 @@ export const SPIDER_BALANCE = {
   /** The ants it wants on one visit, before the mode's toll (`huntToll`)… */
   appetite: [1, 3],
   /** …but never more than this share of the workers: a small colony loses fewer. */
-  atMostShare: 0.04,
+  atMostShare: 0.02,
   /** On a visit nobody watches it takes at most this many (before the toll). */
   awayAppetite: 1,
   /** From how far it goes for an ant. */

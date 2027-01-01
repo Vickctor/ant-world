@@ -139,12 +139,12 @@ describe('QueenLaying', () => {
     expect(factors(colony).load).toBeCloseTo(0.5);
   });
 
-  it('lays less while the nurses do not keep up, a quarter without any (M2-02)', () => {
+  it('lays less while the nurses do not keep up, nothing without any (M2-02, M11-05)', () => {
     const colony = testColony();
     expect(factors(colony).care).toBe(1);
     colony.brood.setNursing(0, 4);
     expect(factors(colony).care).toBeCloseTo(BROOD_BALANCE.laying.care.floor);
-    colony.brood.setNursing(3, 5);
+    colony.brood.setNursing(4, 5);
     expect(factors(colony).care).toBe(1);
     colony.brood.setNursing(1, 5);
     const { floor, fullAt } = BROOD_BALANCE.laying.care;

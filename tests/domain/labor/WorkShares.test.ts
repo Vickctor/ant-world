@@ -154,13 +154,13 @@ describe('WorkShares.fit (MS-01b)', () => {
     expect(away.crew()).toEqual(last);
   });
 
-  it('makes up for the lost from the free ones, then from the largest group', () => {
+  it('makes up for the lost from the free ones, then from all by the split', () => {
     const start = crew(3, 2, 1, 0, 1, 5, 2);
     const shares = new WorkShares(start, start);
     shares.fit(12);
     expect(shares.crew()).toEqual(crew(3, 2, 1, 0, 1, 5, 0));
     shares.fit(9);
-    expect(shares.crew()).toEqual(crew(2, 2, 1, 0, 1, 3, 0));
+    expect(shares.crew()).toEqual(crew(2, 1, 1, 0, 1, 4, 0));
     const away = new WorkShares(start, start);
     away.fit(9);
     expect(away.crew()).toEqual(shares.crew());
@@ -169,6 +169,16 @@ describe('WorkShares.fit (MS-01b)', () => {
     expect(shares.crew()).toEqual(start);
     shares.fit(0);
     expect(shares.crew()).toEqual(NOBODY);
+  });
+
+  it('keeps the split of a colony that shrinks to a fraction (ADR-0189)', () => {
+    const start = crew(16, 10, 7, 26, 6, 36, 6);
+    const shares = new WorkShares(start, start);
+    for (let workers = 107; workers >= 28; workers--) shares.fit(workers);
+    const left = shares.crew();
+    expect(left?.nurse).toBeGreaterThanOrEqual(8);
+    expect(left?.forage).toBeGreaterThanOrEqual(4);
+    expect(left?.clean).toBeLessThanOrEqual(2);
   });
 
   it('counts for a query as it would fit, without changing', () => {
