@@ -4,9 +4,9 @@
 
 Asztali böngészőben fut, telepítés nélkül. A kolónia a böngésződben tárolódik: a webhelyadatok törlése ezt is törli, ezért időnként mentsd fájlba (Beállítások → Mentések).
 
-Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D hangyakolónia egy kertfoltban, a gyep szélén. Te vagy a kolónia akarata: eldöntöd, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak, és hogyan vészeljék át a telet. Az élelem és az időjárás magától jön, az évszakok a valós naptárt követik, a föld alatti fészek egy metszetben látszik, és a kolónia akkor is él, amikor a játék zárva van. Az MVP után hangyaként is bejárhatod a kertet és a járatokat.
+Asztali böngészőre szánt, telepíthető (PWA) játék: aranyos low-poly 3D hangyakolónia egy kertfoltban, a gyep szélén. Te vagy a kolónia akarata: eldöntöd, mire fordítsák az erejüket a hangyák, hol gyűjtsenek, hova ássanak, és hogyan vészeljék át a telet. Az élelem és az időjárás magától jön, az évszakok a valós naptárt követik, a föld alatti fészek egy metszetben látszik, és a kolónia akkor is él, amikor a játék zárva van. Hangyaként is bejárhatod a kertet és a járatokat.
 
-**Állapot:** MS, stratégia. Kész a kert valós idővel és időjárással, a fészekszelet, a gyűjtés, a levéltetvek, a fiókák és a királynő, a terepnapló, a fejlesztések, az ásás és a kamrajelölés, a gyorsítható idő, az irányítható osztagok és az élő rovarok. A hátralévő lépések az [ütemtervben](docs/MILESTONES.md) vannak.
+**Állapot:** 0.1.0, az első teljes változat (MVP). A kolónia az alapítástól a nászrepülésig végigjátszható, három nehézségi módban. Ami még nem jó: [ismert hibák](docs/KNOWN_ISSUES.md); ami ezután jöhet: [ütemterv](docs/MILESTONES.md).
 
 ## Dokumentáció
 

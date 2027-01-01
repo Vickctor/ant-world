@@ -98,7 +98,10 @@ test('an open game tells of a new version, and the update goes on with the colon
     route.fulfill({ json: { build: '9.9.9 (newer)', saveSchema: 999 } }),
   );
   await openColony(page, GAME);
-  await expect(page.getByTestId('update-notice')).toContainText('új változata');
+  // The answer waits for a page busy with its first pictures, drawn in software.
+  await expect(page.getByTestId('update-notice')).toContainText('új változata', {
+    timeout: 30_000,
+  });
   await page.getByTestId('update-now').evaluate((button: HTMLElement) => button.click());
   await page.waitForEvent('load');
   await expect(page.getByTestId('hud-phase')).toBeVisible({ timeout: 30_000 });

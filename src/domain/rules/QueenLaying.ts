@@ -85,20 +85,24 @@ export interface LayingFactors {
   perDay: number;
 }
 
+/**
+ * Before the rule's first step, right after the game has loaded: nothing is known to hold her
+ * back yet, so the queen's page tells of no reason (M11-06).
+ */
 export function emptyLayingFactors(): LayingFactors {
   return {
-    size: 0,
-    age: 0,
-    protein: 0,
-    sugar: 0,
-    water: 0,
-    humidity: 0,
-    warmth: 0,
-    load: 0,
-    care: 0,
-    room: 0,
-    crowding: 0,
-    health: 0,
+    size: 1,
+    age: 1,
+    protein: 1,
+    sugar: 1,
+    water: 1,
+    humidity: 1,
+    warmth: 1,
+    load: 1,
+    care: 1,
+    room: 1,
+    crowding: 1,
+    health: 1,
     favour: 1,
     pace: 1,
     ration: 1,

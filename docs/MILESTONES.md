@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** M11-06, az MVP átvétele.
+> **Most ez következik:** a tulajdonos végigjátssza a 0.1.0-t, utána jöhet, ami [az MVP után](#az-mvp-után) van.
 
 ## Hol tartunk
 
-**186 lépés kész a 187-ből, 1 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**Mind a 187 lépés kész, az MVP a tulajdonos átvételére vár** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
-| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 5 | 1 | az M11-06 átvétel van hátra |
+| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 6 | 0 | kész, átvételre vár |
 
 ### A hátralévő út, a készítés sorrendjében
 
@@ -1316,10 +1316,11 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Egy teljes játék az alapítástól a nászrepülésig, módonként, gyorsítva (`pnpm balance` kibővítve): mennyi aktív játék a győzelem, hol unalmas, hol igazságtalan.
   - Kipróbálás: végigjátszol egy kolóniát a nászrepülésig.
   - **Eredmény:** gyerekmódban az első nyáron, normál módban a második nyáron (41–52. nap, 10–13 óra játék) jön a nászrepülés; realisztikus módban háromból egy kertben. A megfogyatkozott kolónia megtartja a beosztását.
-- [ ] **M11-06 MVP-átvétel** · `m11-06-mvp` (korábban M5-05)
+- [x] **M11-06 MVP-átvétel** · `m11-06-mvp` (korábban M5-05)
   - A gyenge gépes mérés (az M11-04-ből maradt).
   - Kiegyensúlyozás II (a tél is), gyorsított végigjátszás módonként egy teljes évre, ismert hibák listája, `v0.1.0` címke.
   - Kipróbálás: az elejétől végigjátszod.
+  - **Eredmény:** 0.1.0-s verzió, [ismert hibák](KNOWN_ISSUES.md), végigjátszás legalább egy teljes évig mindhárom módban, a teljes tesztkör. **Nyitva, a tulajdonosnál:** a végigjátszás, a gyenge gép mérése, és a beolvasztás után a `v0.1.0` címke.
 
 ## MF – Egy kolónia több eszközön
 

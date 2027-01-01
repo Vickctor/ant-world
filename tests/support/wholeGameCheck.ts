@@ -25,7 +25,8 @@ const TARGETS = {
 
 export function checkWholeGame(mode: WeekMode, seed: number): void {
   const target = TARGETS[mode];
-  const most = Math.max(target.flightBy, YEAR_DAYS);
+  // The first garden lives through a whole year: a kid's thousand ants take a quarter of an hour.
+  const most = seed === GARDENS[0] ? Math.max(target.flightBy, YEAR_DAYS) : target.flightBy;
   const { days, flight, flightDay, lostOn, playedMin } = wholeGame(mode, seed, most);
   const end = flightDay
     ? `flew on day ${flightDay}, ${flight?.stars} stars, ${flight?.queensAway} of ${flight?.queens} queens, ${playedMin / 60} h played`
