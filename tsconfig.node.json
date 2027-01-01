@@ -11,6 +11,7 @@
     "tools",
     "vite.config.ts",
     "playwright.config.ts",
-    "playwright.perf.config.ts"
+    "playwright.perf.config.ts",
+    "playwright.browsers.config.ts"
   ]
 }

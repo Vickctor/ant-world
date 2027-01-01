@@ -68,7 +68,8 @@ Olvasd el munka előtt:
 | `pnpm test:e2e` | Playwright füstteszt (`tests/e2e`); első futás előtt: `pnpm exec playwright install chromium` |
 | `pnpm calibrate` | A távolléti munka összevetése az élő hangyákkal, 10–300 dolgozóval (`tools/calibrate.ts`, ADR-0037); kb. egy perc |
 | `pnpm balance` | Egy nyári hét módonként, három seeddel, a napi létszám- és fehérjegörbével (`tools/balance.ts`, ADR-0050); kb. egy perc |
-| `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014, ADR-0113); `gameView`: a játék szintenként és nézetenként, `looks`: képek öt fényben; `antEye`: képek hangyaszemből (M9-01); `bird`: a vörösbegy képei és ára (MV-01); `smallLife`: a kisállatok képei (MV-03); `beasts`: a hangyaleső és a katica képei (MV-04); `bigAnimals`: a varangy, a gyík, a sün és a mókus képei (MV-05); `foodWeb`: az állatok közös jelenetei és tíz perc megfigyelés (MV-06); a CI-ban nem fut |
+| `pnpm test:perf` | Helyi renderelési mérés a telepített Chrome-mal, valódi GPU-n (`tests/perf`, ADR-0007, ADR-0014, ADR-0113); `gameView`: a játék szintenként és nézetenként, `looks`: képek öt fényben; `antEye`: képek hangyaszemből (M9-01); `bird`: a vörösbegy képei és ára (MV-01); `smallLife`: a kisállatok képei (MV-03); `beasts`: a hangyaleső és a katica képei (MV-04); `bigAnimals`: a varangy, a gyík, a sün és a mókus képei (MV-05); `foodWeb`: az állatok közös jelenetei és tíz perc megfigyelés (MV-06); `HV_CPU=4` négyszer lassabb processzorral mér; a CI-ban nem fut |
+| `pnpm test:browsers` | A játék a telepített Firefoxban és Safari motorjában, képekkel a `perf-results`-ba (`tests/browsers`, ADR-0187); csak macOS-en, a CI-ban nem fut |
 | `pnpm build` | Éles build |
 | `pnpm build:pages` | Build a GitHub Pages alcímére (`/ant-world/`); a közzététel a `main` zöld CI-ja után magától fut (ADR-0058) |
 | `pnpm check` | Lint + typecheck + test + assets:check + build egyben, PR előtt |
