@@ -5,8 +5,15 @@ import { SOIL_MATERIALS } from '@content/soil/soilMaterials';
 import type { DomainEvent } from '@domain/core/DomainEvent';
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { PreyKind } from '@domain/prey/PreyBalance';
+import {
+  ANT_CLIP_FIGHT,
+  ANT_CLIP_STRUGGLE,
+  type RenderSnapshot,
+  SNAPSHOT_VISUAL_BYTES,
+} from '@domain/sim/RenderSnapshot';
 import type { SaveGame } from '@domain/sim/SaveGame';
 import { SoilMaterialTable } from '@domain/soil/SoilMaterial';
+import { REGION_SURFACE } from '@domain/world/Region';
 import { SaveCodec } from '@infrastructure/persistence/SaveCodec';
 import { describe, expect, it } from 'vitest';
 import { DAYTIME_CALENDAR, FakeClock, ManualFrames } from '../support/fakePlatform';
@@ -70,6 +77,15 @@ function hunt({ game }: Game, preyId: number, count: number): void {
   game.port.send({ type: 'FormSquad', x: 0, z: 0, foodId: null, preyId, count });
 }
 
+/** Whether anyone drawn plays clip `code`. */
+function shows({ antCount, antVisual }: RenderSnapshot, code: number): boolean {
+  for (let i = 0; i < antCount; i++) {
+    const v = i * SNAPSHOT_VISUAL_BYTES;
+    if (antVisual[v] === REGION_SURFACE && antVisual[v + 2] === code) return true;
+  }
+  return false;
+}
+
 /** Plays on until `done`, at most `seconds`; whether it came to that. */
 function until({ frames }: Game, done: () => boolean, seconds = 300): boolean {
   for (let k = 0; k < seconds * 4; k++) {
@@ -94,6 +110,11 @@ describe('hunting', () => {
       expect(until(run, () => game.port.query({ type: 'Prey', id })?.doing === 'struggling')).toBe(
         true,
       );
+      // It struggles in the picture and the ants tug at it (M8-26).
+      expect(until(run, () => shows(game.prey.snapshots.current, ANT_CLIP_STRUGGLE), 10)).toBe(
+        true,
+      );
+      expect(shows(game.snapshots.current, ANT_CLIP_FIGHT)).toBe(true);
       const before = protein();
       expect(until(run, () => hunted() !== undefined)).toBe(true);
       expect(hunted()).toMatchObject({ slot: 1, prey: 'caterpillar', outcome: 'killed' });

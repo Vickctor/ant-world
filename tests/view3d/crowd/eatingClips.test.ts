@@ -1,3 +1,4 @@
+import { HUNT_BALANCE } from '@content/balance/hunt';
 import { LABOR_BALANCE } from '@content/balance/labor';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PosedAnt } from '../../support/posedAnt';
@@ -52,5 +53,17 @@ describe('the eating clips', () => {
     const middle = (Math.max(...one) + Math.min(...one)) / 2;
     expect(Math.max(...one) / Math.min(...one)).toBeGreaterThan(1.2);
     expect(one.filter((mm, k) => mm < middle && (one[k - 1] ?? 0) >= middle)).toHaveLength(3);
+  });
+
+  it('fights holding on to the insect, heaving back at it, and bends the gaster under (M8-26)', () => {
+    const reach = jaws('fight').map(ahead);
+    // The ants stand nearer to an insect than to food, so a heave never takes the jaws off it.
+    expect(Math.min(...reach)).toBeGreaterThan(HUNT_BALANCE.reachMm - 0.1);
+    expect(Math.max(...reach) - Math.min(...reach)).toBeGreaterThan(0.15);
+    const tail = Array.from({ length: ant.frames('fight') }, (_, k) =>
+      low(ant.box('fight', k, ['gaster'])),
+    );
+    expect(Math.max(...tail) - Math.min(...tail)).toBeGreaterThan(0.15);
+    expect(Math.min(...tail)).toBeGreaterThan(-0.05);
   });
 });

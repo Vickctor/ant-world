@@ -1,6 +1,7 @@
 import {
   ANT_CLIP_CURL,
   ANT_CLIP_IDLE,
+  ANT_CLIP_STRUGGLE,
   ANT_CLIP_TEND,
   ANT_CLIP_WALK,
   type RenderSnapshotSink,
@@ -52,8 +53,21 @@ export function writePreySnapshot(
 /** A region byte no view draws. */
 const NOWHERE = 255;
 
+/** A held insect struggles in bouts, one in so long (ms)… */
+const BOUT_MS = 3_200;
+/** …for this share of it when worn out, and when whole. */
+const BOUT_SHARE = { spent: 0.35, whole: 0.9 } as const;
+
 function clipOf(prey: Prey, simMs: number): number {
   if (prey.walking) return ANT_CLIP_WALK;
-  if (curls(prey.kind) && simMs < prey.startledUntil) return ANT_CLIP_CURL;
+  if (prey.held && struggles(prey, simMs)) return ANT_CLIP_STRUGGLE;
+  if (curls(prey.kind) && (prey.held || simMs < prey.startledUntil)) return ANT_CLIP_CURL;
   return prey.eating ? ANT_CLIP_TEND : ANT_CLIP_IDLE;
+}
+
+/** Whether the ants' hold on it finds it struggling now (M8-26): the weaker it is, the seldomer. */
+function struggles({ id, vigour }: Prey, simMs: number): boolean {
+  const { spent, whole } = BOUT_SHARE;
+  const into = ((simMs + (id % 7) * 450) % BOUT_MS) / BOUT_MS;
+  return into < spent + (whole - spent) * vigour;
 }

@@ -7,7 +7,7 @@ import type { ClipRange } from './antRig';
  * (docs/ASSETS.md "Klipek"), so it walks with a load as without, and stands to feed, tend or
  * doze; only the queen's model can lay (M2-01). A body (M2-03) lies as a dozing ant where the
  * model has no `dead` clip; only the caterpillar rolls up (MS-08), and only the
- * worker has clips for eating outside (M8-19).
+ * worker has clips for eating outside (M8-19) and for fighting, only the prey struggles (M8-26).
  */
 const STAND_INS: Readonly<Record<AntClip, AntClip>> = {
   idle: 'idle',
@@ -21,6 +21,8 @@ const STAND_INS: Readonly<Record<AntClip, AntClip>> = {
   curl: 'rest',
   bite: 'feed',
   drink: 'tend',
+  fight: 'feed',
+  struggle: 'idle',
 };
 
 /**

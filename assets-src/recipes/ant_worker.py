@@ -20,6 +20,7 @@ from mathutils import Vector
 
 BITE_FRAMES = 72
 DRINK_FRAMES = 72
+FIGHT_FRAMES = 60
 CHOMPS = 3
 """Bites at one hold, before the tug."""
 CHOMP_SHARE = 0.6
@@ -93,11 +94,31 @@ def drink(rig: Rig, spec: AntSpec) -> Clip:
     return bake(rig, "drink", DRINK_FRAMES, write)
 
 
-EATING = (bite, drink)
+def fight(rig: Rig, spec: AntSpec) -> Clip:
+    """Holding on to an insect (M8-26): the jaws shut on it, she heaves back twice, shaking her
+    head, then bites anew and bends her gaster under her to spray it with acid."""
+    def write(pose: Pose, u: float) -> None:
+        a = TAU * u
+        heave = _swell(u, 0.0, 0.34) + _swell(u, 0.28, 0.62)
+        spray = _swell(u, 0.58, 1.0)
+        shake = heave * math.sin(4 * a)
+        pose.lift("root", Vector((0.05 * shake, 0.24 * heave - 0.1 * spray,
+                                  -0.06 * heave + 0.31 * spray)))
+        pose.turn("mesosoma", turn(X, 0.06 - 0.08 * heave + 0.03 * spray), turn(Z, 0.16 * shake))
+        pose.turn("head", turn(X, 0.16 + 0.06 * heave), turn(Z, 0.28 * shake), turn(Y, 0.2 * shake))
+        _feelers(pose, 0.42, -0.2, 0.14, 5 * a)
+        _jaws(pose, 0.03 + 0.5 * _swell(u, 0.6, 0.74))
+        pose.turn("gaster", turn(X, 0.18 * heave - 0.56 * spray), turn(Z, -0.18 * shake))
+        _stand(pose, rig)
+
+    return bake(rig, "fight", FIGHT_FRAMES, write)
+
+
+OUTDOORS = (bite, drink, fight)
 
 
 def build(ctx) -> None:
-    names = tuple(make.__name__ for make in EATING)
+    names = tuple(make.__name__ for make in OUTDOORS)
     ctx.creature("ant_worker", "dolgozó hangya", AntSpec(), budget=(1500, 400, 128),
                  clips=(*WORKER_CLIPS, *names),
-                 anatomy=Anatomy(makers={**gait.MAKERS, **dict(zip(names, EATING))}))
+                 anatomy=Anatomy(makers={**gait.MAKERS, **dict(zip(names, OUTDOORS))}))

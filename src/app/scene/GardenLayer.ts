@@ -10,6 +10,7 @@ import type {
   SightInfo,
   WasteInfo,
 } from '@application/SimulationPort';
+import type { SnapshotBuffer } from '@application/SnapshotBuffer';
 import type { PostInfo, SquadInfo } from '@application/squadsInfo';
 import type { WeatherInfo } from '@application/weatherInfo';
 import type { WorksInfo } from '@application/worksInfo';
@@ -115,6 +116,10 @@ export class GardenLayer {
   readonly #pools: PoolView;
   readonly #decor: GardenDecorView;
   readonly #food: FoodView;
+  readonly #living: {
+    readonly ants: SnapshotBuffer | undefined;
+    readonly prey: SnapshotBuffer | undefined;
+  };
   readonly #aphids: AphidView;
   /** Their winter eggs (M4-02b). */
   readonly #eggs = new AphidEggView();
@@ -143,10 +148,14 @@ export class GardenLayer {
     ants: RegionCrowd,
     options: Pick<RenderQuality, 'grass' | 'soil' | 'crumbs' | 'shadowMapSize'> & {
       readonly haze: Rgb;
+      /** The ants and the insects as drawn: what they tear at moves (M8-26). */
+      readonly ants?: SnapshotBuffer;
+      readonly prey?: SnapshotBuffer | undefined;
     },
   ) {
     const blueprint = ground.blueprint;
     this.#ground = ground;
+    this.#living = { ants: options.ants, prey: options.prey };
     this.#look = new SeasonLook(options.soil === 'near');
     this.#scans = [groundScan(loader, 'soil'), groundScan(loader, 'forest')];
     this.#grassLevel = options.grass;
@@ -296,6 +305,8 @@ export class GardenLayer {
     this.#grass?.setTime(this.forest.windSeconds);
     this.#grass?.update(camera);
     this.#guests.update(dt, camera, calm, this.atEye);
+    const { ants, prey } = this.#living;
+    if (ants) this.#food.update(dt, ants.current, prey?.current ?? null, camera.position, calm);
   }
 
   /** The ground under (ndcX, ndcY) as [x, z] mm into `out`; false off the garden. */
