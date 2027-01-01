@@ -24,9 +24,7 @@ test('the letters grow with the bars, stay so after a reload, and nothing sticks
   expect(wide).toBeLessThanOrEqual(0);
 });
 
-test('a page opens and closes with its key, but not while the player writes', async ({
-  page,
-}) => {
+test('a page opens and closes with its key, but not while the player writes', async ({ page }) => {
   await openColony(page, '/?debug&scene=off');
   for (const [key, button] of [
     ['k', 'queen-panel-toggle'],
