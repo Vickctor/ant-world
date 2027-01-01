@@ -106,6 +106,18 @@
   border-color: var(--bark);
 }
 
+.ready {
+  display: inline-block;
+  min-width: 22px;
+  margin-left: 8px;
+  padding: 0 6px;
+  font-size: 14px;
+  line-height: 22px;
+  color: #fff;
+  background: var(--done-green);
+  border-radius: 11px;
+}
+
 .tree {
   display: grid;
   flex: 1 1 auto;
@@ -173,7 +185,14 @@
 
 .card[data-state="open"] {
   background: #fffaf0;
-  border: 2px solid #8a5a33;
+  border: 2px solid var(--done-green);
+}
+
+/* Opened, but short of points or a material. */
+.card[data-state="short"],
+.card[data-state="waiting"] {
+  background: #f6ecd2;
+  border-color: #8a5a33;
 }
 
 .card[data-state="building"] {
@@ -210,9 +229,16 @@
 }
 
 .stateWord {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  text-align: right;
+}
+
+.card[data-state="open"] .stateWord {
+  font-weight: 800;
+  color: var(--done-green);
+}
+
+.card[data-picked] .stateWord {
+  color: inherit;
 }
 
 .levels {

@@ -19,7 +19,7 @@ import {
   Vector3,
 } from '@view3d/gfx/three';
 import type { PickTarget } from '@view3d/picking/pickInstance';
-import { SelectionHighlight } from '@view3d/picking/SelectionHighlight';
+import { DANGER_RING, SelectionHighlight } from '@view3d/picking/SelectionHighlight';
 import type { GardenCameraRig } from '@view3d/scene/GardenCameraRig';
 import { PREY_ASSETS } from './preyAssets';
 
@@ -52,6 +52,9 @@ export class PreyLayer {
   readonly #foes: FoeController | null;
   readonly #crowds: readonly RegionCrowd[];
   readonly #ring = new SelectionHighlight();
+  /** Round the spider: brown on brown, it is lost among the litter from near (M8-27). */
+  readonly #danger = new SelectionHighlight(DANGER_RING);
+  #dt = 0;
   readonly #marks: PinMarks;
   readonly #position = new Vector3();
   /** Seconds the camera has been going to the insect to show. */
@@ -92,7 +95,7 @@ export class PreyLayer {
     this.#marks = new PinMarks(snapshots.current.antId.length, shapes, 1);
     this.object.name = 'Prey';
     this.object.add(...this.#crowds.map((crowd) => crowd.object), this.#ring.object);
-    this.object.add(this.#marks.object);
+    this.object.add(this.#marks.object, this.#danger.object);
   }
 
   /** The insect whose pin is at (ndcX, ndcY), or −1: the pins are over everything else. */
@@ -135,6 +138,7 @@ export class PreyLayer {
     const { previous, current } = this.#snapshots;
     for (const crowd of this.#crowds) crowd.update(previous, current, alpha, dt, camera, heightPx);
     this.#showRing(dt);
+    this.#dt = dt;
   }
 
   /**
@@ -149,16 +153,22 @@ export class PreyLayer {
     this.#placeSign(this.#foes.pointed, camera, heightPx);
   }
 
-  /** A pin over each insect drawn in this frame. */
+  /** A pin over each insect drawn in this frame; the spider's stays from near too, with its ring. */
   #pin(camera: PerspectiveCamera | null, heightPx: number): void {
     const marks = this.#marks;
     const { antId, antCount } = this.#snapshots.current;
     marks.begin(camera, heightPx);
+    this.#danger.hide();
     for (let slot = 0; camera && slot < antCount; slot++) {
       const id = antId[slot] ?? -1;
-      if (this.#drawnAt(id) >= 0) {
-        marks.add(id, this.#position, this.#drawnKind === SPIDER ? HUNTER : HUNTED);
+      const scale = this.#drawnAt(id);
+      if (scale < 0) continue;
+      if (this.#drawnKind !== SPIDER) {
+        marks.add(id, this.#position, HUNTED);
+        continue;
       }
+      marks.add(id, this.#position, HUNTER, 1);
+      this.#danger.show(this.#position, this.#quaternion, scale, this.#dt);
     }
     marks.end();
   }
@@ -214,6 +224,7 @@ export class PreyLayer {
   dispose(): void {
     for (const crowd of this.#crowds) crowd.dispose();
     this.#ring.dispose();
+    this.#danger.dispose();
     this.#marks.dispose();
   }
 

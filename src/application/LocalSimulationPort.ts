@@ -332,7 +332,8 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       season: sim.season?.seasonAt(sim.clock.worldMs) ?? null,
       passages: new Passages(sim.wilds, sim.trails),
     };
-    return this.#upgrades?.info(colony, facts, sim.missions?.points ?? 0) ?? null;
+    const observed = sim.observations?.made.length ?? 0;
+    return this.#upgrades?.info(colony, facts, sim.missions?.points ?? 0, observed) ?? null;
   }
 
   /** The marked digging (M3-01) and the mound it raises (M3-01b). */

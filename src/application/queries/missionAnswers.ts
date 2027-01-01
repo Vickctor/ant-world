@@ -17,6 +17,8 @@ export interface OpenMission {
   readonly count: number;
   readonly goal: number;
   readonly reward: MissionReward;
+  /** A mission timed in garden minutes: whether its time runs now; null for a counted one. */
+  readonly running: boolean | null;
 }
 
 /** One place of the journal's missions page (MS-22a). */
@@ -62,14 +64,14 @@ export class MissionAnswers {
     const chain = chainInfo(log.chain, { workers, upgrades });
     let key = `${log.done}|${log.unseen}|${log.points}|${swapMin}|${useful}|${log.chainUnseen}`;
     for (const { id, count } of chain.open) key += `|${id}:${count}`;
-    for (const { id, count, fromMs } of log.slots) {
-      key += `|${id}:${count}:${id === null ? minutes(fromMs - worldMs) : 0}`;
+    for (const { id, count, since, fromMs } of log.slots) {
+      key += `|${id}:${count}:${since !== null}:${id === null ? minutes(fromMs - worldMs) : 0}`;
     }
     if (this.#info && key === this.#key) return this.#info;
     this.#key = key;
     this.#info = {
-      places: log.slots.map(({ id, count, fromMs }) => ({
-        open: id === null ? null : opened(id, count, projects),
+      places: log.slots.map(({ id, count, since, fromMs }) => ({
+        open: id === null ? null : opened(id, { count, runs: since !== null }, projects),
         waitMin: id === null ? minutes(fromMs - worldMs) : 0,
       })),
       recent: [...log.recent],
@@ -85,10 +87,16 @@ export class MissionAnswers {
   }
 }
 
-function opened(id: MissionId, count: number, projects: ColonyProjects): OpenMission | null {
+function opened(
+  id: MissionId,
+  { count, runs }: { readonly count: number; readonly runs: boolean },
+  projects: ColonyProjects,
+): OpenMission | null {
   const entry = BOOK.get(id);
   if (!entry) return null;
-  return { id, count, goal: entry.goal, reward: rewardOf(entry, projects, MISSION_BALANCE) };
+  const { goal, task } = entry;
+  const running = task.by === 'squadsOut' || task.by === 'guard' ? runs : null;
+  return { id, count, goal, running, reward: rewardOf(entry, projects, MISSION_BALANCE) };
 }
 
 const minutes = (ms: number) => Math.max(0, Math.ceil(ms / 60_000));

@@ -6,9 +6,6 @@ import { formatInteger } from '../i18n/format';
 import { t } from '../i18n/t';
 import styles from './MissionsCard.module.css';
 
-/** The goals counted in garden minutes, not in times done (as on the journal's page). */
-const TIMED: ReadonlySet<string> = new Set(['twoSquads', 'longGuard', 'guardAphids']);
-
 export interface MissionsCardProps {
   readonly missions: ViewModelSource<MissionsViewModel>;
   /** Opens the journal at the missions (MS-22a): swapping and the done ones are there. */
@@ -45,7 +42,8 @@ export function MissionsCard({ missions, onOpen }: MissionsCardProps) {
           key={mission.id}
           className={styles.mission}
           data-mission={mission.id}
-          title={t(`missions.how.${mission.id}`)}
+          data-paused={mission.running === false || undefined}
+          title={hintOf(mission)}
         >
           <span className={styles.line}>
             <span>{t(`missions.name.${mission.id}`)}</span>
@@ -65,9 +63,17 @@ export function MissionsCard({ missions, onOpen }: MissionsCardProps) {
   );
 }
 
+/** How to go about it, and whether a timed one's time runs now. */
+function hintOf({ id, running }: OpenMission): string {
+  const how = t(`missions.how.${id}`);
+  if (running === null) return how;
+  const state = t(running ? 'missions.progress.running' : 'missions.progress.paused');
+  return `${how} (${state})`;
+}
+
 function progressText(mission: OpenMission): string {
   const numbers = { count: formatInteger(mission.count), goal: formatInteger(mission.goal) };
-  return TIMED.has(mission.id)
+  return mission.running !== null
     ? t('layout.missions.minutes', numbers)
     : t('layout.missions.count', numbers);
 }

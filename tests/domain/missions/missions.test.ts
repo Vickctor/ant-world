@@ -128,6 +128,9 @@ describe('MissionCounter', () => {
     ['killCaterpillar', hunted(), 1],
     ['killCaterpillar', hunted({ prey: 'beetle' }), 0],
     ['killCaterpillar', hunted({ outcome: 'torn' }), 0],
+    ['killBeetle', hunted({ prey: 'beetle' }), 1],
+    ['killBeetle', hunted({ prey: 'carabus' }), 1],
+    ['killBeetle', hunted({ prey: 'nymph' }), 0],
     ['killTwo', hunted({ prey: 'nymph', lost: 2 }), 1],
     ['cleanKill', hunted({ lost: 1 }), 0],
     ['cleanKill', hunted(), 1],
@@ -247,7 +250,7 @@ describe('MissionSystem', () => {
     }
   });
 
-  it('starts the time again when the squad is gone', () => {
+  it('stops the time while the squad is gone, and goes on from there', () => {
     const { log, state, look } = setup();
     log.open(1, 'twoSquads');
     state.squads?.form(guard(1, 2));
@@ -258,7 +261,37 @@ describe('MissionSystem', () => {
     const second = state.squads?.bySlot(2);
     if (second) state.squads?.end(second);
     look(10);
-    expect(log.slots[1]).toMatchObject({ count: 0, since: null });
+    expect(log.slots[1]).toMatchObject({ count: 9, since: null });
+    look(40);
+    state.squads?.form(guard(2, 3));
+    look(41);
+    expect(log.slots[1]?.count).toBe(9);
+    look(42);
+    expect(log.recent.map(({ id }) => id)).toEqual(['twoSquads']);
+  });
+
+  it('counts the marked posts among the two out, but not the entrance’s', () => {
+    const { log, state, look } = setup();
+    const guards = new Guards(NO_GUARD, DIRECTIVES_BALANCE.guards);
+    Object.assign(state, { squads: new Squads([], [], guards) });
+    log.open(1, 'twoSquads');
+    const man = (slot: number, ant: number, x: number) => {
+      guards.mark(slot, x, 0);
+      guards.post(ant, guards.bySlot(slot) as Post);
+    };
+    man(ENTRANCE_POST, 2, 0);
+    man(1, 3, 80);
+    look(0);
+    expect(log.slots[1]?.since).toBeNull();
+    man(2, 4, -80);
+    look(1);
+    look(6);
+    expect(log.slots[1]?.count).toBe(5);
+    // A squad and a post will do as well.
+    guards.remove(2);
+    state.squads?.form(guard(1, 5));
+    look(11);
+    expect(log.recent.map(({ id }) => id)).toEqual(['twoSquads']);
   });
 
   it('keeps a done mission until there is room for its food', () => {

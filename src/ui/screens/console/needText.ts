@@ -1,5 +1,5 @@
 import type { NeedMeter } from '@application/presenters/HudPresenter';
-import { formatDecimal, formatInteger, formatRoughDuration } from '../../i18n/format';
+import { formatDecimal, formatInteger, formatRoughDuration, formatSpan } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
 /** How long a store lasts, as a sentence for the tooltip. */
@@ -44,5 +44,6 @@ export function needLeft(need: NeedMeter): string {
   }
   if (need.minutesLeft === null) return t('layout.console.notUsed');
   if (need.minutesLeft < 1) return t('layout.console.soon');
-  return formatRoughDuration(need.minutesLeft);
+  // One unit will do here; the explanation has the exact time.
+  return formatSpan(need.minutesLeft);
 }

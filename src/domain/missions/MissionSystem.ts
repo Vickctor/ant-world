@@ -9,7 +9,7 @@ import { spareFoodId } from '../world/foodCommandHandlers';
 import { type MissionBalance, type MissionDefinition, type MissionTask, rewardOf } from './Mission';
 import { MISSION_STREAM, type MissionDealer } from './MissionDealer';
 import type { MissionLog, MissionSlot } from './MissionLog';
-import { keptFromSpider, onGuard, spiderHere } from './onGuard';
+import { groupsOut, keptFromSpider, onGuard, spiderHere } from './onGuard';
 
 export interface MissionParts {
   readonly dealer: MissionDealer;
@@ -65,16 +65,20 @@ export class MissionSystem implements SimSystem {
       return place.count;
     }
     if (task.by !== 'squadsOut' && task.by !== 'guard') return place.count;
-    const since = this.#lasts(state, task) ? (place.since ?? now) : null;
-    const minutes = since === null ? 0 : Math.floor((now - since) / MS_PER_MINUTE);
-    const count = Math.min(goal, minutes);
+    if (!this.#lasts(state, task)) {
+      // What has been done stays: the time goes on from there.
+      log.move(slot, place.count, null);
+      return place.count;
+    }
+    const since = place.since ?? now - place.count * MS_PER_MINUTE;
+    const count = Math.min(goal, Math.floor((now - since) / MS_PER_MINUTE));
     log.move(slot, count, since);
     return count;
   }
 
   /** Whether the state `task` asks for holds now. */
   #lasts(state: SimState, task: MissionTask): boolean {
-    if (task.by === 'squadsOut') return (state.squads?.list.length ?? 0) >= task.squads;
+    if (task.by === 'squadsOut') return groupsOut(state) >= task.squads;
     return task.by === 'guard' && onGuard(state, task.aphids, this.#parts.plants);
   }
 

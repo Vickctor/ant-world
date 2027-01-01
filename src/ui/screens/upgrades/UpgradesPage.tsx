@@ -13,8 +13,9 @@ import { formatDecimal, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { GrowthCard, type GrowthProps } from '../GrowthCard';
 import { UpgradeDetails } from './UpgradeDetails';
+import { UpgradesNow } from './UpgradesNow';
 import styles from './UpgradesPage.module.css';
-import { stateText } from './upgradeTexts';
+import { lookOf, stateText } from './upgradeTexts';
 
 export interface UpgradesPageProps {
   readonly upgrades: ViewModelSource<UpgradesViewModel> & Pick<UpgradesPresenter, 'start'>;
@@ -45,19 +46,23 @@ export function UpgradesPage({
   const columns = model.columns.filter((column) => column.tree === tree);
   const nodes = columns.flatMap((column) => column.nodes);
   const building = making?.nodes.find(isBuilding);
-  const shown =
-    nodes.find((node) => node.id === picked) ??
-    nodes.find(isBuilding) ??
-    nodes.find((node) => node.state === 'open') ??
-    null;
+  const shown = shownOf(nodes, picked);
   const starving =
     building?.next.by === 'surplus' && model.surplusSugarMg <= 0 && model.surplusProteinMg <= 0;
   return (
     <section className={styles.page} aria-label={t('upgrades.label')} data-testid="upgrades">
       <div className={styles.main}>
         <Header model={model} starving={starving} />
-        {growth && <GrowthCard growth={growth} />}
-        <TreeTabs tree={tree} onChoose={setChosen} />
+        <UpgradesNow
+          model={model}
+          onPick={(id, of) => {
+            setChosen(of);
+            setPicked(id);
+          }}
+        >
+          {growth && <GrowthCard growth={growth} />}
+        </UpgradesNow>
+        <TreeTabs tree={tree} columns={model.columns} onChoose={setChosen} />
         <div
           className={styles.tree}
           style={{ '--columns': columns.length } as React.CSSProperties}
@@ -69,6 +74,7 @@ export function UpgradesPage({
             <Column
               key={column.branch}
               column={column}
+              model={model}
               picked={shown?.id ?? null}
               onPick={(id) => setPicked(id)}
             />
@@ -81,7 +87,7 @@ export function UpgradesPage({
             item={shown}
             model={model}
             onStart={() => upgrades.start(shown.id)}
-            onClose={() => setPicked(null)}
+            onClose={onClose}
           />
         )}
         <button
@@ -97,11 +103,31 @@ export function UpgradesPage({
   );
 }
 
+/** The upgrade in the dark column: the picked one, else the one that matters most now. */
+function shownOf(nodes: readonly UpgradeNode[], picked: UpgradeId | null): UpgradeNode | null {
+  return (
+    nodes.find((node) => node.id === picked) ??
+    nodes.find(isBuilding) ??
+    nodes.find((node) => node.startable) ??
+    nodes.find((node) => node.state === 'open') ??
+    null
+  );
+}
+
 const isBuilding = (node: UpgradeNode) => node.state === 'building';
 
 const TREES: readonly UpgradeTree[] = ['colony', 'ants'];
 
-function TreeTabs(props: { tree: UpgradeTree; onChoose: (tree: UpgradeTree) => void }) {
+/** The two trees, each with how many of its upgrades can be begun now. */
+function TreeTabs(props: {
+  tree: UpgradeTree;
+  columns: readonly UpgradeColumn[];
+  onChoose: (tree: UpgradeTree) => void;
+}) {
+  const ready = (tree: UpgradeTree) =>
+    props.columns
+      .filter((column) => column.tree === tree)
+      .reduce((sum, { nodes }) => sum + nodes.filter((node) => node.startable).length, 0);
   return (
     <div className={styles.tabs} role="tablist" aria-label={t('upgrades.trees')}>
       {TREES.map((tree) => (
@@ -117,6 +143,7 @@ function TreeTabs(props: { tree: UpgradeTree; onChoose: (tree: UpgradeTree) => v
           data-testid={`upgrade-tab-${tree}`}
         >
           {t(`upgrades.tree.${tree}`)}
+          {ready(tree) > 0 && <span className={styles.ready}>{formatInteger(ready(tree))}</span>}
         </button>
       ))}
     </div>
@@ -156,6 +183,7 @@ function Header({ model, starving }: { model: UpgradesViewModel; starving: boole
 
 function Column(props: {
   column: UpgradeColumn;
+  model: UpgradesViewModel;
   picked: UpgradeId | null;
   onPick: (id: UpgradeId) => void;
 }) {
@@ -168,6 +196,7 @@ function Column(props: {
           <Node
             key={node.id}
             node={node}
+            state={stateText(node, props.model)}
             picked={node.id === props.picked}
             onPick={() => props.onPick(node.id)}
           />
@@ -179,10 +208,12 @@ function Column(props: {
 
 function Node({
   node,
+  state,
   picked,
   onPick,
 }: {
   node: UpgradeNode;
+  state: string;
   picked: boolean;
   onPick: () => void;
 }) {
@@ -195,17 +226,16 @@ function Node({
       <button
         type="button"
         className={styles.card}
-        data-state={node.state}
+        data-state={lookOf(node)}
         data-picked={picked || undefined}
         aria-pressed={picked}
-        title={stateText(node)}
         onClick={onPick}
         data-testid={`upgrade-${node.id}`}
       >
         <span className={styles.name}>{t(`upgrades.item.${node.id}.name`)}</span>
         <span className={styles.meta}>
           <Levels node={node} />
-          <span className={styles.stateWord}>{stateText(node)}</span>
+          <span className={styles.stateWord}>{state}</span>
         </span>
         {node.state === 'building' && (
           <span className={styles.bar} aria-hidden="true">

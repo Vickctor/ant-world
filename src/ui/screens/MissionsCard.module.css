@@ -76,6 +76,11 @@
   border-radius: 2px;
 }
 
+/* A timed mission whose time stands still now: its bar is dimmed. */
+.mission[data-paused] .fill {
+  opacity: 0.45;
+}
+
 /* A season's summary on the dark card (M10-10): the journal's ink colours do not show here. */
 .season p {
   margin: 0;

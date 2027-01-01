@@ -60,6 +60,16 @@ export function formatDuration(ms: number): string {
   return days > 0 ? `${t('units.days', { count: formatInteger(days) })} ${clock}` : clock;
 }
 
+/** A span of time in its largest unit alone, rounded down: "10 nap", "6 óra", "12 perc". */
+export function formatSpan(minutes: number): string {
+  const total = Math.max(0, Math.floor(minutes));
+  const hours = Math.floor(total / (MS_PER_HOUR / MS_PER_MINUTE));
+  const days = Math.floor(hours / (MS_PER_DAY / MS_PER_HOUR));
+  if (days > 0) return t('units.days', { count: formatInteger(days) });
+  if (hours > 0) return t('units.hours', { count: formatInteger(hours) });
+  return t('units.minutes', { count: formatInteger(total) });
+}
+
 /**
  * A rough span of time in its two largest units: "1 nap 20 óra", "3 óra 5 perc", "12 perc".
  * Spans of a day or more are rounded to the hour.

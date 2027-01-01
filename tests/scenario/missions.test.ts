@@ -110,6 +110,34 @@ describe('the short missions', () => {
   );
 
   it(
+    'two marked posts are two groups out, and a break does not lose the time (M8-27)',
+    () => {
+      const run = bootWith(1, 'twoSquads');
+      const { game, frames } = run;
+      const open = () => missionsOf(game).places[1]?.open;
+      game.port.send({ type: 'AssignWorkers', kind: 'guard', count: 6 });
+      game.port.send({ type: 'PlacePost', x: 60, z: 60 });
+      frames.frames(3 * FPS);
+      expect(open()).toMatchObject({ count: 0, running: false });
+      game.port.send({ type: 'PlacePost', x: -60, z: 60 });
+      frames.frames(3 * FPS);
+      expect(open()).toMatchObject({ count: 0, running: true });
+      game.debug?.away.controller.jump(4);
+      expect(until(run, () => (open()?.count ?? 0) >= 4, 60)).toBe(true);
+      const slot = saveOf(game).directives?.guard.posts.at(-1)?.slot ?? 0;
+      game.port.send({ type: 'RemovePost', slot });
+      frames.frames(3 * FPS);
+      expect(open()).toMatchObject({ count: 4, running: false });
+      game.port.send({ type: 'PlacePost', x: -60, z: 60 });
+      frames.frames(3 * FPS);
+      game.debug?.away.controller.jump(7);
+      expect(until(run, () => missionsOf(game).done === 1, 60)).toBe(true);
+      expect(missionsOf(game).recent.map(({ id }) => id)).toContain('twoSquads');
+    },
+    SLOW_MS,
+  );
+
+  it(
     'a marked post with guards does the guarding too',
     () => {
       const run = bootWith(1, 'longGuard');

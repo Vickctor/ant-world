@@ -2,11 +2,11 @@ import type { AntMapNest } from '@application/antMap';
 import type { NestViewModel } from '@application/presenters/NestPresenter';
 import type { NestChamber } from '@application/presenters/nestOverview';
 import { useEffect, useRef } from 'react';
-import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 import { drawNestPicture } from '../antmode/drawAntMap';
 import { COMMAND_ICONS } from '../console/commandIcons';
 import { CHAMBER_ICONS } from './chamberIcons';
+import { heldIn } from './heldText';
 import styles from './NestPanel.module.css';
 
 /** An icon's side on the map (voxels); it is drawn on a 22 × 22 grid. */
@@ -66,7 +66,6 @@ function Chamber(props: {
 }) {
   const { chamber, rows, open, onShow } = props;
   const [x, y] = [chamber.x + 0.5, rows - chamber.y - 0.5];
-  const percent = Math.max(0, ...chamber.gauges.map((gauge) => gauge.percent));
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: the list has a button for each chamber
     <g
@@ -77,7 +76,7 @@ function Chamber(props: {
     >
       <title>
         {t(`chamber.name.${chamber.kind}`)}
-        {chamber.gauges.length > 0 && ` ${t('nest.percent', { percent: formatInteger(percent) })}`}
+        {chamber.gauges.length > 0 && ` (${heldIn(chamber)})`}
       </title>
       <ellipse cx={x} cy={y} rx={chamber.radiusX + 2} ry={chamber.radiusY + 2} />
       <path

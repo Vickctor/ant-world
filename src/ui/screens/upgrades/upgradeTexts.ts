@@ -3,14 +3,23 @@ import type { UpgradeInfo } from '@application/queries/upgradeAnswers';
 import { formatDecimal, formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
 
-/** What the card says of where `item` stands. */
-export function stateText(item: UpgradeInfo): string {
+/**
+ * What the card says of where `item` stands: that it can be begun only when it really can, and
+ * else the first thing it is short of (M8-27). One under a parent not made yet is just locked:
+ * the tree's line leads to the parent.
+ */
+export function stateText(item: UpgradeNode, model: UpgradesViewModel): string {
   if (item.state === 'building') {
     return t('upgrades.state.building', {
       percent: formatInteger(Math.floor(item.progress * 100)),
     });
   }
-  return t(`upgrades.state.${item.state}`);
+  if (item.state === 'done' || item.startable) return t(`upgrades.state.${item.state}`);
+  if (item.state === 'locked' && !item.parentDone) return t('upgrades.state.locked');
+  if (item.state === 'locked' && item.gate.kind === 'passage') return t('upgrades.state.passage');
+  const [first] = missingTexts(item, model);
+  if (first === undefined) return t(`upgrades.state.${item.state}`);
+  return first.charAt(0).toLocaleUpperCase('hu') + first.slice(1);
 }
 
 /** The next level's price: points, material (or the soil it is made of) and work. */
@@ -30,6 +39,11 @@ export function priceText(item: UpgradeInfo): string {
   }
   parts.push(t('upgrades.work', { days: formatDecimal(next.workerDays) }));
   return parts.join(' · ');
+}
+
+/** How a card looks: as its state, but `short` while an open one misses points or materials. */
+export function lookOf(item: UpgradeNode): UpgradeNode['state'] | 'short' {
+  return item.state === 'open' && !item.startable ? 'short' : item.state;
 }
 
 /** What `item` still misses before its next level can begin; empty when nothing. */

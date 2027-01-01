@@ -1,0 +1,27 @@
+import { isStored, type NestChamber, type NestGauge } from '@application/presenters/nestOverview';
+import { formatInteger } from '../../i18n/format';
+import { t } from '../../i18n/t';
+
+/** From this much of its room on (%) a chamber is told to be full: the rest is rounding. */
+const FULL_PERCENT = 99;
+
+/** What a chamber holds: "12%", "cukor 90 mg, tele", or that it is empty. */
+export function heldIn({ gauges }: Pick<NestChamber, 'gauges'>): string {
+  if (gauges.length === 0) return t('nest.resting');
+  const held = gauges.filter(({ used }) => used > 0);
+  if (held.length === 0) return t('nest.empty');
+  return held.map((gauge) => gaugeText(gauge, held.length > 1)).join(' · ');
+}
+
+/** `named`: beside others, so it says of what it is. */
+function gaugeText({ kind, used, percent }: NestGauge, named: boolean): string {
+  const name = t(`nest.gauge.${kind}`).toLowerCase();
+  if (isStored(kind)) {
+    return t(percent >= FULL_PERCENT ? 'nest.heldFull' : 'nest.held', {
+      name,
+      mg: formatInteger(used),
+    });
+  }
+  const share = t('nest.percent', { percent: formatInteger(percent) });
+  return named ? `${name} ${share}` : share;
+}

@@ -14,7 +14,15 @@ export const HU_NEST = {
     materials: 'Ritka anyagok',
   },
   used: '{used} / {room}',
-  usedMg: '{used} / {room} mg',
+  // The stores are told in mg, never in percent: the percent is the console's, how long they last.
+  stores: 'Készletek',
+  storedMg: '{mg} mg',
+  left: 'még {mg} mg fér el',
+  noRoom: 'nincs több hely',
+  storesHint: 'Hogy meddig elég, azt a lenti sávok mutatják.',
+  // "cukor 90 mg, tele"
+  held: '{name} {mg} mg',
+  heldFull: '{name} {mg} mg, tele',
   percent: '{percent}%',
   advice: {
     none: 'Most mindennek van bőven helye.',

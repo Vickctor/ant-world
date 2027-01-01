@@ -10,7 +10,7 @@ import { DigSection, type DigSectionProps } from '../DigSection';
 import { UpgradeDetails } from '../upgrades/UpgradeDetails';
 import { Levels, type UpgradesPageProps } from '../upgrades/UpgradesPage';
 import upgradeStyles from '../upgrades/UpgradesPage.module.css';
-import { stateText } from '../upgrades/upgradeTexts';
+import { lookOf, stateText } from '../upgrades/upgradeTexts';
 import { type WildsProps, WildsSection } from '../WildsSection';
 import { WorksCards, type WorksProps } from '../WorksSection';
 import styles from './BuildingsSheet.module.css';
@@ -125,16 +125,16 @@ function Structures({ upgrades }: { upgrades: NonNullable<BuildingsSheetProps['u
             <button
               type="button"
               className={`${upgradeStyles.card} ${styles.card}`}
-              data-state={node.state}
+              data-state={lookOf(node)}
               data-picked={node.id === picked || undefined}
               aria-pressed={node.id === picked}
-              title={stateText(node)}
+              title={stateText(node, model)}
               data-testid={`building-${node.id}`}
               onClick={() => setPicked(node.id === picked ? null : node.id)}
             >
               <span className={upgradeStyles.name}>{t(`upgrades.item.${node.id}.name`)}</span>
               <Levels node={node} />
-              <span className={styles.state}>{stateText(node)}</span>
+              <span className={styles.state}>{stateText(node, model)}</span>
             </button>
             {node.id === picked && (
               <div className={styles.details}>

@@ -102,6 +102,16 @@ describe('the nest at a glance', () => {
     expect(presenter.getSnapshot()).toBe(shown);
   });
 
+  it('marks a full store only when the whole nest is short of room (M8-27)', () => {
+    const chambers = [
+      chamber(1, { use: 'store', depthMm: 60, food: food(100, 0) }),
+      chamber(2, { use: 'store', depthMm: 70, food: food(5, 0) }),
+    ];
+    const { nest } = open({ ...NEST, chambers });
+    expect(nest.groups[0]?.chambers.map(({ state }) => state)).toEqual(['ok', 'ok']);
+    expect(open().nest.groups[1]?.chambers[0]?.state).toBe('full');
+  });
+
   it('shows a store full of sugar as good news while there is plenty (M8-25)', () => {
     const { presenter } = open({ ...NEST, plenty: true });
     const { gauges, groups, advice, plenty } = presenter.getSnapshot();

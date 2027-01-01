@@ -91,7 +91,7 @@
 }
 
 .name {
-  width: 92px;
+  width: 88px;
 }
 
 .dot {
@@ -112,13 +112,14 @@
 }
 
 .mg {
-  width: 58px;
+  width: 76px;
   text-align: right;
   color: var(--cream-soft);
 }
 
 .left {
   flex: 1;
+  padding-left: 8px;
   overflow: hidden;
   text-align: right;
   text-overflow: ellipsis;

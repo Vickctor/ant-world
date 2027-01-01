@@ -1,4 +1,5 @@
 import type { DomainEvent, DomainEventOf, EventSink } from '../core/DomainEvent';
+import type { PreyKind } from '../prey/PreyBalance';
 import type { EventTap } from '../sim/EventTap';
 import type { SimState } from '../sim/SimState';
 import type { MissionTask } from './Mission';
@@ -76,6 +77,11 @@ function counted(task: MissionTask, event: Counted, kept: boolean): number {
   }
 }
 
+/** The golden ground beetle is a ground beetle too: the mission's name takes it in. */
+function cousins(asked: PreyKind, prey: PreyKind): boolean {
+  return asked === 'beetle' && prey === 'carabus';
+}
+
 function visitCounts(
   task: MissionTask,
   { caught, driven }: DomainEventOf<'SpiderLeft'>,
@@ -90,7 +96,7 @@ function huntCounts(task: MissionTask, event: DomainEventOf<'InsectFought'>): bo
   switch (task.by) {
     case 'kills':
       if (outcome !== 'killed' || (task.clean && lost > 0)) return false;
-      return task.prey === null || task.prey === prey;
+      return task.prey === null || task.prey === prey || cousins(task.prey, prey);
     case 'chased':
       if (task.prey !== prey) return false;
       return outcome === 'killed' || outcome === 'torn' || outcome === 'drivenOff';

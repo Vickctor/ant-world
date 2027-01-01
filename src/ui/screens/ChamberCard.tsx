@@ -166,20 +166,15 @@ function Young({ card }: { readonly card: ChamberCardModel }) {
 function Food({ card }: { readonly card: ChamberCardModel }) {
   const { food } = card;
   if (!food) return null;
-  const mg = (used: number, room: number) =>
-    t('chamber.mg', { used: formatInteger(used), room: formatInteger(room) });
+  // In plain mg (M8-27): the one percent of a food is the console's, how long it lasts.
+  const stored = (used: number, room: number) =>
+    used >= room
+      ? t('chamber.storedFull', { used: formatInteger(used) })
+      : t('chamber.stored', { used: formatInteger(used), left: formatInteger(room - used) });
   return (
     <>
-      <Fact
-        name={t('chamber.sugar')}
-        value={mg(food.sugarMg, food.sugarRoomMg)}
-        share={food.sugarMg / food.sugarRoomMg}
-      />
-      <Fact
-        name={t('chamber.protein')}
-        value={mg(food.proteinMg, food.proteinRoomMg)}
-        share={food.proteinMg / food.proteinRoomMg}
-      />
+      <Fact name={t('chamber.sugar')} value={stored(food.sugarMg, food.sugarRoomMg)} />
+      <Fact name={t('chamber.protein')} value={stored(food.proteinMg, food.proteinRoomMg)} />
     </>
   );
 }

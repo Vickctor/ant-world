@@ -15,9 +15,6 @@ export interface MissionsTabProps {
   readonly onSwap: (slot: number) => void;
 }
 
-/** The goals that are timed: their progress is in garden minutes. */
-const TIMED: ReadonlySet<string> = new Set(['twoSquads', 'longGuard', 'guardAphids']);
-
 /**
  * The field journal's missions (MS-22a, ADR-0068): the three goals, how far each is and what it
  * gives, then the latest done ones. Those new when the page opened stay marked while it is open.
@@ -129,9 +126,11 @@ function Progress({ open }: { open: OpenMission }) {
         <div className={styles.fill} style={{ width: `${(open.count / open.goal) * 100}%` }} />
       </div>
       <span>
-        {TIMED.has(open.id)
+        {open.running !== null
           ? t('missions.progress.minutes', numbers)
           : t('missions.progress.count', numbers)}
+        {open.running !== null &&
+          ` · ${t(open.running ? 'missions.progress.running' : 'missions.progress.paused')}`}
       </span>
     </div>
   );

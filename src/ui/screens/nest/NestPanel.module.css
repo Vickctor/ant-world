@@ -95,6 +95,23 @@
   color: var(--ink-soft);
 }
 
+.stored {
+  display: grid;
+  grid-template-columns: 1fr max-content 10.5em;
+  column-gap: var(--space-2);
+  font-size: 15px;
+}
+
+.room {
+  color: var(--ink-soft);
+  text-align: right;
+}
+
+.stored[data-state="full"] .room {
+  font-weight: 700;
+  color: var(--danger);
+}
+
 .bar {
   grid-column: 1 / -1;
   height: 7px;
