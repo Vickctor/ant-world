@@ -4,6 +4,7 @@ import { ThingController } from '@application/controllers/ThingController';
 import { FoodPresenter } from '@application/presenters/FoodPresenter';
 import { PlantPresenter } from '@application/presenters/PlantPresenter';
 import { ThingPresenter } from '@application/presenters/ThingPresenter';
+import type { Words } from '@application/presenters/Words';
 import type { SimulationPort } from '@application/SimulationPort';
 import { APHID_BALANCE } from '@content/balance/aphids';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
@@ -24,13 +25,13 @@ const APHID_DAY_MG = APHID_BALANCE.honeydewBySpecies.map(
   (species) => species * APHID_BALANCE.honeydewMgPerHour * APHID_BALANCE.tendedFactor * 24,
 );
 
-export function groundCards(port: SimulationPort): GroundCardParts {
+export function groundCards(port: SimulationPort, words: Words): GroundCardParts {
   const plants = new PlantController(FOREST.plants, port);
   const food = new FoodController(port, DIRECTIVES_BALANCE.squads.foodReachMm);
   const things = new ThingController();
   return {
-    plant: { controller: plants, presenter: new PlantPresenter(port, plants, APHID_DAY_MG) },
-    food: { controller: food, presenter: new FoodPresenter(port, food) },
-    thing: { controller: things, presenter: new ThingPresenter(port, things) },
+    plant: { controller: plants, presenter: new PlantPresenter(port, plants, words, APHID_DAY_MG) },
+    food: { controller: food, presenter: new FoodPresenter(port, food, words) },
+    thing: { controller: things, presenter: new ThingPresenter(port, things, words) },
   };
 }

@@ -17,7 +17,7 @@ export interface ThingCardProps {
  * mushroom, what it is in nature. Esc or the close mark closes it.
  */
 export function ThingCard({ card: source, controller }: ThingCardProps) {
-  const { kind, kid } = useViewModel(source);
+  const { kind, simple } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
   if (!kind) return null;
   return (
@@ -28,7 +28,7 @@ export function ThingCard({ card: source, controller }: ThingCardProps) {
       title={t(`nature.things.${kind}.name`)}
       onClose={close}
     >
-      <NatureFact key={kind} kind={kind} kid={kid} />
+      <NatureFact key={kind} kind={kind} simple={simple} />
     </InfoCard>
   );
 }

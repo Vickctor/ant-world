@@ -21,7 +21,7 @@
   flex: 1;
   place-items: center;
   padding: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: 800;
   color: var(--cream-soft);
   background: var(--bark-raised);

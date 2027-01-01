@@ -16,7 +16,10 @@ function setUp(start: SightingsInfo | null) {
     query: ({ type }: { type: string }) => answers[type]?.(),
     send: (command: Command) => void world.sent.push(command),
   } as unknown as SimulationPort;
-  return { world, presenter: new SightingsPresenter(port, 5_000, world.quiet) };
+  return {
+    world,
+    presenter: new SightingsPresenter(port, 5_000, world.quiet, { simpleWords: false }),
+  };
 }
 
 const ROBIN = { id: 'robin', worldMs: 60_000 } as const;

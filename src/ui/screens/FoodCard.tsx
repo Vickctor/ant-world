@@ -25,7 +25,7 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
   const { card } = useViewModel(source);
   const close = useCallback(() => controller.close(), [controller]);
   if (!card) return null;
-  const { id, kind, amounts, kid, fetchable } = card;
+  const { id, kind, amounts, simple, fetchable } = card;
   return (
     <InfoCard
       label={t('nature.food.label')}
@@ -34,7 +34,7 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
       title={t(`nature.food.name.${kind}`)}
       onClose={close}
     >
-      <p className={styles.about}>{t(`nature.food.${kid ? 'kid' : 'about'}.${kind}`)}</p>
+      <p className={styles.about}>{t(`nature.food.${simple ? 'kid' : 'about'}.${kind}`)}</p>
       <SourceLine gives={amounts.filter((a) => a.wholeMg > 0).map((a) => a.nutrient)} />
       <dl className={styles.facts}>
         {amounts.map((amount) => (
@@ -45,7 +45,7 @@ export function FoodCard({ card: source, controller, onFetch }: FoodCardProps) {
       {card.spoiled && <p className={styles.state}>{t('nature.food.spoiled')}</p>}
       {card.rotting && (
         <p className={styles.state} data-testid="food-rotting">
-          {t(kid ? 'nature.food.rottingKid' : 'nature.food.rotting')}
+          {t(simple ? 'nature.food.rottingKid' : 'nature.food.rotting')}
         </p>
       )}
       {card.waitsFor !== null && (

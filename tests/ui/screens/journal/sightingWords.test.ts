@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest';
 
 describe('sightingWords (MV-06)', () => {
   it.each(SIGHTING_IDS)('has a name, words, a fact, its source and a hint for %s', (id) => {
-    for (const kid of [false, true]) {
-      for (const text of Object.values(sightingWords(id, kid))) {
+    for (const simple of [false, true]) {
+      for (const text of Object.values(sightingWords(id, simple))) {
         expect(text.length).toBeGreaterThan(3);
         expect(text).not.toContain('nature.');
         expect(text).not.toContain('sightings.');

@@ -52,6 +52,14 @@ export const HU_GAUGES = {
     humidity: 'Száraz fiókakamrában a peték és a lárvák lassabban fejlődnek.',
     cleanliness: 'A hulladék a fészekben gyűlik, és egyre több munkát ad a takarítóknak.',
   },
+  /** The same in simpler words, where an ant can die (M11-03). */
+  risksSimple: {
+    sugar: 'Ha a cukor elfogy, a hangyák éheznek, és a legöregebbek el is pusztulhatnak.',
+    protein: 'Fehérje nélkül kevesebb a pete, és a lárvák nem nőnek.',
+    water: 'Víz nélkül a hangyák szomjaznak, és a legöregebbek el is pusztulhatnak.',
+    humidity: 'Száraz kamrában a fiókák lassabban nőnek.',
+    cleanliness: 'A szemét gyűlik a fészekben, és a takarítóknak sok lesz a dolguk.',
+  },
   risksKid: {
     sugar: 'Ha a cukor elfogy, a hangyák éhesek lesznek, és lelassulnak.',
     protein: 'Fehérje nélkül a királynő kevesebb petét rak, és a lárvák lassabban nőnek.',

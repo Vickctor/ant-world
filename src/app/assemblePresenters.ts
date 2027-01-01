@@ -167,7 +167,9 @@ export function assemblePresenters(
   const selection = new SelectionController(port);
   const antCard = new AntCardPresenter(port, selection);
   const settings = new SettingsController(port, platform.settings ?? null);
-  const [chamber, prey, ground] = [chamberCard(port, settings), preyCard(port), groundCards(port)];
+  const chamber = chamberCard(port, settings);
+  const prey = preyCard(port);
+  const ground = groundCards(port, settings);
   const directives = new ColonyController(port, DIRECTIVES_BALANCE.marks.defaultRadiusMm);
   const directivesPresenter = new DirectivesPresenter(port, directives, settings, {
     maxMarks: DIRECTIVES_BALANCE.marks.maxMarks,
@@ -207,10 +209,7 @@ export function assemblePresenters(
     digging: { controller: dig, presenter: digPresenter },
     squads,
     ...{ foes, trails, guards, works },
-    upgrades,
-    settings,
-    settingsPresenter,
-    departures,
+    ...{ upgrades, settings, settingsPresenter, departures },
     catchUp: catchUpPresenter,
     journal,
   };
@@ -253,8 +252,8 @@ function journalPresenters(
   const chronicle = new ChroniclePresenter(port);
   const queen = new QueenPresenter(port);
   const favourites = new FavouritesPresenter(port);
-  const stats = new StatsPresenter(port);
-  const gauges = new GaugesPresenter(port);
+  const stats = new StatsPresenter(port, settings);
+  const gauges = new GaugesPresenter(port, settings);
   const closing = new ColonyClosingPresenter(port);
   const { clearsBelow } = HUD_BALANCE.chamberSuggestion;
   const { maxMarks } = LABOR_BALANCE.dig.marks;
@@ -276,7 +275,7 @@ function journalPresenters(
     gauges,
     chamberSuggestion,
     seasonNews,
-    ...storyPresenters(port, quiet, catchUp),
+    ...storyPresenters(port, quiet, catchUp, settings),
   };
 }
 

@@ -12,7 +12,7 @@ export function SightingNotice(props: {
   /** Opens the field journal at the page. */
   readonly onOpen: () => void;
 }) {
-  const { notice, showMs, kid } = useViewModel(props.sightings);
+  const { notice, showMs, simple } = useViewModel(props.sightings);
   if (!notice) return null;
   return (
     <div
@@ -32,7 +32,7 @@ export function SightingNotice(props: {
           <SightingArt id={notice.id} seen />
         </span>
         <span className={card.text}>
-          {t('sightings.notice', { name: sightingWords(notice.id, kid).name })}
+          {t('sightings.notice', { name: sightingWords(notice.id, simple).name })}
         </span>
       </button>
       <button

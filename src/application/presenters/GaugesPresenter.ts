@@ -14,6 +14,7 @@ import {
   type GaugeCause,
 } from './gaugeCauses';
 import { Presenter } from './Presenter';
+import type { Words } from './Words';
 
 export type { GaugeAdvice, GaugeCause, GaugeLevel };
 
@@ -43,11 +44,11 @@ export interface GaugesViewModel {
   /** Sugar, protein, water, humidity and cleanliness; empty before the gauges were read. */
   readonly notes: readonly GaugeNote[];
   readonly news: GaugeNews | null;
-  /** Kid mode: nobody dies, and the bubble says so. */
-  readonly kid: boolean;
+  /** Which texts tell what a lack brings: kid mode's own (nobody dies there), simple ones, or all. */
+  readonly risks: 'risks' | 'risksSimple' | 'risksKid';
 }
 
-const NONE: GaugesViewModel = { notes: [], news: null, kid: false };
+const NONE: GaugesViewModel = { notes: [], news: null, risks: 'risks' };
 const NOT_FULL = { sugar: false, protein: false } as const;
 const LONG_AGO_MS = 20 * MS_PER_HOUR;
 
@@ -57,13 +58,15 @@ const LONG_AGO_MS = 20 * MS_PER_HOUR;
  */
 export class GaugesPresenter extends Presenter<GaugesViewModel> {
   readonly #port: SimulationPort;
+  readonly #words: Words;
   /** Per gauge, the level's beginning the player has opened. */
   readonly #opened = new Map<NeedKind, number>();
   #key = '';
 
-  constructor(port: SimulationPort) {
+  constructor(port: SimulationPort, words: Words) {
     super(NONE);
     this.#port = port;
+    this.#words = words;
   }
 
   /** The player opened gauge `kind`'s bubble: its dot and news go out. */
@@ -79,11 +82,11 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
     if (!info) return NONE;
     const facts = this.#facts();
     const now = port.query({ type: 'Time' }).worldMs;
-    const kid = port.query({ type: 'Game' }).difficulty === 'kid';
+    const risks = this.#risks();
     const masks = info.gauges.map((g) => causeMask(g.kind, facts, GAUGE_BALANCE.causes));
     const dots = info.gauges.map((g) => this.#dot(g));
     const ago = info.gauges.map((g) => now - g.since > LONG_AGO_MS);
-    const key = `${info.version}|${masks.join()}|${dots.join()}|${ago.join()}|${kid}|${facts.dryNow}`;
+    const key = `${info.version}|${masks.join()}|${dots.join()}|${ago.join()}|${risks}|${facts.dryNow}`;
     if (key === this.#key) return previous;
     this.#key = key;
     const notes = info.gauges.map((g, k) => {
@@ -91,7 +94,12 @@ export class GaugesPresenter extends Presenter<GaugesViewModel> {
       const advice = adviceFor(g.kind, mask, facts.dryNow, g.level === 'urgent');
       return note(g, mask, advice, dots[k] ?? false, ago[k]);
     });
-    return { notes, news: newsOf(notes), kid };
+    return { notes, news: newsOf(notes), risks };
+  }
+
+  #risks(): GaugesViewModel['risks'] {
+    if (this.#port.query({ type: 'Game' }).difficulty === 'kid') return 'risksKid';
+    return this.#words.simpleWords ? 'risksSimple' : 'risks';
   }
 
   #dot(gauge: GaugeInfo): boolean {

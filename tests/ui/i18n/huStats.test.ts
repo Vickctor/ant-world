@@ -31,13 +31,13 @@ const FORECASTS: [StatsChart['id'], Sentence][] = [
 
 describe('the stats sentences in Hungarian', () => {
   it('have a text for every code, in both modes, with every number filled in', () => {
-    for (const kid of [false, true]) {
+    for (const simple of [false, true]) {
       for (const [id, sentence] of TRENDS) {
-        const text = statsSentence(id, sentence, 'trend', kid);
+        const text = statsSentence(id, sentence, 'trend', simple);
         expect(text, `${id}.${sentence.code}`).not.toMatch(/stats\.|\{/);
       }
       for (const [id, sentence] of FORECASTS) {
-        const text = statsSentence(id, sentence, 'forecast', kid);
+        const text = statsSentence(id, sentence, 'forecast', simple);
         expect(text, `${id}.${sentence.code}`).not.toMatch(/stats\.|\{/);
       }
     }

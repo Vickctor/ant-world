@@ -33,7 +33,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
     if (!canvas) return;
     let disposed = false;
     let stopFrames: Unsubscribe | null = null;
-    let observer: ResizeObserver | null = null;
+    let stopSizing: (() => void) | undefined;
     let input: CameraInput | null = null;
     // A hand over an ant says it can be picked; a crosshair, where a mark would go.
     const hover = (event: PointerEvent): void => {
@@ -58,9 +58,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
           view.resize(clientWidth, clientHeight);
           renderer.setSize(clientWidth, clientHeight, false);
         };
-        resize();
-        observer = new ResizeObserver(resize);
-        observer.observe(canvas);
+        stopSizing = onResize(canvas, resize);
         input = new CameraInput(canvas, scene, view.tap, view.dragTool);
         canvas.addEventListener('pointermove', hover);
         canvas.addEventListener('pointerleave', view.leave);
@@ -76,7 +74,7 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
       disposed = true;
       stopGestures();
       stopFrames?.();
-      observer?.disconnect();
+      stopSizing?.();
       input?.dispose();
       canvas.removeEventListener('pointermove', hover);
       canvas.removeEventListener('pointerleave', view.leave);
@@ -84,4 +82,16 @@ export function GameCanvas({ view, onFrame }: GameCanvasProps) {
   }, [view, onFrame]);
 
   return <canvas ref={canvasRef} className={styles.canvas} data-testid="game-canvas" />;
+}
+
+/** Calls `resize` now, when the canvas changes, and when the bars grow with the letters (M11-03). */
+function onResize(canvas: HTMLCanvasElement, resize: () => void): () => void {
+  resize();
+  const observer = new ResizeObserver(resize);
+  observer.observe(canvas);
+  window.addEventListener('resize', resize);
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('resize', resize);
+  };
 }

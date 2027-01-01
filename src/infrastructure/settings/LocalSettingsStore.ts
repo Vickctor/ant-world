@@ -8,6 +8,8 @@ import {
   type QualitySource,
   type QualityTier,
   type SettingsStore,
+  TEXT_LEVELS,
+  TEXT_SIZES,
 } from '@application/ports/SettingsStore';
 import { GUIDE_TRACKS, isGuideTrack } from '@content/guide';
 
@@ -26,11 +28,14 @@ export interface KeyValueStorage {
  */
 export class LocalSettingsStore implements SettingsStore {
   readonly #storage: KeyValueStorage | null;
+  readonly #deviceCalm: boolean;
   /** What could not be written, for this session. */
   #unwritten: DeviceSettings | null = null;
 
-  constructor(storage: KeyValueStorage | null) {
+  /** `deviceCalm`: the device asks every page for less motion. */
+  constructor(storage: KeyValueStorage | null, deviceCalm = DEFAULT_DEVICE_SETTINGS.calmMotion) {
     this.#storage = storage;
+    this.#deviceCalm = deviceCalm;
   }
 
   load(): DeviceSettings {
@@ -55,7 +60,11 @@ export class LocalSettingsStore implements SettingsStore {
       music: level(saved?.music, DEFAULT_DEVICE_SETTINGS.music),
       effects: level(saved?.effects, DEFAULT_DEVICE_SETTINGS.effects),
       muted: typeof muted === 'boolean' ? muted : DEFAULT_DEVICE_SETTINGS.muted,
-      calmMotion: typeof calm === 'boolean' ? calm : DEFAULT_DEVICE_SETTINGS.calmMotion,
+      // Until the player says otherwise, as the whole device is set.
+      calmMotion: typeof calm === 'boolean' ? calm : this.#deviceCalm,
+      textSize: TEXT_SIZES.find((size) => size === saved?.textSize) ?? 'normal',
+      textLevel: TEXT_LEVELS.find((level) => level === saved?.textLevel) ?? 'auto',
+      captions: saved?.captions === true,
       sparing: saved?.sparing !== false,
       halfRate: saved?.halfRate === true,
       chamberSigns: saved?.chamberSigns === true,

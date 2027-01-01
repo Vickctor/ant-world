@@ -171,7 +171,7 @@
 /* A touch screen (M8-16): a fingertip's room round the small cross. */
 @media (pointer: coarse) {
   .close {
-    font-size: 24px;
+    font-size: calc(24px * var(--text-scale));
   }
 
   .close::before {

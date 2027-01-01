@@ -1,6 +1,6 @@
 import type { DifficultyId } from '@domain/difficulty/DifficultyPolicy';
 import type { SettingsController } from '../controllers/SettingsController';
-import type { CrewUnit, QualityTier } from '../ports/SettingsStore';
+import type { CrewUnit, QualityTier, TextLevel, TextSize } from '../ports/SettingsStore';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 
@@ -26,6 +26,10 @@ export interface SettingsViewModel {
   readonly muted: boolean;
   /** Fewer moving things (M5-02). */
   readonly calmMotion: boolean;
+  /** The letters' size, the texts' level, and captions for the sounds (M11-03). */
+  readonly textSize: TextSize;
+  readonly textLevel: TextLevel;
+  readonly captions: boolean;
   /** At most 60 frames a second, fewer in a pause (ADR-0120). */
   readonly sparing: boolean;
   /** About 30 frames a second (ADR-0154). */
@@ -64,6 +68,9 @@ export class SettingsPresenter extends Presenter<SettingsViewModel> {
       crewUnit: controller.crewUnit,
       ...controller.volumes,
       calmMotion: controller.calmMotion,
+      textSize: controller.textSize,
+      textLevel: controller.textLevel,
+      captions: controller.captions,
       sparing: controller.sparing,
       halfRate: controller.halfRate,
       colonyName: game.colonyName,

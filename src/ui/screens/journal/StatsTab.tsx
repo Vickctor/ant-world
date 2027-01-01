@@ -41,12 +41,12 @@ export function StatsTab({ stats }: StatsTabProps) {
           <StatsChartView chart={chart} days={model.days} today={model.today} />
           <p className={styles.sentence} data-testid="stats-trend">
             {chart.trend
-              ? statsSentence(chart.id, chart.trend, 'trend', model.kid)
+              ? statsSentence(chart.id, chart.trend, 'trend', model.simple)
               : t('stats.few')}
           </p>
           {chart.forecast && (
             <p className={styles.forecast} data-testid="stats-forecast">
-              {statsSentence(chart.id, chart.forecast, 'forecast', model.kid)}{' '}
+              {statsSentence(chart.id, chart.forecast, 'forecast', model.simple)}{' '}
               <em className={styles.estimate}>({t('stats.estimate')})</em>
             </p>
           )}

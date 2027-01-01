@@ -1,0 +1,24 @@
+/* Over the console's buttons, as a film's subtitle (M11-03). */
+.place {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--console-h) + 66px);
+  left: 0;
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.line {
+  margin: 0;
+  padding: var(--space-1) var(--space-4);
+  font-weight: 700;
+  color: var(--cream);
+  background: rgb(30 18 10 / 0.88);
+  border-radius: var(--radius-card);
+}
+
+.line[data-danger="true"] {
+  background: rgb(126 48 33 / 0.94);
+}

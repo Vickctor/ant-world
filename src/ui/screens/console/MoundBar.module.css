@@ -15,7 +15,7 @@
   flex: none;
   align-items: center;
   gap: 9px;
-  height: 48px;
+  height: calc(48px * var(--text-scale));
   padding: 0 14px 0 8px;
   color: var(--cream);
   text-align: left;
@@ -57,11 +57,11 @@
 
 .badge {
   flex: none;
-  width: 28px;
-  height: 28px;
-  font-size: 18px;
+  width: calc(28px * var(--text-scale));
+  height: calc(28px * var(--text-scale));
+  font-size: calc(18px * var(--text-scale));
   font-weight: 800;
-  line-height: 28px;
+  line-height: calc(28px * var(--text-scale));
   color: #1c1712;
   text-align: center;
   background: var(--chip);
@@ -74,30 +74,30 @@
 }
 
 .title {
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
-  line-height: 18px;
+  line-height: calc(18px * var(--text-scale));
 }
 
 .sub {
-  font-size: 14px;
-  line-height: 16px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(16px * var(--text-scale));
 }
 
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .chip {
     gap: 7px;
-    height: 36px;
+    height: calc(36px * var(--text-scale));
     padding: 0 12px 0 5px;
     border-radius: 18px 16px 17px 15px;
   }
 
   .badge {
-    width: 24px;
-    height: 24px;
-    font-size: 15px;
-    line-height: 24px;
+    width: calc(24px * var(--text-scale));
+    height: calc(24px * var(--text-scale));
+    font-size: calc(15px * var(--text-scale));
+    line-height: calc(24px * var(--text-scale));
   }
 
   /* The name and the count beside each other. */
@@ -108,7 +108,7 @@
   }
 
   .title {
-    font-size: 15px;
+    font-size: calc(15px * var(--text-scale));
   }
 }
 

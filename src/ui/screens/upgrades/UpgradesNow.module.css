@@ -14,13 +14,13 @@
 
 .heading {
   margin: 0 0 6px;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
 }
 
 .note {
   margin: 0;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
 }
 
 .chips,
@@ -35,8 +35,8 @@
 
 .sources {
   gap: 3px 18px;
-  font-size: 14px;
-  line-height: 19px;
+  font-size: calc(14px * var(--text-scale));
+  line-height: calc(19px * var(--text-scale));
 }
 
 .gain {
@@ -47,7 +47,7 @@
   min-height: 34px;
   padding: 2px 12px;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   color: var(--ink);
   background: #fffaf0;

@@ -3,6 +3,7 @@ import type { SelectionController } from '@application/controllers/SelectionCont
 import type { ViewController } from '@application/controllers/ViewController';
 import type { AntCardViewModel } from '@application/presenters/AntCardPresenter';
 import type { AwaySummaryViewModel } from '@application/presenters/AwaySummaryPresenter';
+import type { CaptionViewModel } from '@application/presenters/CaptionPresenter';
 import type { CatchUpViewModel } from '@application/presenters/CatchUpPresenter';
 import type { ChronicleViewModel } from '@application/presenters/ChroniclePresenter';
 import type { ColonyClosingViewModel } from '@application/presenters/ColonyClosingPresenter';
@@ -29,8 +30,7 @@ import type { NoteOption } from '@domain/notes/NoteOption';
 import { type ReactNode, useState } from 'react';
 import { AppNews } from './AppNews';
 import { type AppUi, useAppUi } from './appUi';
-import { MotionMark } from './components/MotionMark';
-import { useKey } from './hooks/useKey';
+import { PageMarks } from './components/PageMarks';
 import { useViewModel } from './hooks/useViewModel';
 import { AlarmBanner } from './screens/AlarmBanner';
 import { AntModeHud, type AntModeProps } from './screens/AntModeHud';
@@ -61,6 +61,7 @@ import { QueenPick } from './screens/queen/QueenPick';
 import type { ReturnProps } from './screens/ReturnDecisions';
 import { SeasonCard, type SeasonCardProps } from './screens/SeasonCard';
 import { SettingsMenu, type SettingsMenuProps } from './screens/SettingsMenu';
+import { SoundCaption } from './screens/SoundCaption';
 import { MuteButton } from './screens/SoundSettings';
 import { SpeedControl, type SpeedControlProps } from './screens/SpeedControl';
 import type { StormSectionProps } from './screens/StormSection';
@@ -152,6 +153,8 @@ export interface AppProps {
     readonly gauges: ViewModelSource<GaugesViewModel> & Pick<GaugesPresenter, 'open'>;
     /** The animals and scenes watched (MV-06). */
     readonly sightings: SightingsSource;
+    /** The sounds' captions (M11-03). */
+    readonly captions?: ViewModelSource<CaptionViewModel>;
     readonly stampNotice: ViewModelSource<StampNoticeViewModel>;
     readonly onDismissStampNotice: () => void;
     /** The season's quiet news (M4-02b). */
@@ -211,12 +214,11 @@ export function App(props: AppProps) {
   const ui = useAppUi();
   const [asking, setAsking] = useState(false);
   const [savesOpen, setSavesOpen] = useState(false);
-  useKey('j', journal ? ui.toggleBook : null);
   const askNewGame = newGame && (() => setAsking(true));
   return (
     <main className={styles.app} data-testid="app-root">
       {props.scene}
-      {props.settings && <MotionMark settings={props.settings.settings} />}
+      {props.settings && <PageMarks settings={props.settings.settings} />}
       <Top app={props} onNewColony={askNewGame} onSaves={() => setSavesOpen(true)} />
       <OverScene app={props} ui={ui} onNewColony={askNewGame} />
       {props.antMode && <AntModeHud {...props.antMode} />}
@@ -284,6 +286,7 @@ function OverScene(props: { app: AppProps; ui: AppUi; onNewColony: (() => void) 
           speed={app.speed}
         />
       )}
+      {journal?.captions && <SoundCaption caption={journal.captions} />}
       <AppNews app={app} ui={ui} onNewColony={props.onNewColony} />
     </>
   );

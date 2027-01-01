@@ -26,7 +26,7 @@ export function PlantCard({ card: source, controller }: PlantCardProps) {
   if (!card) return null;
   return (
     <InfoCard label={t('plant.label')} testId="plant-card" title={t('plant.name')} onClose={close}>
-      <NatureFact kind="dandelion" kid={card.kid} />
+      <NatureFact kind="dandelion" simple={card.simple} />
       <p className={styles.about}>{about(card.aphids, card.eggs, card.stored)}</p>
       <Species card={card} />
       {card.aphids !== null && card.aphids > 0 && (

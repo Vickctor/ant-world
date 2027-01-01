@@ -74,7 +74,7 @@
   top: 58px;
   width: max-content;
   padding: 2px 10px;
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   font-weight: 700;
   background: rgb(42 27 18 / 0.92);
   border-radius: 12px;

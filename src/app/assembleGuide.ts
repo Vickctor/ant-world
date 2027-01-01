@@ -17,11 +17,16 @@ export function assembleGuide(
 ): GuideParts {
   const { settings, viewPresenter, selection, scheduler } = presenters;
   const controller = new GuideController(settings);
-  const presenter = new GuidePresenter(port, controller, {
-    view: () => viewPresenter.getSnapshot().active,
-    picked: () => selection.selected,
-    pace: () => (loop.paused ? 0 : loop.speed),
-  });
+  const presenter = new GuidePresenter(
+    port,
+    controller,
+    {
+      view: () => viewPresenter.getSnapshot().active,
+      picked: () => selection.selected,
+      pace: () => (loop.paused ? 0 : loop.speed),
+    },
+    settings,
+  );
   port.onSend(controller.sent);
   scheduler.add(presenter);
   return { controller, presenter };

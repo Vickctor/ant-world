@@ -6,6 +6,7 @@ import type { FoodController } from '../controllers/FoodController';
 import type { FoodItemDetail, SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
 import { type StoreFulls, type StoreNutrient, shareOf, storeFulls } from './storeShare';
+import type { Words } from './Words';
 
 export type FoodNutrient = StoreNutrient;
 
@@ -40,7 +41,7 @@ export interface FoodCardModel {
    * they have; null while they have.
    */
   readonly waitsFor: 'sugar' | 'protein' | null;
-  readonly kid: boolean;
+  readonly simple: boolean;
 }
 
 export interface FoodViewModel {
@@ -56,11 +57,13 @@ const NONE: FoodViewModel = { card: null };
  */
 export class FoodPresenter extends Presenter<FoodViewModel> {
   readonly #port: SimulationPort;
+  readonly #words: Words;
   readonly #controller: FoodController;
 
-  constructor(port: SimulationPort, controller: FoodController) {
+  constructor(port: SimulationPort, controller: FoodController, words: Words) {
     super(NONE);
     this.#port = port;
+    this.#words = words;
     this.#controller = controller;
     this.listen(controller.onChange(() => this.refresh()));
   }
@@ -69,15 +72,15 @@ export class FoodPresenter extends Presenter<FoodViewModel> {
     const id = this.#controller.opened;
     const item = id === null ? null : this.#port.query({ type: 'FoodItem', id });
     if (!item) return NONE;
-    const kid = this.#port.query({ type: 'Game' }).difficulty === 'kid';
+    const simple = this.#words.simpleWords;
     const full = this.#port.query({ type: 'Chambers' })?.full ?? null;
-    return { card: cardOf(item, kid, storeFulls(this.#port), full) };
+    return { card: cardOf(item, simple, storeFulls(this.#port), full) };
   }
 }
 
 function cardOf(
   item: FoodItemDetail,
-  kid: boolean,
+  simple: boolean,
   fulls: StoreFulls,
   full: { readonly sugar: boolean; readonly protein: boolean } | null,
 ): FoodCardModel {
@@ -98,7 +101,7 @@ function cardOf(
     goneHours: Math.floor(item.goneInMs / MS_PER_HOUR),
     fetchable: !item.spoiled && leftMg > 0,
     waitsFor: waitingFor(item, full),
-    kid,
+    simple,
   };
 }
 

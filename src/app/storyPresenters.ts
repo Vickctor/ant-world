@@ -1,4 +1,6 @@
+import type { SettingsController } from '@application/controllers/SettingsController';
 import { BeastPresenter } from '@application/presenters/BeastPresenter';
+import { CaptionPresenter } from '@application/presenters/CaptionPresenter';
 import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
 import { GroundsPresenter } from '@application/presenters/GroundsPresenter';
@@ -27,6 +29,8 @@ export interface StoryPresenters {
   readonly beasts: BeastPresenter;
   /** The journal's page of the animals watched (MV-06). */
   readonly sightings: SightingsPresenter;
+  /** The sounds in words (M11-03). */
+  readonly captions: CaptionPresenter;
   readonly wilds: WildsPresenter;
   /** The foraging grounds (MJ-01). */
   readonly grounds: GroundsPresenter;
@@ -40,6 +44,7 @@ export function storyPresenters(
   port: SimulationPort,
   quiet: NoteQuiet,
   catchUp: { readonly busy: boolean },
+  settings: SettingsController,
 ): StoryPresenters {
   const toldMs = HUD_BALANCE.departureNotice.showMs;
   const { squads, guards, marks } = DIRECTIVES_BALANCE;
@@ -63,7 +68,8 @@ export function storyPresenters(
     feast: new FeastPresenter(port, rules, quiet),
     web: new WebPresenter(port, web, quiet),
     beasts: new BeastPresenter(port, beasts, quiet),
-    sightings: new SightingsPresenter(port, SIGHTING_BALANCE.noteMs, quiet),
+    sightings: new SightingsPresenter(port, SIGHTING_BALANCE.noteMs, quiet, settings),
+    captions: new CaptionPresenter(port, HUD_BALANCE.captionMs, settings),
     wilds: new WildsPresenter(port, toldMs),
     grounds: new GroundsPresenter(port, GROUNDS_LOOK),
     growth: new GrowthPresenter(port),

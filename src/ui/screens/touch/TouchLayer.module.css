@@ -6,8 +6,8 @@
   max-width: 300px;
   margin: 0;
   padding: 10px 14px;
-  font-size: 16px;
-  line-height: 21px;
+  font-size: calc(16px * var(--text-scale));
+  line-height: calc(21px * var(--text-scale));
   color: var(--cream);
   background: var(--bark);
   border: 2px solid var(--bark-frame);
@@ -61,5 +61,5 @@
 
 .card h2 {
   font-family: var(--font-heading);
-  font-size: 26px;
+  font-size: calc(26px * var(--text-scale));
 }

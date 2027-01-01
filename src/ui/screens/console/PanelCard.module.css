@@ -11,9 +11,9 @@
   gap: 8px;
   margin: 0 0 2px;
   font-family: var(--font-heading);
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: 800;
-  line-height: 27px;
+  line-height: calc(27px * var(--text-scale));
 }
 
 .mark {
@@ -55,8 +55,8 @@
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .title {
-    font-size: 19px;
-    line-height: 23px;
+    font-size: calc(19px * var(--text-scale));
+    line-height: calc(23px * var(--text-scale));
   }
 
   .actions {

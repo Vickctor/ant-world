@@ -18,7 +18,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
 ## Hol tartunk
 
-**181 lépés kész a 187-ből, 6 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**182 lépés kész a 187-ből, 5 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M9 Hangya-mód](#m9--hangya-mód) | 12 | 0 | kész ([ADR-0124](adr/0124-hangya-mod-elorehozva.md)) |
 | [M10 Mélység](#m10--mélység) | 11 | 0 | kész |
 | [MJ Játékosabb kolónia](#mj--játékosabb-kolónia) | 3 | 0 | kész ([ADR-0123](adr/0123-jatekosabb-kolonia.md)) |
-| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 2 | 4 | az M11-01 – M11-04 az M6 előtt, az M11-05 és az M11-06 utána |
+| [M11 Lezárás → MVP](#m11--lezárás--mvp) | 3 | 3 | az M11-01 – M11-04 az M6 előtt, az M11-05 és az M11-06 utána |
 
 ### A hátralévő út, a készítés sorrendjében
 
@@ -1302,10 +1302,11 @@ A bevezető a kész rendszereket mutatja be, ezért a végén készül; utána a
   - Manifest, ikonok, frissítési értesítés (az offline gyorsítótár az M8-09-ben elkészült); a mentésformátum verziója és az alkalmazásverzió összehangolása.
   - Kipróbálás: telepíted Chrome-ból, és hálózat nélkül is elindul.
   - **Eredmény:** telepítés a Beállításokból, saját ikonnal; a nyitva hagyott játék szól az új változatról, és a mentéssel megy tovább; a `version.json` a build és a mentésséma számát is közli.
-- [ ] **M11-03 Felület-csiszolás** · `m11-03-ui-polish` (korábban M5-03)
+- [x] **M11-03 Felület-csiszolás** · `m11-03-ui-polish` (korábban M5-03, [ADR-0186](adr/0186-olvashatosag-es-akadalymentesseg.md))
   - Végleges naplóstílus, ikonkészlet, ékezetes betűtípus (te hagyod jóvá), billentyűzetes kezelés, egyszerű és részletes szövegszint.
   - Akadálymentesség [ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md), elfogadási feltételként: a feromonutak és az osztagok mintázattal is különböznek, nem csak színnel; mozgáscsökkentés (a részecskék és az utóeffektek kikapcsolhatók); állítható szövegméret; a fontos hangoknak vizuális párjuk van.
   - Kipróbálás: végigkattintod az összes képernyőt.
+  - **Eredmény:** az osztagok csíkszámmal, a kerülendő hely szaggatott peremmel is felismerhető; három betűméret, két szövegszint, felirat a hangokhoz, billentyűk a lapokhoz; a halvány betűk sötétebbek. A betűtípus (Alegreya) a te jóváhagyásodra vár.
 - [ ] **M11-04 Teljesítménykapu** · `m11-04-perf-gate` (korábban M5-04)
   - A fokozatok véglegesítése (a `PerfGovernor` az MR-07-ben elkészült) (fűsűrűség, árnyék, felbontás); mérés valódi gyenge gépen; Safari- és Firefox-füstteszt.
   - Elfogadás: 60 fps közepes fokozaton 300 hangyával a gyenge gépen, vagy a mért számok alapján módosított fokozatok.

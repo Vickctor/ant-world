@@ -31,7 +31,7 @@ function setup(colonies: AphidColonyInfo[], barn: AphidsInfo['barn'] = null) {
     send: (command: unknown) => sent.push(command),
   } as unknown as SimulationPort;
   const controller = new PlantController(PLANTS, port);
-  const presenter = new PlantPresenter(port, controller);
+  const presenter = new PlantPresenter(port, controller, { simpleWords: false });
   return { info, controller, presenter, sent };
 }
 
@@ -46,7 +46,7 @@ describe('the plant card (M4-02b)', () => {
       eggs: 0,
       stored: 0,
       honeydewMg: 1.2,
-      kid: false,
+      simple: false,
       yieldMg: 0,
       eatAphids: false,
       barn: null,

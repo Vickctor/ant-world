@@ -161,7 +161,7 @@ section.panel {
 
 .top .heading {
   font-family: var(--font-heading);
-  font-size: 20px;
+  font-size: calc(20px * var(--text-scale));
   font-weight: 800;
 }
 

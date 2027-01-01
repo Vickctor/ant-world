@@ -58,10 +58,10 @@ function world() {
 
 describe('StatsPresenter', () => {
   it('draws the daily rows of the span as they are, and today so far last', () => {
-    const presenter = new StatsPresenter(fakePort(world()));
+    const presenter = new StatsPresenter(fakePort(world()), { simpleWords: true });
     presenter.refresh();
     const week = presenter.getSnapshot();
-    expect(week.kid).toBe(true);
+    expect(week.simple).toBe(true);
     expect(week.days).toHaveLength(7);
     expect(week.days.at(-1)).toBe(1_000 * MS_PER_DAY);
     expect(week.days[0]).toBe(994 * MS_PER_DAY);
@@ -79,7 +79,7 @@ describe('StatsPresenter', () => {
 
   it('shows no charts before the chronicle began its first day', () => {
     const answers = { ...world(), Chronicle: { series: [], today: null } };
-    const presenter = new StatsPresenter(fakePort(answers));
+    const presenter = new StatsPresenter(fakePort(answers), { simpleWords: false });
     presenter.refresh();
     expect(presenter.getSnapshot().charts).toEqual([]);
   });

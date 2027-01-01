@@ -7,7 +7,7 @@
 }
 
 .clock {
-  font-size: 22px;
+  font-size: calc(22px * var(--text-scale));
   font-weight: 800;
 }
 
@@ -22,7 +22,7 @@
   width: 44px;
   height: 40px;
   padding: 0;
-  font-size: 16px;
+  font-size: calc(16px * var(--text-scale));
   font-weight: 800;
   color: var(--cream);
   background: transparent;
@@ -52,7 +52,7 @@
   right: 0;
   margin: 0;
   padding: 6px 14px;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   color: var(--cream);
   white-space: nowrap;
@@ -64,7 +64,7 @@
 /* A low window (M5-02k): `LOW_SCREEN` in content/screen.ts. */
 @media (max-height: 860px) {
   .clock {
-    font-size: 19px;
+    font-size: calc(19px * var(--text-scale));
   }
 
   .button {

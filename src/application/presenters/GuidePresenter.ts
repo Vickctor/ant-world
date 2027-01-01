@@ -3,6 +3,7 @@ import type { GuideController } from '../guide/GuideController';
 import type { SceneView } from '../ports/SceneViews';
 import type { SimulationPort } from '../SimulationPort';
 import { Presenter } from './Presenter';
+import type { Words } from './Words';
 
 export type { GuideNoteId, GuideTask };
 
@@ -16,7 +17,7 @@ export interface GuideViewModel {
   readonly task: GuideTask | null;
   readonly done: boolean;
   /** Kid mode: the simpler text. */
-  readonly kid: boolean;
+  readonly simple: boolean;
 }
 
 /** What the guide sees of the screen, apart from the model. */
@@ -28,7 +29,7 @@ export interface GuideEyes {
 }
 
 const NOTHING: GuideViewModel = {
-  ...{ note: null, number: 0, count: 0, task: null, done: false, kid: false },
+  ...{ note: null, number: 0, count: 0, task: null, done: false, simple: false },
 };
 
 /**
@@ -37,14 +38,16 @@ const NOTHING: GuideViewModel = {
  */
 export class GuidePresenter extends Presenter<GuideViewModel> {
   readonly #port: SimulationPort;
+  readonly #words: Words;
   readonly #guide: GuideController;
   readonly #eyes: GuideEyes;
   /** The speed when its note was opened; null while another is open. */
   #pace: number | null = null;
 
-  constructor(port: SimulationPort, guide: GuideController, eyes: GuideEyes) {
+  constructor(port: SimulationPort, guide: GuideController, eyes: GuideEyes, words: Words) {
     super(NOTHING);
     this.#port = port;
+    this.#words = words;
     this.#guide = guide;
     this.#eyes = eyes;
     this.listen(guide.onChange(() => this.refresh()));
@@ -64,7 +67,7 @@ export class GuidePresenter extends Presenter<GuideViewModel> {
       note: notes[place.note] ?? null,
       ...{ number: place.note + 1, count: notes.length },
       ...{ task, done: guide.done },
-      kid: this.#port.query({ type: 'Game' }).difficulty === 'kid',
+      simple: this.#words.simpleWords,
     };
   }
 

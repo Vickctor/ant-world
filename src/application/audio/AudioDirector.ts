@@ -1,5 +1,4 @@
 import { AUDIO_BALANCE } from '@content/balance/audio';
-import type { DomainEventType } from '@domain/core/DomainEvent';
 import type { Unsubscribe } from '@domain/core/EventBus';
 import type { Rng } from '@domain/core/Rng';
 import type { ViewController } from '../controllers/ViewController';
@@ -8,33 +7,10 @@ import type { WallClock } from '../ports/WallClock';
 import type { Refreshable } from '../presenters/ViewModelSource';
 import type { SimulationPort } from '../SimulationPort';
 import { ambienceMix } from './ambienceMix';
+import { CUE_OF, HEARD_EVENTS } from './cues';
 import { MelodyWriter } from './MelodyWriter';
 
 const M = AUDIO_BALANCE.melody;
-
-/** Which of the model's events have a sound (M5-01; the owner chose danger and success). */
-export const CUE_OF: Partial<Record<DomainEventType, AudioCue>> = {
-  SpiderCame: 'danger',
-  CloudburstComing: 'danger',
-  WebSpun: 'danger',
-  AmbushFound: 'danger',
-  SpiderStruck: 'danger',
-  BirdComing: 'danger',
-  BirdStruck: 'danger',
-  WildOpened: 'success',
-  WildStruck: 'danger',
-  GuardsFought: 'danger',
-  HuntBegan: 'danger',
-  BroodDrowned: 'danger',
-  DigMarkDone: 'success',
-  ChamberTurned: 'success',
-  EntranceDug: 'success',
-  ObservationMade: 'success',
-  StampEarned: 'success',
-  FoodFound: 'success',
-  FeastFallen: 'success',
-  UpgradeDone: 'success',
-};
 
 /** What the director needs besides the port. */
 export interface AudioDirectorParts {
@@ -75,8 +51,8 @@ export class AudioDirector implements Refreshable {
     this.#port = port;
     this.#parts = parts;
     this.#writer = new MelodyWriter(parts.rng.fork('melody'));
-    for (const [type, cue] of Object.entries(CUE_OF) as [DomainEventType, AudioCue][]) {
-      this.#stops.push(port.on(type, () => this.#cue(cue)));
+    for (const type of HEARD_EVENTS) {
+      this.#stops.push(port.on(type, () => this.#cue(CUE_OF[type])));
     }
     for (const listen of parts.heard ?? []) this.#stops.push(listen((cue) => this.#cue(cue)));
   }

@@ -5,6 +5,8 @@ import type { ObservationsViewModel } from '@application/presenters/Observations
 import type { StampsViewModel } from '@application/presenters/StampsPresenter';
 import type { UpgradesViewModel } from '@application/presenters/UpgradesPresenter';
 import type { ViewModelSource } from '@application/presenters/ViewModelSource';
+import { useCallback } from 'react';
+import { useKey } from '../../hooks/useKey';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
@@ -71,6 +73,7 @@ export function ConsoleDock({
           icon="buildings"
           label={t('layout.dock.buildings')}
           open={page === 'buildings'}
+          shortcut="P"
           testId="buildings-sheet-open"
           onClick={toggle('buildings')}
         />
@@ -82,6 +85,7 @@ export function ConsoleDock({
           label={t('layout.dock.queen')}
           hint={t('layout.dock.queenHint')}
           open={page === 'queen'}
+          shortcut="K"
           testId="queen-panel-toggle"
           onClick={toggle('queen')}
         />
@@ -108,6 +112,7 @@ function UpgradesButton(props: {
       badge={model.points > 0 ? points : null}
       dot={model.building !== null}
       open={props.open}
+      shortcut="F"
       testId="upgrades-sheet"
       onClick={props.onClick}
     />
@@ -130,6 +135,7 @@ function NestButton(props: {
       hint={t(full ? 'layout.dock.nestFull' : 'layout.dock.nestHint')}
       dot={full}
       open={props.open}
+      shortcut="N"
       testId="nest-panel-toggle"
       onClick={props.onClick}
     />
@@ -152,6 +158,7 @@ function BookButton(props: NonNullable<ConsoleDockProps['book']>) {
       dot={news}
       news={news}
       open={props.open}
+      shortcut="J"
       testId="journal-open"
       onClick={props.onToggle}
     />
@@ -179,16 +186,25 @@ function DockButton(props: {
   open: boolean;
   testId: string;
   onClick: () => void;
+  /** The key that presses it (M11-03), but not while the player is in an ant. */
+  shortcut?: string;
   hint?: string;
   badge?: string | null;
   dot?: boolean;
   news?: boolean;
 }) {
+  const { shortcut, onClick } = props;
+  const press = useCallback(() => {
+    if (document.documentElement.dataset.antEye === undefined) onClick();
+  }, [onClick]);
+  useKey(shortcut ?? '', shortcut ? press : null);
+  const hint = props.hint ?? props.label;
   return (
     <button
       type="button"
       className={styles.button}
-      title={props.hint ?? props.label}
+      title={shortcut ? `${hint} (${shortcut})` : hint}
+      aria-keyshortcuts={shortcut}
       aria-expanded={props.open}
       data-testid={props.testId}
       data-news={props.news}

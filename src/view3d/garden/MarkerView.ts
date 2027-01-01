@@ -10,6 +10,7 @@ import {
   MeshBasicNodeMaterial,
 } from '../gfx/three';
 import type { HeightAt } from '../picking/GroundPicker';
+import { DASHED, drawn, type RingPattern, slotPattern, WHOLE } from './signPattern';
 import { PLAN_COLOR, POST_COLOR, squadColor } from './squadColors';
 
 /** Points round a mark's rim, and rings from its centre out (the fill follows the ground). */
@@ -37,14 +38,15 @@ export interface Circle {
   readonly radiusMm: number;
 }
 
-const STYLE: Readonly<Record<ShownKind, { readonly color: Color }>> = {
-  gather: { color: new Color(0.42, 0.78, 0.3) },
-  avoid: { color: new Color(0.86, 0.26, 0.2) },
-  plan: { color: PLAN_COLOR },
-  post: { color: POST_COLOR },
-  squad1: { color: squadColor(1) },
-  squad2: { color: squadColor(2) },
-  squad3: { color: squadColor(3) },
+/** Each kind's colour, and its rim's pattern for those who do not tell the colours apart. */
+const STYLE: Readonly<Record<ShownKind, { readonly color: Color; readonly rim: RingPattern }>> = {
+  gather: { color: new Color(0.42, 0.78, 0.3), rim: WHOLE },
+  avoid: { color: new Color(0.86, 0.26, 0.2), rim: DASHED },
+  plan: { color: PLAN_COLOR, rim: WHOLE },
+  post: { color: POST_COLOR, rim: WHOLE },
+  squad1: { color: squadColor(1), rim: slotPattern(1) },
+  squad2: { color: squadColor(2), rim: slotPattern(2) },
+  squad3: { color: squadColor(3), rim: slotPattern(3) },
 };
 const FILL_OPACITY = 0.2;
 const RIM_OPACITY = 0.85;
@@ -59,7 +61,8 @@ interface KindMeshes {
 
 /**
  * The player's marks on the garden (M1-08): a soft disc and a bright rim for each, laid on
- * the ground, green to gather, red to avoid, and the squads' places in their colours (MS-05b);
+ * the ground, green to gather, red and dashed to avoid, and the squads' places in their colours
+ * and in as many arcs as their slot (MS-05b, M11-03);
  * and, while a tool is armed, the ring it would place under the pointer. Rebuilt when they
  * change; one fill and one rim mesh per kind, so at most fourteen draws however many marks.
  */
@@ -69,6 +72,7 @@ export class MarkerView {
   readonly #meshes: Readonly<Record<ShownKind, KindMeshes>>;
   readonly #aim: Mesh;
   readonly #aimMaterials: Readonly<Record<ShownKind, MeshBasicNodeMaterial>>;
+  readonly #aimIndex = byKind((kind) => new BufferAttribute(rimIndex(1, STYLE[kind].rim), 1));
   #version = -1;
   #postsKey = '';
   readonly #places = new Map<ShownKind, Circle>();
@@ -91,7 +95,7 @@ export class MarkerView {
     this.#aimMaterials = byKind((kind) => material(kind, AIM_OPACITY, false));
     const aim = new BufferGeometry();
     aim.setAttribute('position', new BufferAttribute(new Float32Array(SEGMENTS * 2 * 3), 3));
-    aim.setIndex(new BufferAttribute(rimIndex(1), 1));
+    aim.setIndex(this.#aimIndex.gather);
     this.#aim = new Mesh(aim, this.#aimMaterials.gather);
     this.#aim.renderOrder = RENDER_ORDER + 1;
     this.#aim.frustumCulled = false;
@@ -142,7 +146,7 @@ export class MarkerView {
     fill.geometry.dispose();
     rim.geometry.dispose();
     fill.geometry = this.#fill(circles);
-    rim.geometry = this.#rim(circles);
+    rim.geometry = this.#rim(circles, STYLE[kind].rim);
     fill.visible = circles.length > 0;
     rim.visible = circles.length > 0;
   }
@@ -154,6 +158,7 @@ export class MarkerView {
       return;
     }
     this.#aim.material = this.#aimMaterials[kind];
+    this.#aim.geometry.setIndex(this.#aimIndex[kind]);
     const position = this.#aim.geometry.getAttribute('position') as BufferAttribute;
     this.#writeRim(position.array as Float32Array, 0, x, z, radiusMm);
     position.needsUpdate = true;
@@ -203,12 +208,12 @@ export class MarkerView {
   }
 
   /** Rims: a band of two rings, inner and outer, per mark. */
-  #rim(marks: readonly Circle[]): BufferGeometry {
+  #rim(marks: readonly Circle[], pattern: RingPattern): BufferGeometry {
     const positions = new Float32Array(marks.length * SEGMENTS * 2 * 3);
     marks.forEach((mark, m) => {
       this.#writeRim(positions, m * SEGMENTS * 2, mark.x, mark.z, mark.radiusMm);
     });
-    const index = rimIndex(marks.length);
+    const index = rimIndex(marks.length, pattern);
     const built = new BufferGeometry();
     built.setAttribute('position', new BufferAttribute(positions, 3));
     built.setIndex(new BufferAttribute(index, 1));
@@ -257,18 +262,17 @@ function geometry(positions: Float32Array, index: readonly number[]): BufferGeom
   return built;
 }
 
-/** Two triangles per segment of each band of SEGMENTS × (inner, outer) points. */
-function rimIndex(marks: number): Uint32Array {
-  const index = new Uint32Array(marks * SEGMENTS * 6);
-  let k = 0;
+/** Two triangles per drawn segment of each band of SEGMENTS × (inner, outer) points. */
+function rimIndex(marks: number, pattern: RingPattern): Uint32Array {
+  const index: number[] = [];
   for (let m = 0; m < marks; m++) {
     const base = m * SEGMENTS * 2;
     for (let s = 0; s < SEGMENTS; s++) {
+      if (!drawn(pattern, s, SEGMENTS)) continue;
       const a = base + s * 2;
       const b = base + ((s + 1) % SEGMENTS) * 2;
-      index.set([a, b, a + 1, b, b + 1, a + 1], k);
-      k += 6;
+      index.push(a, b, a + 1, b, b + 1, a + 1);
     }
   }
-  return index;
+  return Uint32Array.from(index);
 }

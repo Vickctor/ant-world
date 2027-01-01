@@ -20,7 +20,7 @@
 .gaugeNews {
   padding: 6px 14px;
   font: inherit;
-  font-size: 15px;
+  font-size: calc(15px * var(--text-scale));
   font-weight: 700;
   color: var(--gauge-low);
   text-align: left;
