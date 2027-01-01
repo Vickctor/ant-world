@@ -45,6 +45,13 @@ export function chronicleSentence(line: ChronicleLine): string {
       return stormSentence(line);
     case 'bounty':
       return feastSentence(line);
+    case 'flight':
+      return t('chronicle.line.flight', {
+        stars: line.param ?? '1',
+        count: formatInteger(line.count ?? 0),
+      });
+    case 'alatesGrown':
+    case 'alatesGone':
     case 'bird':
     case 'peak':
     case 'huntLoss':

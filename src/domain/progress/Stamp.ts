@@ -11,6 +11,7 @@ export const STAMP_IDS = [
   'firstEgg',
   'firstPupa',
   'firstWorker',
+  'firstFlight',
   'workers25',
   'workers50',
   'workers100',
@@ -49,6 +50,8 @@ export type StampCondition =
   | { readonly kind: 'pupated' }
   /** A worker hatched in the game. */
   | { readonly kind: 'hatched' }
+  /** The colony's young queens flew off (M6-02). */
+  | { readonly kind: 'flown' }
   /** The colony had this many workers at once. */
   | { readonly kind: 'workers'; readonly count: number }
   /** The scouts found a plant's aphids. */

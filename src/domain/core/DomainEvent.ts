@@ -275,6 +275,24 @@ export type DomainEvent =
       /** It was one of the player's favourites (M2-07d). */
       readonly favourite: boolean;
     }
+  /** The colony raises winged ants (M6-01); they have their wings; the year's went to waste. */
+  | { readonly type: 'AlatesBegun'; readonly queens: number; readonly males: number }
+  | {
+      readonly type: 'AlatesGrown';
+      readonly queens: number;
+      readonly males: number;
+      /** They may fly in this season already. */
+      readonly inWindow: boolean;
+    }
+  | { readonly type: 'AlatesGone'; readonly count: number }
+  /** The nuptial flight began, and is over (M6-02): so many young queens got away. */
+  | { readonly type: 'FlightBegan'; readonly queens: number; readonly males: number }
+  | {
+      readonly type: 'FlightOver';
+      readonly queens: number;
+      readonly queensAway: number;
+      readonly stars: 1 | 2 | 3;
+    }
   /** The last ant is gone (realistic mode, M2-03). */
   | { readonly type: 'ColonyEnded' }
   /** The colony earned a stamp of the field journal (M2-07). */

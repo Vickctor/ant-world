@@ -64,10 +64,11 @@ export function hashState(state: SimState, scheduler: SystemScheduler): number {
 /** The weather; the storyteller, the web spider and the special areas once there is something. */
 function hashSky(
   hasher: StateHasher,
-  { weather, story, webs, wilds, birds, ambushes, ladybirds, works }: SimState,
+  { weather, story, flight, webs, wilds, birds, ambushes, ladybirds, works }: SimState,
 ): void {
   if (weather) hasher.add(weather);
   if (story && story.nextDay !== null) hasher.add(story);
+  if (flight?.stirred) hasher.add(flight);
   if (webs && (webs.nextDay !== null || webs.web)) hasher.add(webs);
   if (wilds?.known) hasher.add(wilds);
   if (birds?.stirred) hasher.add(birds);

@@ -163,6 +163,11 @@ export class Simulation {
     return this.#state.marks;
   }
 
+  /** The model itself, for the answers that weigh several of its parts (M6). */
+  get state(): SimState {
+    return this.#state;
+  }
+
   /** The forest's storyteller, for queries (M5-03b). */
   get story(): Story | null {
     return this.#state.story;

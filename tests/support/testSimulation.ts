@@ -11,6 +11,7 @@ import { SeededRng } from '@domain/core/SeededRng';
 import { type EpochMs, epochMs } from '@domain/core/units';
 import { rescueCommandHandlers } from '@domain/entrance/rescueCommandHandlers';
 import { SEAL_HANDLERS } from '@domain/entrance/sealCommandHandlers';
+import { NO_FLIGHT_HANDLERS } from '@domain/flight/flightCommandHandlers';
 import { NO_LEVELS } from '@domain/growth/growthCommandHandlers';
 import { NO_GUARD_HANDLERS } from '@domain/guard/guardCommandHandlers';
 import { Chronicle } from '@domain/journal/Chronicle';
@@ -104,6 +105,7 @@ export function createState(seed = 1, phase: GamePhase = 'established'): SimStat
     sightings: null,
     missions: null,
     year: null,
+    flight: null,
   };
 }
 
@@ -157,6 +159,7 @@ export function testCommandHandlers() {
     ...WEATHER_COMMAND_HANDLERS,
     ...NO_STORY_HANDLERS,
     ...NO_WEB_HANDLERS,
+    ...NO_FLIGHT_HANDLERS,
     ...NO_BIRD_HANDLERS,
     ...WILD_COMMAND_HANDLERS,
     ...DAY_COMMAND_HANDLERS,

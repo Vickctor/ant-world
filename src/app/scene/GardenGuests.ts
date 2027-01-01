@@ -12,6 +12,7 @@ import { GuestMark, type GuestSight } from './animal/GuestMark';
 import { RoamerLayer, type RoamerSources } from './animal/RoamerLayer';
 import { BeastLayer, type BeastSources } from './beast/BeastLayer';
 import { BirdLayer, type BirdSources } from './bird/BirdLayer';
+import { type FlightSources, SwarmView } from './flight/SwarmView';
 import { CricketEscape } from './foodweb/CricketEscape';
 import { WebCatch } from './foodweb/WebCatch';
 import type { ForestLayer } from './forest/ForestLayer';
@@ -31,6 +32,8 @@ export interface GuestSources {
   readonly beasts?: BeastSources | undefined;
   /** The hedgehog or the squirrel passing through (MV-05). */
   readonly roamer?: RoamerSources | undefined;
+  /** The winged ants on the mound and over it (M6-02). */
+  readonly flight?: FlightSources | undefined;
   /** The journal's page of the animals watched (MV-06). */
   readonly sightings?: SightingBook | undefined;
   /** The forest's special areas (M7-07). */
@@ -45,6 +48,7 @@ export class GardenGuests {
   readonly #bird: BirdLayer;
   readonly #beasts: BeastLayer;
   readonly #roamer: RoamerLayer;
+  readonly #swarm: SwarmView;
   readonly #webCatch: WebCatch;
   readonly #cricket: CricketEscape;
   readonly #watcher: SightingWatcher;
@@ -63,6 +67,7 @@ export class GardenGuests {
     this.#beasts = new BeastLayer(ground, forest.shaded(veil), forest.parting, blob);
     this.#roamer = new RoamerLayer(heightAt, forest.shaded(NO_VEIL), forest.parting, blob);
     const shade = forest.shaded(NO_VEIL);
+    this.#swarm = new SwarmView(ground.blueprint.entrance, heightAt, shade);
     this.#webCatch = new WebCatch(this.#web, heightAt, shade);
     this.#cricket = new CricketEscape(heightAt, shade);
     this.#watcher = new SightingWatcher([
@@ -73,6 +78,7 @@ export class GardenGuests {
     this.object.add(
       ...[this.#web.object, this.#wilds.object, this.#bird.object, this.#beasts.object],
       ...[this.#roamer.object, this.#webCatch.object, this.#cricket.object],
+      this.#swarm.object,
     );
   }
 
@@ -96,6 +102,7 @@ export class GardenGuests {
     this.#bird.sync(bird ?? null);
     this.#beasts.sync(beasts ?? null, aphids);
     this.#roamer.sync(roamer ?? null);
+    this.#swarm.sync(sources.flight ?? null);
     this.#sighting = bird?.sighting ?? null;
     if (this.#sighting) this.#mark.sync(this.#sighting, this.#sight);
   }
@@ -106,6 +113,7 @@ export class GardenGuests {
     // One animal bends the grass at a time: the bird, one that walks, one that sits.
     this.#beasts.update(dt, !this.bird && !this.#roamer.shown);
     this.#roamer.update();
+    this.#swarm.update();
     const robin = this.#life.crickets ? this.#bird.busy : null;
     this.#cricket.update(dt, this.#beasts.toad ?? robin);
     this.#webCatch.update(dt);
@@ -125,6 +133,7 @@ export class GardenGuests {
     this.#bird.dispose();
     this.#beasts.dispose();
     this.#roamer.dispose();
+    this.#swarm.dispose();
     this.#webCatch.dispose();
     this.#cricket.dispose();
   }

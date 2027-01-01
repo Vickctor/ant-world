@@ -171,6 +171,11 @@ export class DebugController {
     this.#port.send({ type: 'DebugCallCloudburst' });
   }
 
+  /** Winged ants half grown, and asked again with their wings (M6). */
+  raiseAlates(): void {
+    this.#port.send({ type: 'DebugRaiseAlates' });
+  }
+
   /** The season's feast falls near the nest now (M5-03b). */
   callFeast(): void {
     this.#port.send({ type: 'DebugCallFeast' });

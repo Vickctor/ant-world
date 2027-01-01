@@ -3,6 +3,7 @@ import { BeastPresenter } from '@application/presenters/BeastPresenter';
 import { CaptionPresenter } from '@application/presenters/CaptionPresenter';
 import type { NoteQuiet } from '@application/presenters/DecisionNotePresenter';
 import { FeastPresenter } from '@application/presenters/FeastPresenter';
+import { FlightPresenter } from '@application/presenters/FlightPresenter';
 import { GroundsPresenter } from '@application/presenters/GroundsPresenter';
 import { GrowthPresenter } from '@application/presenters/GrowthPresenter';
 import { ReturnPresenter } from '@application/presenters/ReturnPresenter';
@@ -12,6 +13,7 @@ import { WebPresenter } from '@application/presenters/WebPresenter';
 import { WildsPresenter } from '@application/presenters/WildsPresenter';
 import type { SimulationPort } from '@application/SimulationPort';
 import { DIRECTIVES_BALANCE } from '@content/balance/directives';
+import { FLIGHT_CARD } from '@content/balance/flight';
 import { GROUNDS_LOOK } from '@content/balance/grounds';
 import { HUD_BALANCE } from '@content/balance/hud';
 import { LADYBIRD_BALANCE } from '@content/balance/ladybird';
@@ -36,6 +38,8 @@ export interface StoryPresenters {
   readonly grounds: GroundsPresenter;
   /** The growth levels (MJ-02). */
   readonly growth: GrowthPresenter;
+  /** The nuptial flight (M6). */
+  readonly flight: FlightPresenter;
   /** What waits for a decision after an absence (MJ-03). */
   readonly returns: ReturnPresenter;
 }
@@ -73,6 +77,7 @@ export function storyPresenters(
     wilds: new WildsPresenter(port, toldMs),
     grounds: new GroundsPresenter(port, GROUNDS_LOOK),
     growth: new GrowthPresenter(port),
+    flight: new FlightPresenter(port, { ...FLIGHT_CARD, toldMs, mostSquads: squads.most }, quiet),
     returns: new ReturnPresenter(port, RETURN_BALANCE, catchUp),
   };
 }

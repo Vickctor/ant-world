@@ -14,11 +14,11 @@ Innen a sorrend hatás-első ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jate
 
 Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 
-> **Most ez következik:** az MV, az eleven erdő ([ADR-0167](adr/0167-eleven-erdo.md)), a kismadárral.
+> **Most ez következik:** M11-05, a kiegyensúlyozás.
 
 ## Hol tartunk
 
-**183 lépés kész a 187-ből, 4 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
+**185 lépés kész a 187-ből, 2 van hátra az MVP-ig** (6 új MV lépés, [ADR-0167](adr/0167-eleven-erdo.md); az M5-03 két részben, [ADR-0127](adr/0127-kert-meselo-es-felhoszakadas.md); az M9 egy helyett tizenkét lépés, [ADR-0124](adr/0124-hangya-mod-elorehozva.md); 3 új MJ lépés, [ADR-0123](adr/0123-jatekosabb-kolonia.md); 8 új MR lépés; az M7-03c beleolvadt az MR-05-be; az M10-11 és az M10-12 új, [ADR-0121](adr/0121-kolonia-szabalyok-okok-nyomok-es-orokolt-jelleg.md)). A lépések nem egyforma méretűek, ezért az arány csak közelítés. A táblázat a lépések kipipálásával együtt frissül.
 
 | Mérföldkő | Kész | Hátra | Állapot |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Dátumot nem rendelünk hozzá, mert hobbiprojekt.
 | [M4 Évszakok és alapítás](#m4--évszakok-és-alapítás) | 4 | 0 | lezárva; a többi lépése az M10–M11-be került |
 | [MR Realisztikus látvány](REALISM.md) | 8 | 0 | kész |
 | [M5 Élő kert](#m5--élő-kert) | 17 | 0 | kész |
-| [M6 A nászrepülés](#m6--a-nászrepülés) | 0 | 2 | az M11-04 után, utolsó játéktartalomként ([ADR-0167](adr/0167-eleven-erdo.md)) |
+| [M6 A nászrepülés](#m6--a-nászrepülés) | 2 | 0 | kész ([ADR-0188](adr/0188-naszrepules.md)) |
 | [M7 Nagyobb világ](#m7--nagyobb-világ) | 17 | 0 | kész |
 | [M8 Építkezés](#m8--építkezés) | 32 | 0 | kész; az M8-17 elvetve |
 | [MV Eleven erdő](#mv--eleven-erdő) | 6 | 0 | kész ([ADR-0167](adr/0167-eleven-erdo.md)) |
@@ -898,13 +898,13 @@ A hullám-átrendezés ([ADR-0083](adr/0083-hullamok-elobb-latvany-es-jatekelmen
 
 A játék célja és győzelme: legyen miért játszani. Az M6–M11 lépéseire is az [MS](#ms--stratégia) közös szabályai érvényesek (források és számok a lépés elején, gyerekmódban senki nem pusztul el, minden szabálynak távolléti párja van).
 
-- [ ] **M6-01 Szárnyasok nevelése** · `m6-01-alates` (korábban MS-24)
+- [x] **M6-01 Szárnyasok nevelése** · `m6-01-alates` (korábban MS-24, [ADR-0188](adr/0188-naszrepules.md))
   - A nászrepülés feltételei (létszám és érett királynő, tartós készletbőség, a szükséges fejlesztések és a nevelőkamra) a királynő oldalán követhetők; ha teljesülnek, a kolónia tavasszal szárnyas királynőket és hímeket nevel, a nyári kirepülésre ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)). Modell és animáció.
-  - Kipróbálás: a debug panelen teljesíted a feltételeket, és megjelennek a szárnyas bábok.
-- [ ] **M6-02 Nászrepülés** · `m6-02-nuptial-flight` (korábban MS-25)
+  - Kész: a feltételek a királynő lapján, a szárnyas bábok és a kifejlett szárnyasok a fészekben; a debug gomb azonnal adja őket.
+- [x] **M6-02 Nászrepülés** · `m6-01-alates`, egy PR-ben az M6-01-gyel (korábban MS-25, [ADR-0188](adr/0188-naszrepules.md))
   - Megfelelő időben (meleg, párás, szélcsendes nap eső után) a játékos indítja a kirepülést; a szárnyasokat a felszínen meg kell védeni. Győzelmi naplóoldal, bélyeg, és a kolónia tovább játszható.
   - Nyárhoz kötve, évente ([ADR-0074](adr/0074-hangyaev-evszakok-elore-es-az-elemzes-iranyai.md)): a kirepülés csak nyáron (június–szeptember, kerti évben a nyári hetekben) lehet, és minden nyáron újra. A győzelmi oldal 1–3 csillagot ad a kirepült és túlélő szárnyasok számából és a nap időjárásából (rossz napon a madarak és az eső sokat elvisznek); a csillagok az év-albumba (M10-10) kerülnek, és a győzelmi oldal is mutatja őket. A csillag szabálya lépésméret-független (teszt).
-  - Kipróbálás: kivárod a jó időt, elindítod a kirepülést, és megkapod a győzelmi oldalt.
+  - Kész: kártya a jó napon, rajzás a dombon, őrzés osztaggal, győzelmi oldal csillagokkal, bélyeg, krónika és csillagok az Év lapon.
 
 ## M7 – Nagyobb világ
 

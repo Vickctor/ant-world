@@ -243,6 +243,10 @@ function journalProps(game: GameContainer): NonNullable<AppProps['journal']> {
     wilds: game.journal.wilds,
     grounds: game.journal.grounds,
     growth: game.journal.growth,
+    flight: {
+      flight: game.journal.flight,
+      gentle: game.port.query({ type: 'Game' }).difficulty === 'kid',
+    },
     returns: game.journal.returns,
     notes: game.journal.notes,
     onChooseNote: (option) => game.journal.notes.choose(option),

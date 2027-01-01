@@ -8,6 +8,7 @@ import { HU_CONSOLE } from './huConsole';
 import { HU_ENTRANCE, HU_RESCUE } from './huEntrance';
 import { HU_FEAST } from './huFeast';
 import { HU_FEEDBACK } from './huFeedback';
+import { HU_FLIGHT } from './huFlight';
 import { HU_GAUGES } from './huGauges';
 import { HU_GROUNDS } from './huGrounds';
 import { HU_GROWTH } from './huGrowth';
@@ -945,6 +946,7 @@ export const hu = {
   entrance: HU_ENTRANCE,
   storm: HU_STORM,
   feast: HU_FEAST,
+  flight: HU_FLIGHT,
   web: HU_WEB,
   beasts: HU_BEASTS,
   wilds: HU_WILDS,
@@ -1291,6 +1293,8 @@ export const hu = {
     cloudburst: 'Nagy események',
     cloudburstButton: 'Felhőszakadás a következő órában',
     feastButton: 'Lakoma most',
+    alates: 'Szárnyasok',
+    alatesButton: 'Nevelés / kész',
     webButton: 'Pókháló most',
     birdButton: 'Vörösbegy most',
     hungryBirdButton: 'Éhes vörösbegy',

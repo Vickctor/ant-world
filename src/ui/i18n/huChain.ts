@@ -15,6 +15,7 @@ export const HU_CHAIN = {
     workers100: 'Százan',
     workers200: 'Kétszázan',
     year: 'Egy egész év',
+    flight: 'Nászrepülés',
   },
   how: {
     firstWorker: 'Keljen ki az első dolgozó.',
@@ -28,6 +29,7 @@ export const HU_CHAIN = {
     workers100: 'Legyen egyszerre 100 dolgozód.',
     workers200: 'Legyen egyszerre 200 dolgozód.',
     year: 'Éljen a kolónia egy egész évet.',
+    flight: 'Repüljenek ki a szárnyas királynők. A királynő lapján látod, mi kell hozzá.',
   },
   reward: {
     unlock: 'Jutalom: a(z) „{upgrade}” fejlesztés feltétele teljesültnek számít.',

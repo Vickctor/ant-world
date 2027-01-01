@@ -14,8 +14,6 @@ import type { Simulation } from '@domain/sim/Simulation';
 import { Passages } from '@domain/wilds/passages';
 import { gardenGuest } from './alarmInfo';
 import { type BirdAnswers, type BirdQuery, isBirdQuery } from './birdInfo';
-import { feastInfo } from './feastInfo';
-import { groundsInfo } from './groundsInfo';
 import type { PlayerAnswers } from './playerInfo';
 import { BroodAnswers, type BroodParts } from './queries/BroodAnswers';
 import { BarnShells } from './queries/barnShells';
@@ -31,27 +29,27 @@ import {
 } from './queries/colonyAnswers';
 import type { DiggingAnswers } from './queries/DiggingAnswers';
 import { DirectivesAnswers } from './queries/directivesAnswers';
+import type { FlightAnswers } from './queries/FlightAnswers';
 import { GaugeAnswers } from './queries/gaugeAnswers';
 import { colonyLife, StampAnswers } from './queries/journalAnswers';
 import { type JournalQuery, JournalTaskAnswers } from './queries/journalTaskAnswers';
 import { laborInfo } from './queries/laborAnswers';
 import type { MoundAnswers } from './queries/MoundAnswers';
 import { MoistureAnswers, type MoistureParts } from './queries/moistureAnswers';
+import { OutdoorAnswers } from './queries/OutdoorAnswers';
 import type { ObservationDay } from './queries/observationAnswers';
 import { FavouriteAnswers, queenInfo } from './queries/queenAnswers';
 import type { ReasonAnswers } from './queries/reasonAnswers';
 import { SightAnswers } from './queries/sightAnswers';
 import { trailsInfo } from './queries/trailAnswers';
 import type { UpgradeAnswers } from './queries/upgradeAnswers';
-import { WeatherAnswers, type WeatherParts } from './queries/weatherAnswers';
+import type { WeatherParts } from './queries/weatherAnswers';
 import { yearInfo } from './queries/yearAnswers';
 import type { SaveSource } from './SaveService';
 import type { SimulationDriver } from './SimulationDriver';
 import type { Query, QueryResult, QueryResults, SimulationPort } from './SimulationPort';
 import type { SnapshotBuffer } from './SnapshotBuffer';
 import { type SquadAnswers, squadAnswers } from './squadsInfo';
-import { webInfo } from './webInfo';
-import { wildsInfo } from './wildsInfo';
 import { worksInfo } from './worksInfo';
 
 /** What the player told the ants, and what comes of it. */
@@ -101,6 +99,8 @@ export interface LocalPortParts {
   readonly chambers?: ChamberAnswers | null;
   /** The robin's visits (MV-01). */
   readonly birds?: BirdAnswers;
+  /** The nuptial flight (M6). */
+  readonly flight?: FlightAnswers;
   /** The mound's raised ground (M3-01b). */
   readonly mound?: MoundAnswers | null;
 }
@@ -116,7 +116,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
   readonly #labor: ColonyLabor | null;
   readonly #aphidSeats: readonly Float32Array[];
   readonly #barns: BarnShells;
-  readonly #weather: WeatherAnswers | null;
+  readonly #outdoors: OutdoorAnswers;
   readonly #brood: BroodAnswers;
   readonly #stamps = new StampAnswers();
   readonly #tasks: JournalTaskAnswers;
@@ -147,7 +147,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#labor = parts.labor ?? null;
     this.#aphidSeats = parts.aphidSeats ?? [];
     this.#barns = new BarnShells(parts.barnLumps ?? []);
-    this.#weather = parts.weather ? new WeatherAnswers(parts.weather) : null;
     this.#moisture = new MoistureAnswers(simulation, parts.moisture ?? null);
     this.#directives = new DirectivesAnswers(simulation);
     this.#brood = new BroodAnswers(parts.brood ?? null);
@@ -155,6 +154,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#upgrades = parts.upgrades ?? null;
     this.#player = parts.player;
     this.#birds = parts.birds;
+    this.#outdoors = new OutdoorAnswers(simulation, this.#moisture, parts);
     this.#squads = squadAnswers(simulation, parts.labor);
     this.#digging = parts.digging ?? null;
     this.#mound = parts.mound ?? null;
@@ -195,6 +195,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
 
   query<Q extends Query>(query: Q): QueryResult<Q> {
     const asked: Query = query;
+    if (asked.type === 'Game') return { ...this.#simulation.config } as unknown as QueryResult<Q>;
     if (isBirdQuery(asked)) return (this.#birds?.answer(asked) ?? null) as QueryResult<Q>;
     return this.#answer(asked) as QueryResult<Q>;
   }
@@ -216,7 +217,9 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     this.#events.flush();
   }
 
-  #answer(query: Exclude<Query, BirdQuery>): QueryResults[Query['type']] {
+  #answer(
+    query: Exclude<Query, BirdQuery | { readonly type: 'Game' }>,
+  ): QueryResults[Query['type']] {
     const sim = this.#simulation;
     if (query.type === 'FoodItem') return this.#sight.foodItem(sim, query.id);
     switch (query.type) {
@@ -225,8 +228,7 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Season':
         return clockAnswer(query.type, sim);
       case 'StateHash':
-      case 'Game':
-        return query.type === 'Game' ? { ...sim.config } : sim.stateHash();
+        return sim.stateHash();
       case 'Food':
       case 'Sight':
         return this.#sight.info(query.type, sim);
@@ -249,13 +251,14 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
       case 'Digging':
       case 'Mound':
         return this.#soilInfo(query.type);
+      case 'Flight':
       case 'Weather':
       case 'Feast':
       case 'Web':
       case 'Wilds':
       case 'Grounds':
       case 'Moisture':
-        return this.#outdoorInfo(query.type);
+        return this.#outdoors.info(query.type);
       case 'Observations':
       case 'Sightings':
       case 'Missions':
@@ -280,22 +283,6 @@ export class LocalSimulationPort implements SimulationPort, SimulationDriver, Sa
     if (type === 'Absence') return this.#simulation.lastAbsence;
     if (type === 'Chronicle') return this.#chronicle.info(chronicle);
     return this.#gauges.info(chronicle.gauges);
-  }
-
-  /** The weather, the moisture it brings, the feast in the forest (M5-03b), the web, the areas (M7). */
-  #outdoorInfo(
-    type: 'Weather' | 'Feast' | 'Web' | 'Wilds' | 'Grounds' | 'Moisture',
-  ): QueryResults[typeof type] {
-    if (type === 'Feast') return feastInfo(this.#simulation);
-    if (type === 'Web') return webInfo(this.#simulation);
-    if (type === 'Wilds') return wildsInfo(this.#simulation);
-    if (type === 'Grounds') return groundsInfo(this.#simulation);
-    return type === 'Weather' ? this.#weatherInfo() : this.#moisture.info();
-  }
-
-  #weatherInfo(): QueryResults['Weather'] {
-    const { weather, clock, day } = this.#simulation;
-    return weather && this.#weather ? this.#weather.info(weather, clock.worldMs, day) : null;
   }
 
   /** The work split and the marks (M1-08), the squads (MS-05b), the trails (MS-06), the player's ant (M9-02). */

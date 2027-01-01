@@ -297,7 +297,14 @@ export type Command =
   | { readonly type: 'DebugGrowUp' }
   | { readonly type: 'SetRules'; readonly rules: readonly ColonyRule[] }
   /** The player read the latest season's card (M10-10). */
-  | { readonly type: 'SeeYear' };
+  | { readonly type: 'SeeYear' }
+  /** Whether the colony raises winged ants when it can (M6-01). */
+  | { readonly type: 'SetAlateRearing'; readonly on: boolean }
+  /** The winged ants fly now (M6-02); and the player read the page of the flight that is over. */
+  | { readonly type: 'StartFlight' }
+  | { readonly type: 'SeeFlight' }
+  /** Winged ants half grown, and asked again with their wings, for the debug panel. */
+  | { readonly type: 'DebugRaiseAlates' };
 
 export type CommandType = Command['type'];
 

@@ -190,6 +190,7 @@ Minden nagyobb, nehezen visszafordítható döntés egy rövid, számozott fájl
 | [0185](0185-telepites-es-frissites.md) | Telepíthető játék, és értesítés az új változatról | Javaslat |
 | [0186](0186-olvashatosag-es-akadalymentesseg.md) | Olvashatóság és akadálymentesség: minták, betűméret, feliratok | Javaslat |
 | [0187](0187-teljesitmenykapu.md) | Teljesítménykapu: a fokozatok maradnak, három böngésző | Javaslat |
+| [0188](0188-naszrepules.md) | A nászrepülés: feltételek, nevelés, a nap és a csillagok | Javaslat |
 
 ## Sablon
 

@@ -9,6 +9,7 @@ import { WILD_COMMAND_HANDLERS } from '@domain/wilds/wildCommandHandlers';
 import { worksCommandHandlers } from '@domain/works/worksCommandHandlers';
 import type { SimulationInputs } from './assembleSimulation';
 import type { BeastParts } from './beastParts';
+import type { FlightParts } from './flightParts';
 import { growthLevels } from './growthLevels';
 import { freeAntCommands, orderGround } from './squadParts';
 import { storyCommands } from './storyParts';
@@ -20,6 +21,7 @@ export type PlayerCommands = ReturnType<typeof freeAntCommands> &
   ReturnType<typeof webCommandHandlers> &
   ReturnType<typeof birdCommandHandlers> &
   BeastParts['commands'] &
+  FlightParts['commands'] &
   ReturnType<typeof growthCommandHandlers> &
   ReturnType<typeof worksCommandHandlers> &
   typeof WILD_COMMAND_HANDLERS;
@@ -31,12 +33,13 @@ export function playerCommands(
   web: WebSystem,
   birds: BirdVisits,
   beasts: BeastParts,
+  flight: FlightParts,
 ): PlayerCommands {
   const squads = freeAntCommands(world.species, world.ground);
   return {
     ...{ ...squads, ...playerCommandHandlers(walk) },
     ...{ ...storyCommands(feast), ...webCommandHandlers(web) },
-    ...{ ...birdCommandHandlers(birds), ...beasts.commands },
+    ...{ ...birdCommandHandlers(birds), ...beasts.commands, ...flight.commands },
     ...worksCommandHandlers(orderGround(world.ground)),
     ...{ ...WILD_COMMAND_HANDLERS, ...growthCommandHandlers(growthLevels(world)) },
   };

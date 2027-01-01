@@ -4,7 +4,7 @@ export const CHAIN_OPEN = 3;
 /**
  * The great missions (M10-07, ADR-0137; the game's own numbers): the colony's way from its first
  * worker on, in this order. The rewards are food in store (mg) or an upgrade unlocked before its
- * time. The last goal, leading to the nuptial flight, joins with M6.
+ * time. The last goal is the nuptial flight (M6).
  */
 export const CHAIN_BOOK = [
   { id: 'firstWorker', when: { stamp: 'firstWorker' }, reward: { sugar: 2 } },
@@ -18,4 +18,5 @@ export const CHAIN_BOOK = [
   { id: 'workers100', when: { stamp: 'workers100' }, reward: { unlock: 'winterFat' } },
   { id: 'workers200', when: { stamp: 'workers200' }, reward: { sugar: 10 } },
   { id: 'year', when: { stamp: 'year' }, reward: { sugar: 10, protein: 5 } },
+  { id: 'flight', when: { stamp: 'firstFlight' }, reward: { sugar: 20, protein: 10 } },
 ] as const;

@@ -7,6 +7,7 @@ import { SIGHT_BALANCE } from '@content/balance/sight';
 import { SOLDIER_BALANCE } from '@content/balance/soldiers';
 import { FOREST } from '@content/blueprints/forest';
 import { CHAIN_BOOK } from '@content/missions/chainBook';
+import { NO_FLIGHT } from '@domain/flight/NuptialFlight';
 import { type ShareTable, WorkShares } from '@domain/labor/WorkShares';
 import { UPGRADE_IDS } from '@domain/projects/Upgrade';
 import { SAVE_SCHEMA_VERSION } from '@domain/sim/SaveGame';
@@ -215,6 +216,8 @@ interface Expected {
   readonly ambushes?: object | null;
   readonly chamberPlans?: readonly object[];
   readonly ladybirds?: object | null;
+  /** From schema 84 (M6): the winged ants and the flights; an older colony had none. */
+  readonly flight?: object | null;
   /** From schema 73 (M8-03): the earthworks, the second entrance from 74; older ones built none. */
   readonly works?: object | null;
   /** From schema 32 (MS-08): the garden's insects; older gardens get theirs on loading. */
@@ -758,6 +761,11 @@ describe('golden saves', () => {
     expect(game.world.chamberPlans).toEqual(plans);
     const noLadybirds = garden ? { slot: null, nextId: 1, guest: null } : null;
     expect(game.world.ladybirds).toEqual(expected.ladybirds ?? noLadybirds);
+    // Before schema 84 (M6) it raised no winged ants, and missed no flight.
+    const noFlight = game.world.colony
+      ? { ...NO_FLIGHT, fromYear: (game.progress?.year?.year ?? 1) + 1 }
+      : null;
+    expect(game.world.flight).toEqual(expected.flight ?? noFlight);
     const unbuilt = { rampart: null, depots: [], robbedDay: null, secondEntrance: null };
     const works = expected.colony ? { ...unbuilt, ...expected.works } : null;
     expect(game.world.works).toEqual(works);

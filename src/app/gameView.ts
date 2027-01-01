@@ -10,6 +10,7 @@ import type { BeastSources } from './scene/beast/BeastLayer';
 import type { BirdSources } from './scene/bird/BirdLayer';
 import type { PaceSources } from './scene/DrawPace';
 import { FeedbackFeed } from './scene/FeedbackFeed';
+import type { FlightSources } from './scene/flight/SwarmView';
 import { GameView } from './scene/GameView';
 import type { GameViewInput } from './scene/GameViewInput';
 import type { Surfaces } from './scene/surfacesInTime';
@@ -32,6 +33,7 @@ const FEATHER_QUERY = { type: 'Feather' } as const;
 const BIRD_QUERY = { type: 'Bird' } as const;
 const BEASTS_QUERY = { type: 'Beasts' } as const;
 const ROAMER_QUERY = { type: 'Roamer' } as const;
+const FLIGHT_QUERY = { type: 'Flight' } as const;
 const WILDS_QUERY = { type: 'Wilds' } as const;
 const WORKS_QUERY = { type: 'Works' } as const;
 const WASTE_QUERY = { type: 'Waste' } as const;
@@ -64,7 +66,7 @@ export function gameView(
     marks: () => game.port.query(MARKS_QUERY),
     weather: () => game.port.query(WEATHER_QUERY),
     moisture: () => game.port.query(MOISTURE_QUERY),
-    season: () => game.port.query(SEASON_QUERY),
+    ...{ season: () => game.port.query(SEASON_QUERY), flight: flightOf(game) },
     ...{ bird: birdOf(game), beasts: beastsOf(game), roamer: roamerOf(game) },
     ...{ web: () => game.port.query(WEB_QUERY), wilds: () => game.port.query(WILDS_QUERY) },
     works: { controller: game.works.controller, info: () => game.port.query(WORKS_QUERY) },
@@ -120,6 +122,14 @@ function roamerOf({ port, snapshots, loop, sighting }: GameContainer): RoamerSou
     info: () => port.query(ROAMER_QUERY),
     simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
     sighting,
+  };
+}
+
+/** The nuptial flight (M6), by the clock the ants are drawn at. */
+function flightOf({ port, snapshots, loop }: GameContainer): FlightSources {
+  return {
+    info: () => port.query(FLIGHT_QUERY),
+    simMs: () => snapshots.clockMs + loop.alpha * BASE_STEP_MS,
   };
 }
 

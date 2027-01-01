@@ -5,17 +5,25 @@ import { useEffect } from 'react';
 import { useViewModel } from '../../hooks/useViewModel';
 import { formatInteger } from '../../i18n/format';
 import { t } from '../../i18n/t';
+import type { FlightProps } from '../queen/FlightSection';
 import { chronicleSentence } from './chronicleSentences';
+import { FlightAlbum } from './FlightAlbum';
 import styles from './MissionsTab.module.css';
 
 type Record = YearInfo['records'][number];
+export interface YearTabProps {
+  readonly year: YearPage;
+  /** The nuptial flights (M6). */
+  readonly flight?: FlightProps['flight'] | undefined;
+}
+
 type YearPage = ViewModelSource<YearViewModel> & Pick<YearPresenter, 'see'>;
 
 /**
  * The year's page (M10-10): the season's goals, then the album of the seasons over, year by
  * year; in winter also the plan for the spring.
  */
-export function YearTab({ year }: { readonly year: YearPage }) {
+export function YearTab({ year, flight }: YearTabProps) {
   const info = useViewModel(year).year;
   const unseen = info?.unseen ?? 0;
   useEffect(() => {
@@ -32,6 +40,7 @@ export function YearTab({ year }: { readonly year: YearPage }) {
         ))}
       </ul>
       {info.season === 'winter' && <p className={styles.hint}>{t('year.springPlan')}</p>}
+      {flight && <FlightAlbum flight={flight} />}
       <h2 className={styles.title}>{t('year.album')}</h2>
       {info.records.length === 0 && <p className={styles.hint}>{t('year.albumEmpty')}</p>}
       {info.records.map((record) => (
